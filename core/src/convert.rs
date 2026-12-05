@@ -988,7 +988,10 @@ impl TableGrid {
                 let Some(&c) = self.col_of.get(&(r, idx)) else {
                     continue;
                 };
-                for word in plain_text(cell).split_whitespace().flat_map(word_pieces) {
+                for word in words_of(&plain_text(cell))
+                    .iter()
+                    .flat_map(|w| word_pieces(w))
+                {
                     let Some((head, body)) = words.get_mut(c) else {
                         continue;
                     };
@@ -1647,9 +1650,43 @@ pub fn escape(text: &str) -> String {
         if needs_escape {
             out.push('\\');
         }
+        // A space inside a number ("12 000") never breaks the line.
+        if c == ' '
+            && i > 0
+            && chars[i - 1].is_ascii_digit()
+            && next.is_some_and(|n| n.is_ascii_digit())
+        {
+            out.push('~');
+            continue;
+        }
         out.push(c);
     }
     out
+}
+
+/// Words a line may break between: a space inside a number ("12 000")
+/// does not count, as the PDF never breaks there.
+fn words_of(text: &str) -> Vec<String> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut words = Vec::new();
+    let mut word = String::new();
+    for (i, &c) in chars.iter().enumerate() {
+        let in_number = c == ' '
+            && i > 0
+            && chars[i - 1].is_ascii_digit()
+            && chars.get(i + 1).is_some_and(|n| n.is_ascii_digit());
+        if c.is_whitespace() && !in_number {
+            if !word.is_empty() {
+                words.push(std::mem::take(&mut word));
+            }
+        } else {
+            word.push(c);
+        }
+    }
+    if !word.is_empty() {
+        words.push(word);
+    }
+    words
 }
 
 /// Text at the start of a line could be read as a heading, list or term
@@ -1859,5 +1896,12 @@ mod table_tests {
             custom_widths(&attrs, &[Some(150.0), None, Some(124.0), None]),
             None
         );
+    }
+
+    #[test]
+    fn numbers_with_spaces_stay_together() {
+        assert_eq!(escape("12 000 adults, 3 912"), "12~000 adults, 3~912");
+        assert_eq!(escape("Table 1 shows"), "Table 1 shows");
+        assert_eq!(words_of("3 912 (32.6%)"), vec!["3 912", "(32.6%)"]);
     }
 }

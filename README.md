@@ -1,241 +1,161 @@
 # Scrift
 
-**Write like in Word, publish like in LaTeX.**
+**Write like in Word. Publish like in LaTeX.**
 
-Scrift is a desktop writing app for papers, reports and theses. You write
-in a familiar Word-style editor, with a ribbon, styles, tables and comments,
-and never see any markup. Every page is typeset by [Typst](https://typst.app),
-so the PDF looks as if it came from LaTeX: proper hyphenation and spacing,
-figures that stay vector, and numbering and references that are always right.
+Scrift is a free desktop app for papers, reports and theses. You write in a
+familiar Word-style editor, and beside it you see your pages typeset as a
+professional PDF, updated as you type. No code, no markup, no fighting
+with formatting.
 
-It was built for academic writing, starting with epidemiology papers that
-have R or Stata figures and a Zotero library.
+![Scrift: the editor on the left, the typeset pages on the right](docs/images/editor.png)
 
-Version 0.9.0 · Windows 10 and 11 · [GPL-3.0 licence](LICENSE)
+Windows 10 and 11 · [Download](https://github.com/WillyBoj/Scrift/releases/latest) · [User guide](docs/GUIDE.md) · Free and open source ([GPL-3.0](LICENSE))
 
-## What it does
+## Why Scrift?
 
-- **Live typeset preview.** The real pages update beside the editor a moment
-  after you stop typing. Only pages that changed are redrawn, so long
-  documents stay fast.
-- **Word-style editing.** You get styles (Title, Heading 1–4, Body text,
-  Quote), fonts, sizes, colours, paragraph spacing and alignment, lists,
-  find and replace, a navigation pane, zoom and dark mode.
-- **Designs.** Paper, Journal, Thesis and Report restyle the whole document
-  in one click. A style editor then lets you change every style, heading
-  numbering, columns, margins, page numbers, and headers and footers.
-- **Figures that stay sharp.** You can insert PDF, SVG or image figures, and
-  PDF figures stay vector in the export. An image library remembers where
-  each figure came from: when R or Stata writes a new version, one click
-  brings it in.
-- **Tables.** Tables support merged cells, shading, lines under rows and
-  pasting from Excel. *Table → Design* shows the table typeset as in the
-  PDF and sets every line, font, alignment, cell space, column width (in
-  cm, % or fitted to the text) and note; looks can be saved and reused.
-  Column widths follow the text, so a wide Table 1 fits the page without
-  breaking words; long tables can continue on the next page or go on a
-  page turned sideways.
-- **References.** Scrift links your Zotero library (Better BibTeX) and
-  picks up its changes. You can insert citations, switch between Vancouver,
-  APA, Harvard, Nature, IEEE and others, or use any journal's `.csl` file.
-  A built-in reference manager adds sources by DOI or PubMed ID, or from
-  `.bib` and `.ris` files.
-- **Numbering and cross-references.** Figures, tables, equations and
-  headings are numbered and cross-referenced automatically, and the table
-  of contents and lists of figures and tables build themselves.
-- **Equations and footnotes.** Equations are written in Typst math with a
-  live preview, either in the text or numbered on their own line.
-- **Comments.** Comments come with replies and Resolve, as in Word. They are
-  never printed in the PDF.
-- **Word in and out.** Scrift opens a `.docx` by converting it to a new
-  document. It can also save an editable Word copy for co-authors, with
-  real heading styles, captions, cross-references and comments.
-- **Edit together through OneDrive.** Co-authors open the same file from a
-  shared OneDrive folder, and their edits are merged automatically, also
-  edits made offline. You see who else is there and where they are working,
-  and a paragraph two people changed at once is marked for you to choose.
-- **One file per document.** A `.scrift` file is a zip, like a `.docx`,
-  holding the text, images, references and settings. Saving is automatic,
-  and a crash never loses work.
-- **Counts that fit the rules.** The word count can leave out the front
-  page, captions, tables, references or any section you choose.
-- **Spell checking** in English and Danish uses Windows' own spell checker.
-  Typst's hyphenation follows the document language.
-- **One-click PDF export.** The PDF goes to your Downloads folder, and
-  *Export as* saves a PDF, a PDF/A for archiving (as many universities
-  require for theses) or a Word copy anywhere you like.
+Word is easy to write in, but getting a document to look right is hard work:
+headings that number themselves wrongly, figures that turn blurry, tables
+that jump around, and a PDF that never quite looks professional. LaTeX
+gives beautiful results, but you write code and wait to see what you made.
 
-The [user guide](docs/GUIDE.md) goes through every feature and lists the
-keyboard shortcuts.
+Scrift sits in between. You get **Word's way of writing** and **LaTeX's
+quality**, because every page is typeset by [Typst](https://typst.app), a
+modern typesetting engine with LaTeX-quality output.
 
-## How it differs
+| | Word | LaTeX | **Scrift** |
+| --- | --- | --- | --- |
+| Write without code | ✓ | ✗ | **✓** |
+| Typeset, print-quality PDF | ✗ | ✓ | **✓** |
+| See the result while you write | ✓ | ✗ | **✓** |
+| PDF figures stay sharp (vector) | ✗ | ✓ | **✓** |
+| Consistent formatting without effort | ✗ | ✓ | **✓** |
+| Works offline, your files on your PC | ✓ | ✓ | **✓** |
+| Swap Word files with co-authors | ✓ | ✗ | **✓** |
 
-| | Scrift | Word | LaTeX / Overleaf | Typst web app |
-| --- | --- | --- | --- | --- |
-| Writing | Word-style editor, no markup | Word-style editor | Markup | Markup |
-| PDF quality | Typeset (Typst) | Word layout | Typeset | Typeset |
-| Preview | Live typeset pages beside the text | What you see is the page | Compile to see | Live |
-| Vector PDF figures | Yes, and they update from R/Stata | Converted or rasterised | Yes | Yes |
-| Zotero | Linked library, any CSL style | Plugin | BibTeX export | BibTeX/YAML |
-| Co-authors | Shared OneDrive file, or a Word copy | Native | Shared project online | Shared project online |
-| Works offline | Yes, a local app | Yes | Overleaf: no | No |
+## What makes it different
 
-In short, Scrift is for people who want LaTeX-quality output without
-learning LaTeX, and who still need to swap Word files with co-authors and
-journals. Scrift keeps your documents in ordinary files on your own PC
-and uses no account or server.
+### Professional PDF in one click
+
+Press **Export PDF** and the finished PDF is in your Downloads folder, no
+Acrobat needed. Spacing, hyphenation, numbering and references are done
+the way a typesetter would do them. **Export as** also makes a
+**PDF/A for archiving**, which many universities require for theses, and an
+editable **Word copy** for co-authors and journals.
+
+![Two pages of the exported PDF](docs/images/pdf.png)
+
+<img src="docs/images/export.png" alt="Export as: PDF, PDF/A for archiving, or Word document" width="340">
+
+### Figures stay sharp, and update themselves
+
+Insert your figures as **PDF** straight from R, Stata or Python. They stay
+vector graphics, so they are sharp at any zoom and in print. Word can't do
+this; it turns them into pictures. The **image library** remembers where each
+figure came from, so when your analysis writes a new version, one click
+brings it in.
+
+<img src="docs/images/library.png" alt="The image library beside the document" width="640">
+
+### Change the whole layout in one click, and keep it tidy
+
+Pick a design (Paper, Journal, Thesis or Report) and the whole document
+follows: fonts, headings, margins, columns. Headings number themselves
+correctly and stay consistent, and figures, tables and equations are
+numbered and cross-referenced automatically. Fine-tune any style, and
+everything that uses it changes with it, as in LaTeX, but with buttons.
+
+![The same document in the Journal design, in two columns](docs/images/designs.png)
+
+### Tables that look like they belong in a journal
+
+Three-line academic tables, merged cells and numbers aligned in columns.
+**Table → Design** shows your table exactly as it will be printed and gives
+you control of every line, font, column width and note. Wide tables are
+fitted to the page by themselves, without breaking words.
+
+![The table designer](docs/images/table-design.png)
+
+### References from Zotero, DOI and PubMed
+
+Link your **Zotero** library and its changes come in by themselves, or add
+references by **DOI** or **PubMed ID**, from a `.bib` or `.ris` file, or by
+hand. Insert citations, and switch between Vancouver, APA, Harvard, Nature,
+IEEE and more, or any journal's own style, at the press of a button.
+
+![The reference library](docs/images/references.png)
+
+### Write together
+
+Put the document in a shared **OneDrive** folder and press
+**Edit together** once. Everyone who opens it then edits the same document,
+and edits are merged a few seconds after they sync, even edits made offline.
+You see who is there and where they are working. *Other sync services, such
+as Google Drive or Dropbox, should work the same way but are not tested yet.*
+
+![Two people editing the same document](docs/images/together.png)
+
+### And everything else you expect
+
+Styles and fonts, lists, footnotes, equations with a live preview,
+comments with replies, find and replace, a table of contents, word counts
+that leave out what your university says, spell checking in English and
+Danish, dark mode, and automatic saving that never loses your work.
+Word files open too: Scrift converts them into a new document.
+
+**Try it:** download [Example paper.scrift](docs/example/Example%20paper.scrift)
+(an invented study) and open it in Scrift.
 
 ## Install
 
 1. Download **Scrift_…_x64-setup.exe** from the
    [latest release](https://github.com/WillyBoj/Scrift/releases/latest).
-2. Run it. It installs for your user only, so you don't need administrator
-   rights. The installer isn't code-signed yet, so Windows may say "Windows
-   protected your PC". Click **More info → Run anyway**. To avoid the
-   warning, right-click the downloaded file, choose **Properties**, tick
-   **Unblock**, then run it.
+2. Run it. It installs for your user only, without administrator rights.
+   The installer isn't signed yet, so Windows may say "Windows protected
+   your PC": click **More info → Run anyway**.
 3. Start Scrift from the Start menu, or double-click a `.scrift` file.
 
-Scrift looks for new versions when it starts and offers them in a bar:
-**Install and restart** saves your work first. To uninstall it, use Windows
-Settings → Apps. Your documents are not touched.
+Scrift tells you when there is a new version and installs it for you.
+Documents from before the app was renamed (`.typedown`) open as well.
 
 ## Not there yet
 
-These are known gaps. Some are planned, and some are simply not built.
+- **Windows only for now.** A Mac version is planned.
+- **No track changes yet** (comments work). Track changes is planned.
+- **Equations are typed** in Typst's simple math notation, with a live
+  preview and symbol buttons, not built with buttons as in Word.
+- **Word copies are one-way:** edits made in Word come back by opening the
+  Word file in Scrift, and equations become pictures in the Word copy.
+- **English and Danish** for spell checking and hyphenation; the interface
+  is in English.
+- **Planned:** a front page designer with university templates, a drawing
+  canvas for flowcharts, and colour themes.
 
-- **Windows only.** The code is cross-platform (Tauri), but macOS and Linux
-  builds are not made or tested.
-- **Unsigned installer.** Windows shows a warning the first time you run
-  the installer.
-- **No live co-editing.** Shared editing runs through OneDrive, so a
-  co-author's changes appear when OneDrive has synced them (seconds to a
-  minute), not as you type. Live typing with others' cursors would need a
-  relay server and is planned for later.
-- **No track changes.** Comments work, but there is no suggestion or
-  track-changes mode like Word's.
-- **Word round trip is one-way at a time.** Edits made in the Word copy
-  don't flow back by themselves; you import the changed Word file as a new
-  document. In the Word copy, equations are pictures. On import, text boxes
-  are left out and Zotero fields become plain text (a report lists what
-  was left behind).
-- **Equations are typed, not built with buttons.** You write them in
-  Typst's math notation (with a live preview and symbol buttons). There is
-  no visual equation editor like Word's.
-- **Two languages.** Spell checking, hyphenation and words like
-  "Figure"/"Figur" cover English and Danish. The interface is in English.
-- **Planned for later:** a drawing canvas for flowcharts (such as a STROBE
-  diagram), a front page designer, and reordering sections by dragging in
-  the navigation pane.
+## Made with Claude
 
-## Build from source
+Scrift was written by **Claude**, Anthropic's AI model, working in Claude
+Code: the editor, the typesetting, the Word import and export, editing
+together, and this README. The ideas, decisions and testing came from its
+maintainer, who wanted a better way to write a thesis than Word or LaTeX.
+Thank you, Claude.
 
-You need Rust, Node.js LTS, Git, and the Visual Studio Build Tools with
-"Desktop development with C++". On Windows:
+## Contributing and building
 
-```powershell
-winget install Rustlang.Rustup
-winget install OpenJS.NodeJS.LTS
-winget install Git.Git
-winget install Microsoft.VisualStudio.2022.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
-```
-
-Then run the app in development mode:
-
-```powershell
-git clone https://github.com/WillyBoj/Scrift.git
-cd Scrift\app
-npm install
-npm run tauri dev
-```
-
-The first build compiles Typst and takes several minutes. After that, the
-app starts in seconds and reloads when you change the code.
-
-To make an installer (in `target\release\bundle\nsis`), run
-`npm run tauri build`. Without the update signing key the installer is
-still built, with a warning that the update file can't be signed.
-
-The build folder (`target`) is about 3 GB. `cargo clean` empties it, and the
-next build then takes a few minutes again.
-
-To run the tests:
-
-```powershell
-cargo test --release -p scrift-core
-cd app; npx tsc --noEmit
-```
-
-### Project layout
-
-```
-core/                 Rust library: the engine, with no window
-  src/convert.rs        editor document (JSON) to Typst, with safe escaping
-  src/template.rs       the set and show rules for a document's design
-  src/layout.rs         designs, styles, page settings
-  src/lib.rs            compile, preview pages, PDF export, figures
-  src/package.rs        the .scrift file (a zip)
-  src/assets.rs         image library
-  src/bib.rs, refs.rs   reference library and citation styles
-  src/docx.rs           Word copy;  src/docx_import.rs  Word import
-  fonts/                bundled Source Serif 4 and Source Sans 3
-  tests/, examples/     converter and Word tests; command-line tools
-app/                  The desktop app (Tauri 2)
-  src/                  window UI in TypeScript (TipTap editor, ribbon,
-                        preview, tables, references, comments, editing
-                        together, updates)
-  src-tauri/src/        Rust commands the UI calls: documents and saving,
-                        reference library, shared editing
-docs/GUIDE.md         user guide
-scripts/release.ps1   build and publish a release from your PC
-```
-
-### Publishing a release (maintainers)
-
-Releases are built and published from your own PC, so they cost nothing.
-
-1. Once: install the GitHub CLI (`winget install GitHub.cli`), reopen
-   PowerShell and run `gh auth login`.
-2. Raise the version in `app/src-tauri/tauri.conf.json`, `app/package.json`
-   and `app/src-tauri/Cargo.toml`, then commit and push.
-3. Run, from the repository folder:
-
-   ```powershell
-   .\scripts\release.ps1 -Key C:\path\to\scrift-update.key
-   ```
-
-   The script checks that everything is committed and pushed, builds the
-   installer (about 10 minutes), signs it, writes `latest.json` and
-   publishes both as a release of this repository. Installed copies offer
-   the update the next time they start. Add `-BuildOnly` to just make the
-   installer.
-
-`-Key` is the update signing key, without a password. Installed copies
-only accept updates signed with this key, so keep a copy of it somewhere
-safe and never commit it.
-
-GitHub can also build the installer: **Actions → Release → Run workflow**.
-It never runs by itself, and it uses Actions minutes while the repository
-is private.
-
-## Contributing
-
-Bug reports and ideas are welcome as
-[issues](https://github.com/WillyBoj/Scrift/issues). See
-[CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request. Please
-report security problems privately, as described in
-[SECURITY.md](SECURITY.md).
+Ideas and bug reports are welcome as
+[issues](https://github.com/WillyBoj/Scrift/issues). To build Scrift
+yourself or to help develop it, see [DEVELOPMENT.md](docs/DEVELOPMENT.md)
+and [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems
+privately, as [SECURITY.md](SECURITY.md) describes.
 
 ## Licence and credits
 
-Scrift is free software under the [GNU General Public License v3.0](LICENSE).
-You may use, change and share it; if you share a changed version, it must
-stay under the same licence with its source code available.
+Scrift is free software under the [GNU General Public License v3.0](LICENSE):
+you may use, change and share it, and changed versions you share must stay
+under the same licence with their source code.
 
 It is built on [Typst](https://typst.app) (typesetting),
 [Tauri](https://tauri.app) (the app), [TipTap](https://tiptap.dev) and
-ProseMirror (the editor), [Yjs](https://yjs.dev) (merging shared edits)
-and [Hayagriva](https://github.com/typst/hayagriva) with CSL styles
-(citations). The bundled Source Serif 4 and Source Sans 3 fonts are by
-Adobe, under the [SIL Open Font License](core/fonts/LICENSE.md), and New
-Computer Modern and Libertinus come with Typst under the same licence.
+ProseMirror (the editor), [Yjs](https://yjs.dev) (merging shared edits) and
+[Hayagriva](https://github.com/typst/hayagriva) with CSL styles (citations).
+The bundled Source Serif 4 and Source Sans 3 fonts are by Adobe, under the
+[SIL Open Font License](core/fonts/LICENSE.md); New Computer Modern and
+Libertinus come with Typst under the same licence.

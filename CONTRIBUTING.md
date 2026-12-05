@@ -16,7 +16,7 @@ Open an [issue](https://github.com/WillyBoj/Scrift/issues) with:
 
 1. Fork the repository and make a branch.
 2. Set up and run the app as described under
-   [Build from source](README.md#build-from-source).
+   [Build from source](docs/DEVELOPMENT.md#build-from-source).
 3. Keep the change focused on one thing, and follow the style of the code
    around it.
 4. Before opening a pull request, run:
