@@ -1,5 +1,6 @@
 <img src="docs/images/logo.svg" alt="" width="64" align="right">
 
+
 # Scrift
 
 Scrift is a desktop writing app for papers, reports and theses. You write
@@ -7,21 +8,26 @@ in an editor that works like Word, and the document is typeset with
 [Typst](https://typst.app), so the PDF looks like it came from LaTeX. The
 typeset pages are shown next to the editor while you write.
 
-![The editor on the left and the typeset pages on the right](docs/images/editor.png)
-
-Windows 10 and 11 · [Download](https://github.com/WillyBoj/Scrift/releases/latest) · [User guide](docs/GUIDE.md) · [GPL-3.0](LICENSE)
-
 ## The problem
 
 - **Word** is easy to write in, but keeping a long document consistent is
-  hard work. Heading numbering and styles rarely behave as I want, PDF
-  figures can't be inserted as vector graphics, and a good PDF (or a PDF/A
-  for a thesis) usually needs Acrobat.
+  hard. Heading numbering and styles rarely behave as I want, PDF
+  figures can't be inserted as vector graphics, and a good quality PDF usually needs Acrobat.
 - **LaTeX** gives a very good result, but you write code, wait to see the
   output, and co-authors who use Word can't easily take part.
 
 Scrift tries to combine the two: editing as in Word, and layout and output
 as in LaTeX, without writing any code.
+
+# Status
+Currently the exe installer is not signed and therefore you'll most likely get a "windows protected your pc from letting a unknown app start" first time you run the installer. 
+You should of course never trust anyhting that haven't been verified or that you are not confident is safe to run.
+
+If you trust the application you can for now, when the windows notifications pops up, press "more options" and then you get the possibility to press run which will initialise the installation. 
+
+![The editor on the left and the typeset pages on the right](docs/images/editor.png)
+
+Windows 10 and 11 · [Download](https://github.com/WillyBoj/Scrift/releases/latest) · [User guide](docs/GUIDE.md) · [GPL-3.0](LICENSE)
 
 ## What it does
 
@@ -93,8 +99,7 @@ There is an example document with invented data in
    Run anyway**.
 3. Start Scrift from the Start menu, or double-click a `.scrift` file.
 
-Scrift checks for new versions when it starts. Documents from before the
-app was renamed (`.typedown`) still open.
+Scrift checks for new versions when it starts.
 
 ## Limitations
 
