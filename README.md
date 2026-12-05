@@ -8,6 +8,10 @@ in an editor that works like Word, and the document is typeset with
 [Typst](https://typst.app), so the PDF looks like it came from LaTeX. The
 typeset pages are shown next to the editor while you write.
 
+![The editor on the left and the typeset pages on the right](docs/images/editor.png)
+
+Windows 10 and 11 · [Download](https://github.com/WillyBoj/Scrift/releases/latest) · [User guide](docs/GUIDE.md) · [GPL-3.0](LICENSE)
+
 ## The problem
 
 - **Word** is easy to write in, but keeping a long document consistent is
@@ -24,10 +28,6 @@ Currently the exe installer is not signed and therefore you'll most likely get a
 You should of course never trust anyhting that haven't been verified or that you are not confident is safe to run.
 
 If you trust the application you can for now, when the windows notifications pops up, press "more options" and then you get the possibility to press run which will initialise the installation. 
-
-![The editor on the left and the typeset pages on the right](docs/images/editor.png)
-
-Windows 10 and 11 · [Download](https://github.com/WillyBoj/Scrift/releases/latest) · [User guide](docs/GUIDE.md) · [GPL-3.0](LICENSE)
 
 ## What it does
 
