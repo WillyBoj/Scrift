@@ -96,7 +96,7 @@ export class ImageLibrary {
       <div class="library-head">
         <strong>Images</strong>
         <div class="spacer"></div>
-        <button class="small" data-act="import" title="Add images to the library without inserting them">Import…</button>
+        <button class="small" data-act="import" title="Add images to the library without inserting them">Import</button>
         <button class="small" data-act="close" title="Close">×</button>
       </div>
       <button class="small update-all" hidden>Update all</button>
@@ -154,7 +154,7 @@ export class ImageLibrary {
     this.updateAllBtn.textContent = `Update all (${changed.length})`;
 
     if (!this.assets.length) {
-      this.list.innerHTML = `<p class="library-empty">No images yet. Click Import… or drop files here.</p>`;
+      this.list.innerHTML = `<p class="library-empty">No images yet. Click Import or drop files here.</p>`;
       return;
     }
     this.list.replaceChildren(...this.assets.map((a) => this.item(a, used.get(a.src) ?? [])));
@@ -223,7 +223,7 @@ export class ImageLibrary {
       actions.append(b);
     };
     btn("Insert", "Insert as a figure at the cursor", () => this.insert(a));
-    btn("Replace…", "Replace with another file; figures using it update", () => this.replace(a));
+    btn("Replace", "Replace with another file; figures using it update", () => this.replace(a));
     btn("Rename", "Rename the image file", () => this.rename(a, name));
     btn("Show", "Show in File Explorer", () => this.show(a));
     btn("Delete", figures.length ? "Used in the document; remove the figure first" : "Delete from the library", () => this.remove(a), figures.length > 0);

@@ -53,7 +53,7 @@ export function citationDialog(editor: Editor, entries: BibEntry[], existing?: {
     const p = document.createElement("p");
     p.className = "modal-note";
     p.innerHTML =
-      "No reference library is linked yet. In the <b>References</b> tab, click <b>Link library…</b> and choose the .bib file " +
+      "No reference library is linked yet. In the <b>References</b> tab, click <b>Link library</b> and choose the .bib file " +
       "that Zotero keeps updated (Zotero: <i>File → Export Library…</i>, format <i>Better BibTeX</i>, tick <i>Keep updated</i>).";
     box.append(p);
     return;

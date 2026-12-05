@@ -35,7 +35,7 @@
       <button id="btn-preview" class="pill toggle active" title="Show or hide the typeset preview (Ctrl+\). While hidden, nothing is typeset.">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Preview
       </button>
-      <button id="btn-export-as" class="pill" title="Save a PDF, a PDF/A for archiving, or an editable Word copy, under a name and folder you choose (F12)">Export as…</button>
+      <button id="btn-export-as" class="pill" title="Save a PDF, a PDF/A for archiving, or an editable Word copy, under a name and folder you choose (F12)">Export as</button>
       <button id="btn-export" class="primary" title="Save the PDF in your Downloads folder (Ctrl+Shift+E)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Export PDF
       </button>
@@ -63,7 +63,7 @@
             <button data-style="quote" title="Quote"><span class="s-sample s-quote">Aa</span><span>Quote</span></button>
           </div>
           <div class="stack styles-side">
-            <button data-cmd="styleEditor" class="sb" title="Font, size, colour, alignment and spacing of every style (or right-click a style)"><svg viewBox="0 0 24 24"><path d="M4 19 9.5 5h1L16 19M6.5 14h7"/><path d="m15 15 4-4 2 2-4 4h-2z"/></svg>Modify…</button>
+            <button data-cmd="styleEditor" class="sb" title="Font, size, colour, alignment and spacing of every style (or right-click a style)"><svg viewBox="0 0 24 24"><path d="M4 19 9.5 5h1L16 19M6.5 14h7"/><path d="m15 15 4-4 2 2-4 4h-2z"/></svg>Modify</button>
             <button id="btn-numbering" class="sb" title="Heading numbers: style, how many levels, chapters on new pages"><svg viewBox="0 0 24 24"><path d="M4 6h2v4M4 10h3M10 7h10M10 13h10M10 19h10M4 14h3l-3 4h3"/></svg>Numbers ▾</button>
           </div>
           </div>
@@ -174,7 +174,7 @@
         <div class="group">
           <div class="group-body">
             <button id="btn-page-numbers" class="rb" title="Where the page number goes and how it looks"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M11 17h2"/></svg>Page numbers ▾</button>
-            <button data-cmd="headerFooter" class="rb" title="Text left, centre and right in the header and footer, with page number, title, section and date"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8 6.5h8M8 17.5h8"/></svg>Header &amp; footer…</button>
+            <button data-cmd="headerFooter" class="rb" title="Text left, centre and right in the header and footer, with page number, title, section and date"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8 6.5h8M8 17.5h8"/></svg>Header &amp; footer</button>
           </div>
           <div class="group-label">Page numbers &amp; header</div>
         </div>
@@ -187,7 +187,7 @@
             <button data-cmd="bibliography" class="rb" title="Place the reference list here (otherwise it goes at the end)"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>Bibliography</button>
             <div class="stack">
               <label class="field">Style <select id="style-cite" title="Citation style; switching restyles every citation and the reference list"></select></label>
-              <div class="row-tight"><button id="btn-csl" class="sb" title="Use a journal's own style: a .csl file from the Zotero Style Repository">Journal style…</button><button data-cmd="referencesStyle" class="sb" title="Title, size, spacing and hanging indent of the reference list"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h6"/></svg>List design…</button></div>
+              <div class="row-tight"><button id="btn-csl" class="sb" title="Use a journal's own style: a .csl file from the Zotero Style Repository">Journal style</button><button data-cmd="referencesStyle" class="sb" title="Title, size, spacing and hanging indent of the reference list"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h6"/></svg>List design</button></div>
             </div>
           </div>
           <div class="group-label">Citations</div>
@@ -196,7 +196,7 @@
           <div class="group-body">
             <button data-cmd="manageRefs" class="rb" title="See, add and edit the references in this document's library"><svg viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4z"/><path d="m15.5 5 3.8-1 3 15.5-3.8 1z"/></svg>Manage references</button>
             <div class="stack">
-              <button id="btn-link-bib" class="sb" title="Choose the .bib file that Zotero keeps updated">Link library…</button>
+              <button id="btn-link-bib" class="sb" title="Choose the .bib file that Zotero keeps updated">Link library</button>
               <span id="bib-status" class="ribbon-note"></span>
             </div>
           </div>
@@ -220,7 +220,7 @@
             <div class="stack">
               <button data-cmd="lof" class="sb" title="Insert a list of figures"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="7" height="6" rx="1"/><path d="M13 7h8M13 10h5M3 15h18M3 19h12"/></svg>List of figures</button>
               <button data-cmd="lot" class="sb" title="Insert a list of tables"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="11" rx="1"/><path d="M3 8h18M9 8v7M3 19h12"/></svg>List of tables</button>
-              <button data-cmd="contentsStyle" class="sb" title="Title, dots, page numbers and indents of the table of contents"><svg viewBox="0 0 24 24"><path d="M4 6h10M4 11h8M7 16h8M18 6h2M18 11h2M18 16h2"/></svg>Design…</button>
+              <button data-cmd="contentsStyle" class="sb" title="Title, dots, page numbers and indents of the table of contents"><svg viewBox="0 0 24 24"><path d="M4 6h10M4 11h8M7 16h8M18 6h2M18 11h2M18 16h2"/></svg>Design</button>
             </div>
           </div>
           <div class="group-label">Table of contents</div>
@@ -312,7 +312,7 @@
         </div>
         <div class="group">
           <div class="group-body tbl-look-row">
-          <button data-cmd="tableDesign" class="rb" title="Pick a ready-made look and see every table setting with a preview"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 10h18M9 10v9"/><path d="M4 6h16v3H4z" fill="currentColor" stroke="none"/></svg>Design…</button>
+          <button data-cmd="tableDesign" class="rb" title="Pick a ready-made look and see every table setting with a preview"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 10h18M9 10v9"/><path d="M4 6h16v3H4z" fill="currentColor" stroke="none"/></svg>Design</button>
           <div class="tbl-look">
             <select data-table-attr="style" title="Table style"><option value="booktabs">Three lines</option><option value="striped">Striped</option><option value="grid">Grid</option></select>
             <select data-table-attr="placement" title="Where the table goes on the page"><option value="here">In the text</option><option value="top">Top of page</option><option value="bottom">Bottom of page</option></select>
@@ -379,12 +379,12 @@
       <nav class="bs-menu">
         <button id="bs-back" class="bs-back" title="Back to the document (Esc)">← Back</button>
         <button id="bs-new" title="Ctrl+N">New</button>
-        <button id="bs-open" title="Ctrl+O">Open…</button>
+        <button id="bs-open" title="Ctrl+O">Open</button>
         <button id="bs-save" class="needs-doc" title="Ctrl+S">Save</button>
-        <button id="bs-saveas" class="needs-doc">Save as…</button>
+        <button id="bs-saveas" class="needs-doc">Save as</button>
         <button id="bs-close" class="needs-doc">Close</button>
         <div class="bs-sep"></div>
-        <button id="bs-convert" title="Turn a document folder from an earlier Scrift version into a .scrift file">Open old document folder…</button>
+        <button id="bs-convert" title="Turn a document folder from an earlier Scrift version into a .scrift file">Open old document folder</button>
         <div class="bs-sep"></div>
         <button id="bs-about" title="Version, and look for updates">About &amp; updates</button>
       </nav>
@@ -393,7 +393,7 @@
         <p class="bs-lead">Each document is one <b>.scrift</b> file. Keep it in OneDrive and open it on any PC, like a Word file. Each document opens in its own window.</p>
         <div class="bs-actions">
           <button id="bs-new-big" class="bs-card"><b>New document</b><span>Choose a name and where to keep it</span></button>
-          <button id="bs-open-big" class="bs-card"><b>Open…</b><span>A .scrift file, or a Word file to convert</span></button>
+          <button id="bs-open-big" class="bs-card"><b>Open</b><span>A .scrift file, or a Word file to convert</span></button>
         </div>
         <h2>Recent</h2>
         <div id="bs-recent" class="bs-recent"></div>

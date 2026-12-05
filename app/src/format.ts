@@ -206,7 +206,7 @@ export function colorPicker(
   pop.append(none, swatches(opts.colors, pick));
   const more = document.createElement("label");
   more.className = "fmt-more";
-  more.textContent = "More colours…";
+  more.textContent = "More colours";
   const input = Object.assign(document.createElement("input"), { type: "color", value: opts.current || "#000000" });
   input.onchange = () => pick(input.value);
   more.append(input);

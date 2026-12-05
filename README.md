@@ -29,7 +29,7 @@ Version 0.9.0 · Windows 10 and 11 · [GPL-3.0 licence](LICENSE)
   each figure came from: when R or Stata writes a new version, one click
   brings it in.
 - **Tables.** Tables support merged cells, shading, lines under rows and
-  pasting from Excel. *Table → Design…* shows the table typeset as in the
+  pasting from Excel. *Table → Design* shows the table typeset as in the
   PDF and sets every line, font, alignment, cell space, column width (in
   cm, % or fitted to the text) and note; looks can be saved and reused.
   Column widths follow the text, so a wide Table 1 fits the page without
@@ -62,7 +62,7 @@ Version 0.9.0 · Windows 10 and 11 · [GPL-3.0 licence](LICENSE)
 - **Spell checking** in English and Danish uses Windows' own spell checker.
   Typst's hyphenation follows the document language.
 - **One-click PDF export.** The PDF goes to your Downloads folder, and
-  *Export as…* saves a PDF, a PDF/A for archiving (as many universities
+  *Export as* saves a PDF, a PDF/A for archiving (as many universities
   require for theses) or a Word copy anywhere you like.
 
 The [user guide](docs/GUIDE.md) goes through every feature and lists the

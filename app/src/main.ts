@@ -945,7 +945,7 @@ document.addEventListener("contextmenu", (e) => {
     const at = [pos, pos - 1].find((p) => editor.state.doc.nodeAt(p)?.type.name === "citation");
     if (at === undefined) return;
     contextMenu(e.clientX, e.clientY, [
-      ["Edit citation…", () => editCitationAt(editor, referenceEntries, at)],
+      ["Edit citation", () => editCitationAt(editor, referenceEntries, at)],
       ["Delete citation", () => editor.chain().focus().deleteRange({ from: at, to: at + 1 }).run()],
     ]);
     return;
@@ -972,7 +972,7 @@ document.addEventListener("contextmenu", (e) => {
       ["Split cell", commands.splitCell, !editor.can().splitCell()],
       [rowLine(editor.state) ? "Remove line below row" : "Line below row", commands.rowLine],
       "-",
-      ["Table design…", commands.tableDesign],
+      ["Table design", commands.tableDesign],
       ["Delete table", commands.deleteTable],
     ]);
   }

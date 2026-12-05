@@ -386,7 +386,7 @@ export function tableDesignDialog(editor: Editor) {
 
     section("Cells");
     const custom = /^[\d.]+,[\d.]+$/.test(look.padding);
-    const pad = select("padding", [["compact", "Compact"], ["normal", "Normal"], ["roomy", "Roomy"], ["tall", "Tall"], [custom ? look.padding : "4,6", "Custom…"]]);
+    const pad = select("padding", [["compact", "Compact"], ["normal", "Normal"], ["roomy", "Roomy"], ["tall", "Tall"], [custom ? look.padding : "4,6", "Custom"]]);
     row("Space in cells", pad);
     if (custom) {
       const [y, xx] = look.padding.split(",");
@@ -413,7 +413,7 @@ export function tableDesignDialog(editor: Editor) {
     section("Columns");
     row("Table width", select("width", [["natural", "As wide as its text"], ["50", "50% of the text width"], ["75", "75% of the text width"], ["full", "Full text width"], ["span", "Across all page columns"]]));
     const modeSel = document.createElement("select");
-    const modes: [ColMode, string][] = [["auto", "Each as wide as its text"], ["equal", "All the same width"], ["custom", "Set each column…"]];
+    const modes: [ColMode, string][] = [["auto", "Each as wide as its text"], ["equal", "All the same width"], ["custom", "Set each column"]];
     if (dragged) modes.unshift(["keep", "As dragged in the editor"]);
     for (const [v, t] of modes) modeSel.append(new Option(t, v));
     modeSel.value = colMode;
@@ -470,7 +470,7 @@ export function tableDesignDialog(editor: Editor) {
   // ---- Buttons ----
   const foot = document.createElement("div");
   foot.className = "modal-foot";
-  const saveBtn = Object.assign(document.createElement("button"), { textContent: "Save this look…", title: "Keep this look to use on other tables" });
+  const saveBtn = Object.assign(document.createElement("button"), { textContent: "Save this look", title: "Keep this look to use on other tables" });
   saveBtn.onclick = () => {
     const name = window.prompt("Name of the look", "My table look")?.trim();
     if (!name) return;

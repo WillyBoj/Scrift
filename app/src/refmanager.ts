@@ -126,7 +126,7 @@ export function referenceManager(editor: Editor, hooks: { changed: () => Promise
     <div class="modal-head"><strong>Reference library</strong>
       <div class="row-tight">
         <button class="small rm-add-id" title="Look up an article by its DOI or PubMed ID">Add by DOI / PubMed ID</button>
-        <button class="small rm-add-file" title="Add the references in a .bib or .ris file (from EndNote, Mendeley, PubMed or a journal)">Add from file…</button>
+        <button class="small rm-add-file" title="Add the references in a .bib or .ris file (from EndNote, Mendeley, PubMed or a journal)">Add from file</button>
         <button class="small rm-add-hand">Add by hand</button>
         <button class="small rm-close" title="Close (Esc)">×</button>
       </div>
@@ -134,7 +134,7 @@ export function referenceManager(editor: Editor, hooks: { changed: () => Promise
     <div class="rm-bar">
       <div class="modal-tabs rm-tabs"></div>
       <input class="modal-search rm-search" placeholder="Search author, title, year, journal…" />
-      <button class="small rm-unused" title="Remove the references you added that are not cited anywhere">Remove unused…</button>
+      <button class="small rm-unused" title="Remove the references you added that are not cited anywhere">Remove unused</button>
     </div>
     <div class="rm-body"><div class="rm-list ref-list"></div><div class="rm-detail"></div></div>
     <p class="modal-note rm-note"></p>`;

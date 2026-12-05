@@ -9,8 +9,8 @@ A tour of everything Scrift does, tab by tab. For installing, see the
 - Scrift was called Typedown before; documents from then end in
   `.typedown`. They open, save and convert exactly as `.scrift` files do
   (double-click works too), and keep their ending.
-- **File** (blue tab): New (Ctrl+N), Open… (Ctrl+O), Save (Ctrl+S), Save
-  as…, Close, and your recent documents. **About & updates** shows the
+- **File** (blue tab): New (Ctrl+N), Open (Ctrl+O), Save (Ctrl+S), Save
+  as, Close, and your recent documents. **About & updates** shows the
   version, looks for a new one at once and installs it (Install and
   restart), and links to the website and to report a problem. When Scrift starts without a
   document, the same screen is the start screen.
@@ -28,7 +28,7 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   synced a newer version), Scrift never overwrites it: your version is
   saved next to it as "*name* (my version *date*).scrift".
 - Documents from earlier Scrift versions (folders ending in `.scrift`):
-  **File → Open old document folder…** makes a single file next to the
+  **File → Open old document folder** makes a single file next to the
   folder and leaves the folder as it was.
 - Write on the left; the typeset pages update on the right about 0.3 s after
   you stop typing.
@@ -44,7 +44,7 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   Paragraphs are not indented unless you ask: **Tab** indents the first
   line of a paragraph and **Shift+Tab** takes it out, as in Word (in lists
   and tables Tab works as before).
-  **Styles → Modify…** opens the style editor (or right-click a style in
+  **Styles → Modify** opens the style editor (or right-click a style in
   the gallery to change just that one); **Numbers** sets the heading
   numbers, how many levels are numbered, and chapters on new pages.
 - **Insert** tab: figures, the image library, tables, page breaks, and a
@@ -64,12 +64,12 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   click it again to take it away. Drag a column edge, or type the column's
   share of the table in **Col %**; the two buttons beside it make all
   columns equal or fit them to their contents.
-- **Table → Design…** is the one place for everything about how a table
+- **Table → Design** is the one place for everything about how a table
   looks. The middle shows the table typeset exactly as it will be in the
   PDF (**Fit** shows all of it, **100 %** and **150 %** the real size).
   Left: ready-made looks (Academic, Academic with a bold header, Light
   grid, Open grid, Row lines, Banded blue, Dark header, Report, Minimal…)
-  and the looks you saved with **Save this look…**. Right, every setting:
+  and the looks you saved with **Save this look**. Right, every setting:
   - **Lines**: above the table, under the header, under the table,
     between rows, between columns and the sides, each from none to heavy;
     and their colour.
@@ -97,13 +97,13 @@ A tour of everything Scrift does, tab by tab. For installing, see the
 - **Image library** (Insert or View tab): every image in the document with a
   thumbnail and where it is used (Figure 1, Not used). Import images without
   inserting them, insert or drag them into the text, rename, replace, show in
-  Explorer, delete unused ones. Images brought in with *Import…* or *Figure*
+  Explorer, delete unused ones. Images brought in with *Import* or *Figure*
   remember their original file: when R or Stata writes a new version, the
   panel shows **Update available**, and one click (or *Update all*) brings it
   in. Images dragged in from Explorer don't know their original; use
-  *Replace…* to link one.
+  *Replace* to link one.
 - **References** tab:
-  - **Link library…**: choose the `.bib` file that Zotero keeps updated. In
+  - **Link library**: choose the `.bib` file that Zotero keeps updated. In
     Zotero (with the Better BibTeX add-on): *File → Export Library…*, format
     *Better BibTeX*, tick *Keep updated*, save it somewhere (OneDrive is
     fine). Scrift copies it into the document as `references.bib` and
@@ -112,7 +112,7 @@ A tour of everything Scrift does, tab by tab. For installing, see the
     Enter adds the first match, several references make one citation; add a
     page number; double-click a citation to edit it.
   - **Style**: Vancouver [1], AMA, Nature, IEEE, APA, Harvard, Chicago,
-    Elsevier Harvard. **Journal style…** uses a journal's own `.csl` file
+    Elsevier Harvard. **Journal style** uses a journal's own `.csl` file
     from the Zotero Style Repository. Switching restyles everything.
   - The reference list goes at the end automatically; **Bibliography** puts
     it somewhere else.
@@ -140,7 +140,7 @@ A tour of everything Scrift does, tab by tab. For installing, see the
 - **View** tab: editor and preview side by side, or either one alone, and
   the **Navigation** pane listing the headings (click one to go there).
 - **Export PDF** (Ctrl+Shift+E) saves the PDF in your Downloads folder,
-  named after the document; exporting again replaces it. **Export as…**
+  named after the document; exporting again replaces it. **Export as**
   (F12) offers a PDF, a **PDF/A for archiving** or a Word document, and
   asks for a name and folder every time. PDF/A (PDF/A-2b) is the format
   many universities require for theses: fonts are embedded and the file
@@ -152,7 +152,7 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   headings, lists, tables with merged cells, pictures with captions,
   footnotes and Word cross-references come across; a short report lists
   anything left behind (equations, text boxes, Zotero fields become text).
-  **Export as… → Word document** saves an editable Word copy for
+  **Export as → Word document** saves an editable Word copy for
   co-authors: Word heading styles, a real table of contents, captions and
   cross-references Word can update, pictures, and citations in your style.
 - **Footnotes**: Insert → Footnote (Ctrl+Alt+F). Click the number to edit.
@@ -181,7 +181,7 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   **Page numbers** shows small pages to pick where the number goes, how it
   looks ("Page 3 of 12") and whether the first page has one.
   Everything is saved in the document.
-- **Styles** (Home → Styles → Modify…): font (bundled: New Computer Modern,
+- **Styles** (Home → Styles → Modify): font (bundled: New Computer Modern,
   Libertinus, Source Serif 4, Source Sans 3; or any font installed on the
   PC; *Use for all headings* sets the headings at once), size, colour, bold/italic/small caps,
   alignment, spacing, first-line indent and line spacing of body text,
@@ -189,10 +189,10 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   table text. Changed styles are marked with a dot and stay when you pick
   another design; **Reset to design** takes a style back. The editor page
   shows the styles too.
-- **Header & footer…**: text at the left, centre and right of both, with
+- **Header & footer**: text at the left, centre and right of both, with
   fields {page}, {pages}, {title}, {section} (the current Heading 1) and
   {date}; nothing on the first page; left and right swapped on even pages.
-- **Reference list…**: the title is a numbered Heading 1 (in the contents
+- **Reference list**: the title is a numbered Heading 1 (in the contents
   and the navigation pane) unless you turn that off.
 - The preview keeps its place while you write and follows the cursor to
   the page it is on.
@@ -247,7 +247,7 @@ A tour of everything Scrift does, tab by tab. For installing, see the
 | Ctrl+Shift+R | Insert cross-reference |
 | Ctrl+\\ | Show or hide the preview |
 | Ctrl+Shift+E | Export PDF |
-| F12 | Export as… (PDF, PDF/A or Word) |
+| F12 | Export as (PDF, PDF/A or Word) |
 | Ctrl+N | New document |
 | Ctrl+O | Open document |
 | Ctrl+S | Save now |
