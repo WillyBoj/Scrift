@@ -66,7 +66,20 @@ scripts/release.ps1   build and publish a release from your PC
 
 ## Publishing a release (maintainers)
 
-Releases are built and published from your own PC, so they cost nothing.
+The usual way: raise the version in `app/src-tauri/tauri.conf.json`,
+`app/package.json` and `app/src-tauri/Cargo.toml`, commit and push, then
+push a tag with the same version:
+
+```powershell
+git tag v0.10.0
+git push origin v0.10.0
+```
+
+GitHub then builds the installer, signs it and publishes the release
+(about 20 minutes; see the Actions tab). This needs the repository secret
+`TAURI_SIGNING_PRIVATE_KEY`, holding the update signing key.
+
+Releases can also be built and published from your own PC:
 
 1. Once: install the GitHub CLI (`winget install GitHub.cli`), reopen
    PowerShell and run `gh auth login`.

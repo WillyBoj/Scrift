@@ -1,18 +1,22 @@
-# Builds the Windows installer on GitHub's machines, as an alternative to
-# scripts/release.ps1 (which builds and publishes on your own PC for free).
+# Builds the Windows installer on GitHub's machines and publishes it as a
+# release, with the signed update file (latest.json) that installed copies
+# look for. Free for a public repository.
 #
-# Start it by hand: Actions → Release → Run workflow. It only builds; the
-# installer is on the run's page under "Artifacts" (Scrift-installer).
-# Nothing runs by itself, so it never uses Actions minutes unasked.
+# Publish: push a version tag, e.g. git tag v0.10.0 && git push origin v0.10.0
+# (the version in app/src-tauri/tauri.conf.json must match the tag). Needs
+# the secret TAURI_SIGNING_PRIVATE_KEY: the update signing key, without a
+# password (Settings → Secrets and variables → Actions).
 #
-# It can also publish: start it on a version tag (choose the tag under "Use
-# workflow from"). That needs the secret TAURI_SIGNING_PRIVATE_KEY (the
-# update signing key, without a password), and the version in
-# app/src-tauri/tauri.conf.json must match the tag.
+# Build only: Actions → Release → Run workflow. The installer is then on the
+# run's page under "Artifacts" (Scrift-installer); nothing is published.
+#
+# scripts/release.ps1 does the same on your own PC.
 
 name: Release
 
 on:
+  push:
+    tags: ["v*"]
   workflow_dispatch:
 
 jobs:
