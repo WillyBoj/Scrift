@@ -27,7 +27,7 @@ as in LaTeX, without writing any code.
 Currently the exe installer is not signed and therefore you'll most likely get a "windows protected your pc from letting a unknown app start" first time you run the installer. 
 You should of course never trust anyhting that haven't been verified or that you are not confident is safe to run.
 
-If you trust the application you can for now, when the windows notifications pops up, press "more options" and then you get the possibility to press run which will initialise the installation. 
+If you trust the application you can for now, when the windows notifications pops up, press "more info" and then you get the possibility to press "run anyway" which will initialise the installation. 
 
 ## What it does
 
