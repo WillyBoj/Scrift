@@ -1,0 +1,341 @@
+// Document building blocks beyond the standard ones: title, figure,
+// page break, raw Typst code, and Word-style keyboard shortcuts.
+// Each node's name matches what the Rust converter (core/src/convert.rs)
+// understands.
+
+import { Extension, Node, mergeAttributes } from "@tiptap/core";
+import { NodeSelection, TextSelection } from "@tiptap/pm/state";
+// Brings the heading and paragraph commands into the type definitions.
+import type {} from "@tiptap/extension-heading";
+import type {} from "@tiptap/extension-paragraph";
+
+declare module "@tiptap/core" {
+  interface Commands<ReturnType> {
+    scrift: {
+      setTitle: () => ReturnType;
+      insertPageBreak: () => ReturnType;
+      insertTypstBlock: () => ReturnType;
+      insertFigure: (attrs: { src: string; label: string }) => ReturnType;
+    };
+  }
+}
+
+/** The document title, shown large and centred, and used as PDF metadata. */
+export const Title = Node.create({
+  name: "title",
+  group: "block",
+  content: "inline*",
+  defining: true,
+  parseHTML: () => [{ tag: "h1.doc-title" }],
+  renderHTML: ({ HTMLAttributes }) => ["h1", mergeAttributes(HTMLAttributes, { class: "doc-title" }), 0],
+  addCommands() {
+    return { setTitle: () => ({ commands }) => commands.setNode(this.name) };
+  },
+});
+
+/** Forces a new page in the PDF. */
+export const PageBreak = Node.create({
+  name: "pageBreak",
+  group: "block",
+  atom: true,
+  selectable: true,
+  parseHTML: () => [{ tag: "div.page-break" }],
+  renderHTML: () => ["div", { class: "page-break", contenteditable: "false" }],
+  addCommands() {
+    return {
+      insertPageBreak:
+        () =>
+        ({ chain }) =>
+          chain().insertContent([{ type: this.name }, { type: "paragraph" }]).run(),
+    };
+  },
+  addKeyboardShortcuts() {
+    return { "Mod-Enter": () => this.editor.commands.insertPageBreak() };
+  },
+});
+
+/** An escape hatch: raw Typst code passed through unchanged. */
+export const TypstBlock = Node.create({
+  name: "typstBlock",
+  group: "block",
+  content: "text*",
+  marks: "",
+  code: true,
+  defining: true,
+  parseHTML: () => [{ tag: "pre.typst-block", preserveWhitespace: "full" }],
+  renderHTML: ({ HTMLAttributes }) => [
+    "pre",
+    mergeAttributes(HTMLAttributes, { class: "typst-block", "data-label": "Typst code" }),
+    ["code", 0],
+  ],
+  addCommands() {
+    return {
+      insertTypstBlock:
+        () =>
+        ({ chain }) =>
+          chain().insertContent({ type: this.name }).run(),
+    };
+  },
+  addKeyboardShortcuts() {
+    return {
+      // Tab indents inside code instead of leaving the editor.
+      Tab: () => (this.editor.isActive(this.name) ? this.editor.commands.insertContent("  ") : false),
+    };
+  },
+});
+
+/** Loads a thumbnail image URL for a figure's file (set by the app). */
+let thumbnailLoader: (src: string) => Promise<string | null> = async () => null;
+export function setThumbnailLoader(fn: (src: string) => Promise<string | null>) {
+  thumbnailLoader = fn;
+}
+
+/** Asks every figure card to reload its thumbnail (after files change). */
+export function refreshFigureThumbnails() {
+  document.dispatchEvent(new Event("scrift:thumbnails"));
+}
+
+const WIDTHS: [string, string][] = [
+  ["100%", "Full width"],
+  ["75%", "75%"],
+  ["50%", "Half"],
+  ["33%", "Third"],
+  ["span", "Across all columns"],
+];
+const PLACEMENTS: [string, string][] = [
+  ["here", "In the text"],
+  ["top", "Top of page"],
+  ["bottom", "Bottom of page"],
+];
+
+function selectBox(options: [string, string][], value: string, title: string) {
+  const sel = document.createElement("select");
+  sel.title = title;
+  for (const [v, label] of options) sel.append(new Option(label, v, false, v === value));
+  return sel;
+}
+
+/**
+ * A figure: a file from the document's assets folder plus an editable
+ * caption, shown as a card with a thumbnail and layout controls. The
+ * typeset figure is shown in the preview pane.
+ */
+export const Figure = Node.create({
+  name: "figure",
+  group: "block",
+  content: "inline*",
+  draggable: true,
+  isolating: true,
+  addAttributes() {
+    return {
+      src: { default: "" },
+      width: { default: "100%" },
+      placement: { default: "here" },
+      label: { default: "" },
+    };
+  },
+  parseHTML: () => [{ tag: "figure[data-src]" }],
+  renderHTML: ({ node, HTMLAttributes }) => [
+    "figure",
+    mergeAttributes(HTMLAttributes, { "data-src": node.attrs.src, class: "figure-card" }),
+    ["figcaption", 0],
+  ],
+  addNodeView() {
+    return ({ node, getPos, editor }) => {
+      let current = node;
+      let thumbUrl: string | null = null;
+
+      const dom = document.createElement("figure");
+      dom.className = "figure-card";
+      const header = document.createElement("div");
+      header.className = "figure-header";
+      header.contentEditable = "false";
+
+      const thumb = document.createElement("div");
+      thumb.className = "figure-thumb";
+      const title = document.createElement("span");
+      title.className = "figure-title";
+      const width = selectBox(WIDTHS, node.attrs.width, "Figure width");
+      const placement = selectBox(PLACEMENTS, node.attrs.placement, "Where the figure goes on the page");
+      header.append(thumb, title, width, placement);
+
+      const setAttr = (name: string, value: string) => {
+        const pos = typeof getPos === "function" ? getPos() : undefined;
+        if (pos === undefined) return;
+        editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, { ...current.attrs, [name]: value }));
+      };
+      width.addEventListener("change", () => setAttr("width", width.value));
+      placement.addEventListener("change", () => setAttr("placement", placement.value));
+      // Keep clicks on the controls from moving the text cursor.
+      for (const el of [width, placement]) el.addEventListener("mousedown", (e) => e.stopPropagation());
+      // Clicking the bar selects the whole figure, as clicking an image in
+      // Word does: then it can be cut, copied, deleted or dragged.
+      header.addEventListener("mousedown", (e) => {
+        if (e.target instanceof HTMLSelectElement) return;
+        const pos = typeof getPos === "function" ? getPos() : undefined;
+        if (pos === undefined) return;
+        e.preventDefault();
+        editor.view.focus();
+        editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, pos)));
+      });
+
+      const loadThumb = async () => {
+        const url = await thumbnailLoader(current.attrs.src);
+        if (thumbUrl) URL.revokeObjectURL(thumbUrl);
+        thumbUrl = url;
+        thumb.replaceChildren();
+        if (url) {
+          const img = document.createElement("img");
+          img.src = url;
+          img.alt = "";
+          thumb.append(img);
+        }
+      };
+      const show = (n: typeof node) => {
+        title.textContent = n.attrs.src.split("/").pop() ?? n.attrs.src;
+        title.title = `${n.attrs.src}. The typeset figure is shown in the preview.`;
+        width.value = n.attrs.width;
+        placement.value = n.attrs.placement;
+      };
+      show(node);
+      void loadThumb();
+      document.addEventListener("scrift:thumbnails", loadThumb);
+
+      const caption = document.createElement("figcaption");
+      dom.append(header, caption);
+      return {
+        dom,
+        contentDOM: caption,
+        update: (updated) => {
+          if (updated.type.name !== "figure") return false;
+          const srcChanged = updated.attrs.src !== current.attrs.src;
+          current = updated;
+          show(updated);
+          if (srcChanged) void loadThumb();
+          return true;
+        },
+        // The editor leaves the controls and clicks on the bar to the
+        // figure (dragging the figure is still handled by the editor).
+        stopEvent: (e) =>
+          e.target instanceof HTMLSelectElement ||
+          (header.contains(e.target as globalThis.Node) && (e.type === "mousedown" || e.type === "mouseup" || e.type === "click")),
+        ignoreMutation: (m) => !caption.contains(m.target),
+        destroy: () => {
+          document.removeEventListener("scrift:thumbnails", loadThumb);
+          if (thumbUrl) URL.revokeObjectURL(thumbUrl);
+        },
+      };
+    };
+  },
+  addCommands() {
+    return {
+      insertFigure:
+        (attrs) =>
+        ({ chain }) =>
+          chain()
+            .insertContent([{ type: this.name, attrs }, { type: "paragraph" }])
+            // Put the cursor in the new figure's caption, ready to type.
+            .command(({ tr }) => {
+              let captionPos = -1;
+              const cursor = tr.selection.from;
+              tr.doc.descendants((node, pos) => {
+                if (node.type.name !== this.name) return;
+                if (node.attrs.src !== attrs.src || node.attrs.label !== attrs.label) return;
+                // The figure just inserted is the matching one closest to the cursor.
+                if (captionPos < 0 || Math.abs(pos - cursor) < Math.abs(captionPos - cursor)) {
+                  captionPos = pos + 1;
+                }
+              });
+              if (captionPos >= 0) tr.setSelection(TextSelection.create(tr.doc, captionPos));
+              return true;
+            })
+            .run(),
+    };
+  },
+});
+
+/**
+ * Word-like shortcuts. Ctrl+Alt combinations are avoided because on Danish
+ * and many other keyboards Ctrl+Alt is AltGr, which types @, $, { and so on.
+ */
+export const WordShortcuts = Extension.create({
+  name: "wordShortcuts",
+  // Lowest priority: lists, tables and code blocks handle Tab first.
+  priority: 10,
+  addKeyboardShortcuts() {
+    const heading = (level: 1 | 2 | 3 | 4) => () => this.editor.commands.setHeading({ level });
+    return {
+      "Mod-0": () => this.editor.commands.setParagraph(),
+      "Mod-1": heading(1),
+      "Mod-2": heading(2),
+      "Mod-3": heading(3),
+      "Mod-4": heading(4),
+      // Tab is handled by lists, tables and code blocks first. Anywhere
+      // else, as in Word, it indents the first line of the paragraph and
+      // Shift+Tab takes the indent out (never moving focus to the toolbar).
+      Tab: () => {
+        this.editor.commands.setFirstLineIndent(true);
+        return true;
+      },
+      "Shift-Tab": () => {
+        this.editor.commands.setFirstLineIndent(false);
+        return true;
+      },
+    };
+  },
+});
+
+/**
+ * Bullet shape and numbering style per list (Home → Paragraph). Saved on
+ * the list and used by the PDF; shown in the editor with CSS.
+ */
+export const ListStyles = Extension.create({
+  name: "listStyles",
+  addGlobalAttributes() {
+    return [
+      {
+        types: ["bulletList"],
+        attributes: {
+          marker: {
+            default: null,
+            parseHTML: (el) => el.getAttribute("data-marker"),
+            renderHTML: (attrs) => (attrs.marker ? { "data-marker": attrs.marker } : {}),
+          },
+        },
+      },
+      {
+        types: ["orderedList"],
+        attributes: {
+          numbering: {
+            default: null,
+            parseHTML: (el) => el.getAttribute("data-numbering"),
+            renderHTML: (attrs) => (attrs.numbering ? { "data-numbering": attrs.numbering } : {}),
+          },
+        },
+      },
+    ];
+  },
+});
+
+/**
+ * A footnote: a small number in the text; its words live in the node and
+ * are edited in a dialog (Insert → Footnote, or click the number). Typst
+ * prints it at the foot of the page; the Word copy gets a real footnote.
+ */
+export const Footnote = Node.create({
+  name: "footnote",
+  group: "inline",
+  inline: true,
+  atom: true,
+  selectable: true,
+  addAttributes() {
+    return { text: { default: "", rendered: false } };
+  },
+  parseHTML() {
+    return [{ tag: "sup[data-footnote]", getAttrs: (el) => ({ text: (el as HTMLElement).getAttribute("data-footnote") ?? "" }) }];
+  },
+  renderHTML({ node, HTMLAttributes }) {
+    return ["sup", mergeAttributes(HTMLAttributes, { "data-footnote": node.attrs.text, class: "footnote", title: node.attrs.text || "Empty footnote" })];
+  },
+  renderText: () => "",
+});

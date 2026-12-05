@@ -1,0 +1,24 @@
+[workspace]
+resolver = "2"
+members = ["core", "app/src-tauri"]
+
+# Development builds: Typst is slow unoptimized, so dependencies are
+# optimized; debug information is kept small (line numbers for our own code,
+# none for dependencies). Full debug information made the build folder
+# over 20 GB.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+# The installed app: fast and small.
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
+
+[profile.test]
+debug = "line-tables-only"

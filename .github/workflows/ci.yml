@@ -1,0 +1,46 @@
+# Checks pull requests: formatting, lints, the engine's tests and the
+# TypeScript types. It can also be started by hand (Actions → Checks → Run
+# workflow). Pushes to main don't start it, so it uses no Actions minutes
+# while the repository is private; on a public repository it is free.
+
+name: Checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: swatinem/rust-cache@v2
+
+      - name: Formatting
+        run: cargo fmt --all --check
+
+      - name: Lints (engine)
+        run: cargo clippy -p scrift-core --all-targets -- -D warnings
+
+      - name: Tests (engine)
+        run: cargo test --release -p scrift-core
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: TypeScript
+        working-directory: app
+        run: |
+          npm ci
+          npx tsc --noEmit

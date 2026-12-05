@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Scrift</title>
+    <script src="/theme-boot.js"></script>
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <header class="titlebar">
+      <span class="logo" aria-hidden="true">T</span>
+      <div class="title-center">
+        <span id="doc-name" class="doc-name">Scrift</span>
+        <button id="save-state" class="save-state" hidden></button>
+        <span id="people" class="people" hidden></span>
+      </div>
+      <button id="btn-theme" class="pill" title="Light, dark, or follow Windows">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+        <span id="theme-label">System</span>
+      </button>
+    </header>
+
+    <nav class="ribbon-tabs" role="tablist">
+      <button id="btn-file" class="tab file-tab" title="New, open, save, recent documents">File</button>
+      <button class="tab active" data-tab="home" role="tab">Home</button>
+      <button class="tab" data-tab="insert" role="tab">Insert</button>
+      <button class="tab" data-tab="layout" role="tab">Layout</button>
+      <button class="tab" data-tab="references" role="tab">References</button>
+      <button class="tab" data-tab="review" role="tab">Review</button>
+      <button class="tab" data-tab="view" role="tab">View</button>
+      <button class="tab contextual" data-tab="table" role="tab" hidden>Table</button>
+      <div class="spacer"></div>
+      <button id="btn-preview" class="pill toggle active" title="Show or hide the typeset preview (Ctrl+\). While hidden, nothing is typeset.">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Preview
+      </button>
+      <button id="btn-export-as" class="pill" title="Save a PDF, a PDF/A for archiving, or an editable Word copy, under a name and folder you choose (F12)">Export as…</button>
+      <button id="btn-export" class="primary" title="Save the PDF in your Downloads folder (Ctrl+Shift+E)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Export PDF
+      </button>
+    </nav>
+
+    <div class="ribbon">
+      <!-- ================= Home ================= -->
+      <div class="panel" data-panel="home">
+        <div class="group">
+          <div class="group-body">
+            <button data-cmd="undo" class="sb" aria-label="Undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+            <button data-cmd="redo" class="sb" aria-label="Redo" title="Redo (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+          </div>
+          <div class="group-label">Undo</div>
+        </div>
+        <div class="group">
+          <div class="group-body styles-row">
+          <div class="styles-gallery" id="styles-gallery">
+            <button data-style="paragraph" title="Body text (Ctrl+0)"><span class="s-sample s-body">Aa</span><span>Body text</span></button>
+            <button data-style="title" title="Title"><span class="s-sample s-title">Aa</span><span>Title</span></button>
+            <button data-style="h1" title="Heading 1 (Ctrl+1)"><span class="s-sample s-h1">Aa</span><span>Heading 1</span></button>
+            <button data-style="h2" title="Heading 2 (Ctrl+2)"><span class="s-sample s-h2">Aa</span><span>Heading 2</span></button>
+            <button data-style="h3" title="Heading 3 (Ctrl+3)"><span class="s-sample s-h3">Aa</span><span>Heading 3</span></button>
+            <button data-style="h4" title="Heading 4 (Ctrl+4)"><span class="s-sample s-h4">Aa</span><span>Heading 4</span></button>
+            <button data-style="quote" title="Quote"><span class="s-sample s-quote">Aa</span><span>Quote</span></button>
+          </div>
+          <div class="stack styles-side">
+            <button data-cmd="styleEditor" class="sb" title="Font, size, colour, alignment and spacing of every style (or right-click a style)"><svg viewBox="0 0 24 24"><path d="M4 19 9.5 5h1L16 19M6.5 14h7"/><path d="m15 15 4-4 2 2-4 4h-2z"/></svg>Modify…</button>
+            <button id="btn-numbering" class="sb" title="Heading numbers: style, how many levels, chapters on new pages"><svg viewBox="0 0 24 24"><path d="M4 6h2v4M4 10h3M10 7h10M10 13h10M10 19h10M4 14h3l-3 4h3"/></svg>Numbers ▾</button>
+          </div>
+          </div>
+          <div class="group-label">Styles</div>
+        </div>
+        <div class="group">
+          <div class="group-body font-group"><div class="row-tight font-row">
+              <input id="font-name" class="fmt-input fmt-font-name" spellcheck="false" title="Font of the selected text. Type to search; the document's own font is set in Layout → Styles." aria-label="Font" />
+              <input id="font-size" class="fmt-input fmt-font-size" inputmode="decimal" title="Size of the selected text in points (any size). Ctrl+Shift+&gt; and Ctrl+Shift+&lt; step up and down." aria-label="Font size" />
+            </div><div class="row-tight"><button data-cmd="bold" class="sb glyph" aria-label="Bold" title="Bold (Ctrl+B)"><b>B</b></button>
+            <button data-cmd="italic" class="sb glyph" aria-label="Italic" title="Italic (Ctrl+I)"><i class="serif">I</i></button>
+            <button data-cmd="underline" class="sb glyph" aria-label="Underline" title="Underline (Ctrl+U)"><u>U</u></button>
+            <button data-cmd="strike" class="sb glyph" aria-label="Strikethrough" title="Strikethrough"><s>S</s></button>
+            <button data-cmd="subscript" class="sb glyph" aria-label="Subscript" title="Subscript (Ctrl+,)">x₂</button>
+            <button data-cmd="superscript" class="sb glyph" aria-label="Superscript" title="Superscript (Ctrl+.)">x²</button>
+            <button data-cmd="clear" class="sb" aria-label="Clear formatting" title="Clear formatting"><svg viewBox="0 0 24 24"><path d="M6 4h12M12 4l-4 16M15 14l6 6M21 14l-6 6"/></svg></button>
+              <span class="split-btn"><button id="btn-color" class="sb fmt-swatch-btn" title="Text colour"><svg viewBox="0 0 24 24"><path d="M7 16 12 4l5 12M9 12h6"/></svg><i></i></button><button id="btn-color-more" class="sb split-arrow" title="Choose a text colour" aria-label="Choose a text colour"><svg viewBox="0 0 24 24"><path d="m8 10 4 4 4-4"/></svg></button></span>
+              <span class="split-btn"><button id="btn-highlight" class="sb fmt-swatch-btn" title="Highlight colour"><svg viewBox="0 0 24 24"><path d="m14 4 6 6-8 8H6v-6z"/><path d="M4 21h8"/></svg><i></i></button><button id="btn-highlight-more" class="sb split-arrow" title="Choose a highlight colour" aria-label="Choose a highlight colour"><svg viewBox="0 0 24 24"><path d="m8 10 4 4 4-4"/></svg></button></span></div></div>
+          <div class="group-label">Font</div>
+        </div>
+        <div class="group">
+          <div class="group-body font-group para-group">
+            <div class="row-tight">
+              <button data-cmd="bulletList" class="sb" aria-label="Bulleted list" title="Bulleted list (Ctrl+Shift+8)"><svg viewBox="0 0 24 24"><circle cx="4.5" cy="7" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="17" r="1"/><path d="M9 7h11M9 12h11M9 17h11"/></svg></button>
+              <button data-cmd="orderedList" class="sb" aria-label="Numbered list" title="Numbered list (Ctrl+Shift+7)"><svg viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11M3.5 5.5h1.5V9M3 13.5c.5-1 2.5-1 2.5.3S3 15.5 3 17h3"/></svg></button>
+              <button data-cmd="outdent" class="sb" aria-label="Decrease list level" title="Decrease list level (Shift+Tab)"><svg viewBox="0 0 24 24"><path d="M11 6h9M11 12h9M11 18h9M7 9l-3 3 3 3"/></svg></button>
+              <button data-cmd="indent" class="sb" aria-label="Increase list level" title="Increase list level (Tab)"><svg viewBox="0 0 24 24"><path d="M11 6h9M11 12h9M11 18h9M4 9l3 3-3 3"/></svg></button>
+              <select id="list-marker" title="Bullet shape" aria-label="Bullet shape"><option value="">•</option><option value="dash">–</option><option value="circle">◦</option><option value="square">▪</option><option value="arrow">‣</option></select>
+              <select id="list-numbering" title="Numbering style" aria-label="Numbering style"><option value="">1.</option><option value="1)">1)</option><option value="a)">a)</option><option value="a.">a.</option><option value="i.">i.</option><option value="A.">A.</option><option value="I.">I.</option></select>
+            </div>
+            <div class="row-tight">
+              <button data-align-btn="left" class="sb" aria-label="Align left" title="Align left"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg></button>
+              <button data-align-btn="center" class="sb" aria-label="Centre" title="Centre"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg></button>
+              <button data-align-btn="right" class="sb" aria-label="Align right" title="Align right"><svg viewBox="0 0 24 24"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg></button>
+              <button data-align-btn="justify" class="sb" aria-label="Justify" title="Justify (both margins)"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg></button>
+              <button id="btn-para-spacing" class="sb" aria-label="Line and paragraph spacing" title="Line spacing, space before and after, and first-line indent of this paragraph"><svg viewBox="0 0 24 24"><path d="M11 6h9M11 12h9M11 18h9M5 4v16M3 6l2-2 2 2M3 18l2 2 2-2"/></svg></button>
+            </div>
+          </div>
+          <div class="group-label">Paragraph</div>
+        </div>
+        <div class="group">
+          <div class="group-body column">
+            <button data-cmd="find" class="sb" title="Find (Ctrl+F)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>Find</button>
+            <button data-cmd="replace" class="sb" title="Find and replace (Ctrl+H)"><svg viewBox="0 0 24 24"><path d="M4 7h11l-3-3M20 17H9l3 3"/></svg>Replace</button>
+          </div>
+          <div class="group-label">Editing</div>
+        </div>
+      </div>
+
+      <!-- ================= Insert ================= -->
+      <div class="panel" data-panel="insert" hidden>
+        <div class="group">
+          <div class="group-body">
+            <button data-cmd="figure" class="rb" title="Insert a PDF, SVG or PNG figure (Ctrl+Shift+F), or drag a file into the text"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Figure</button>
+            <button data-cmd="library" class="rb" title="Show the images in this document"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><path d="M17 14v6M14 17h6"/></svg>Image library</button>
+            
+          
+          </div>
+          <div class="group-label">Illustrations</div>
+        </div>
+        <div class="group">
+          <div class="group-body">
+            <button data-cmd="equation" class="rb" title="Insert an equation (Alt+=)"><svg viewBox="0 0 24 24"><path d="M5 6h9l-5 6 5 6H5"/><path d="M16 9h4M16 15h4"/></svg>Equation</button>
+          </div>
+          <div class="group-label">Symbols</div>
+        </div>
+        <div class="group table-insert">
+          <div class="group-body">
+            <button data-cmd="tablePicker" class="rb" title="Insert a table"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11M15 9v11"/></svg>Table</button>
+          </div>
+          <div class="group-label">Tables</div>
+          <div id="table-picker" class="popover" hidden>
+            <label>Rows <input id="tp-rows" type="number" min="2" max="60" value="4" /></label>
+            <label>Columns <input id="tp-cols" type="number" min="1" max="20" value="3" /></label>
+            <button id="tp-insert" class="primary small">Insert</button>
+            <p class="hint">The first row is the header. You can also paste a table from Excel.</p>
+          </div>
+        </div>
+        <div class="group">
+          <div class="group-body">
+            <button data-cmd="pageBreak" class="rb" title="Start a new page (Ctrl+Enter)"><svg viewBox="0 0 24 24"><path d="M6 3h12v7H6zM6 14h12v7H6z"/><path d="M3 12h18" stroke-dasharray="2 2"/></svg>Page break</button>
+            <button data-cmd="typst" class="rb" title="Insert raw Typst code, for things the editor cannot do (advanced)"><svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>Typst code</button>
+          </div>
+          <div class="group-label">Pages</div>
+        </div>
+      </div>
+
+      <!-- ================= References ================= -->
+      <div class="panel" data-panel="layout" hidden>
+        <div class="group">
+          <div class="group-body design-gallery" id="design-gallery">
+            <button data-design="paper" title="Paper: one column, Computer Modern, numbered sections"><span class="mini mini-paper"><i></i><b></b><b></b><b></b><b></b></span>Paper</button>
+            <button data-design="journal" title="Journal: two columns, small type, compact reference list"><span class="mini mini-journal"><i></i><b></b><b></b><b></b><b></b><b></b><b></b></span>Journal</button>
+            <button data-design="thesis" title="Thesis: title page, each chapter on a new page, 1.5 line spacing"><span class="mini mini-thesis"><i></i><b></b><b></b></span>Thesis</button>
+            <button data-design="report" title="Report: title page, sans-serif headings, space between paragraphs, “Page 2 of 9”"><span class="mini mini-report"><i></i><b></b><b></b><b></b></span>Report</button>
+          </div>
+          <div class="group-label">Design</div>
+        </div>
+        <div class="group">
+          <div class="group-body grid2 captioned">
+            <label class="field cap" title="Paper size"><span>Paper</span><select data-layout="paper"><option value="a4">A4</option><option value="us-letter">Letter</option></select></label>
+            <label class="field cap" title="Page margins"><span>Margins</span><select data-layout="margins"><option value="narrow">Narrow</option><option value="normal">Normal</option><option value="wide">Wide</option></select></label>
+            <label class="field cap" title="Text columns. Figures and tables can be set to span all columns."><span>Columns</span><select data-layout="columns" data-number><option value="1">1 column</option><option value="2">2 columns</option><option value="3">3 columns</option></select></label>
+            <label class="field cap" title="Give the title (and the lines under it) a page of its own"><span>Title page</span><select data-layout="titlePage" data-bool><option value="false">No</option><option value="true">Own page</option></select></label>
+          </div>
+          <div class="group-label">Page</div>
+        </div>
+        <div class="group">
+          <div class="group-body">
+            <button id="btn-page-numbers" class="rb" title="Where the page number goes and how it looks"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M11 17h2"/></svg>Page numbers ▾</button>
+            <button data-cmd="headerFooter" class="rb" title="Text left, centre and right in the header and footer, with page number, title, section and date"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8 6.5h8M8 17.5h8"/></svg>Header &amp; footer…</button>
+          </div>
+          <div class="group-label">Page numbers &amp; header</div>
+        </div>
+      </div>
+
+      <div class="panel" data-panel="references" hidden>
+        <div class="group">
+          <div class="group-body">
+            <button data-cmd="citation" class="rb" title="Insert a citation from your reference library (Ctrl+Shift+C)"><svg viewBox="0 0 24 24"><path d="M7 7h4v6H5V9a2 2 0 0 1 2-2zM15 7h4v6h-6V9a2 2 0 0 1 2-2zM5 13v4M13 13v4"/></svg>Insert citation</button>
+            <button data-cmd="bibliography" class="rb" title="Place the reference list here (otherwise it goes at the end)"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>Bibliography</button>
+            <div class="stack">
+              <label class="field">Style <select id="style-cite" title="Citation style; switching restyles every citation and the reference list"></select></label>
+              <div class="row-tight"><button id="btn-csl" class="sb" title="Use a journal's own style: a .csl file from the Zotero Style Repository">Journal style…</button><button data-cmd="referencesStyle" class="sb" title="Title, size, spacing and hanging indent of the reference list"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h6"/></svg>List design…</button></div>
+            </div>
+          </div>
+          <div class="group-label">Citations</div>
+        </div>
+        <div class="group">
+          <div class="group-body">
+            <button data-cmd="manageRefs" class="rb" title="See, add and edit the references in this document's library"><svg viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4z"/><path d="m15.5 5 3.8-1 3 15.5-3.8 1z"/></svg>Manage references</button>
+            <div class="stack">
+              <button id="btn-link-bib" class="sb" title="Choose the .bib file that Zotero keeps updated">Link library…</button>
+              <span id="bib-status" class="ribbon-note"></span>
+            </div>
+          </div>
+          <div class="group-label">Library</div>
+        </div>
+        <div class="group">
+          <div class="group-body">
+            <button data-cmd="footnote" class="rb" title="Insert a footnote at the cursor (Ctrl+Alt+F)"><svg viewBox="0 0 24 24"><path d="M4 7h10M4 11h10M4 15h6M17 4v5M15.5 5.5 17 4"/><path d="M4 19h16" stroke-dasharray="2 2"/></svg>Footnote</button>
+          </div>
+          <div class="group-label">Footnotes</div>
+        </div>
+        <div class="group">
+          <div class="group-body">
+            <button data-cmd="crossRef" class="rb" title="Refer to a figure, table or section; the number updates itself (Ctrl+Shift+R)"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Cross-reference</button>
+          </div>
+          <div class="group-label">Cross-references</div>
+        </div>
+        <div class="group">
+          <div class="group-body">
+            <button data-cmd="toc" class="rb" title="Insert a table of contents"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h12M7 14h10M7 18h10"/></svg>Contents</button>
+            <div class="stack">
+              <button data-cmd="lof" class="sb" title="Insert a list of figures"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="7" height="6" rx="1"/><path d="M13 7h8M13 10h5M3 15h18M3 19h12"/></svg>List of figures</button>
+              <button data-cmd="lot" class="sb" title="Insert a list of tables"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="11" rx="1"/><path d="M3 8h18M9 8v7M3 19h12"/></svg>List of tables</button>
+              <button data-cmd="contentsStyle" class="sb" title="Title, dots, page numbers and indents of the table of contents"><svg viewBox="0 0 24 24"><path d="M4 6h10M4 11h8M7 16h8M18 6h2M18 11h2M18 16h2"/></svg>Design…</button>
+            </div>
+          </div>
+          <div class="group-label">Table of contents</div>
+        </div>
+      </div>
+
+      <!-- ================= Review ================= -->
+      <div class="panel" data-panel="review" hidden>
+        <div class="group">
+          <div class="group-body">
+            <label class="field">Language
+              <select id="language-select" title="Spelling, hyphenation and words such as Figure/Figur">
+                <option value="en">English</option>
+                <option value="da">Dansk</option>
+              </select>
+            </label>
+            <button id="btn-spell" class="sb active" title="Underline spelling mistakes"><svg viewBox="0 0 24 24"><path d="M4 16 8 6l4 10M5.5 12.5h5M14 13l3 3 5-6"/></svg>Spell check</button>
+          </div>
+          <div class="group-label">Proofing</div>
+        </div>
+        <div class="group">
+          <div class="group-body">
+            <button data-cmd="wordCount" class="rb" title="Words and characters, counting only the parts you choose"><svg viewBox="0 0 24 24"><path d="M4 6h10M4 10h16M4 14h12M4 18h7"/><path d="M17 15v6M14 18h6"/></svg>Word count</button>
+          </div>
+          <div class="group-label">Count</div>
+        </div>
+        <div class="group">
+          <div class="group-body">
+            <button data-cmd="newComment" class="rb" title="Comment on the selected text (Ctrl+Alt+M)"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v5M9.5 10.5h5"/></svg>New comment</button>
+            <button data-cmd="toggleComments" class="rb comments-toggle" title="Show or hide the comments pane"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>Show comments</button>
+          </div>
+          <div class="group-label">Comments</div>
+        </div>
+        <div class="group">
+          <div class="group-body">
+            <button id="btn-share" class="rb" title="Edit this document together with co-authors through a shared OneDrive folder"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5M14.5 14.6c.8-.4 1.6-.6 2.5-.6 2.2 0 3.9 1.5 4.4 4"/></svg>Edit together</button>
+          </div>
+          <div class="group-label">Share</div>
+        </div>
+        
+      </div>
+
+      <!-- ================= View ================= -->
+      <div class="panel" data-panel="view" hidden>
+        <div class="group">
+          <div class="group-body">
+            <button data-view="split" class="rb active" title="Editor and preview side by side"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg>Editor + preview</button>
+            <button data-view="editor" class="rb" title="Editor only"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Editor only</button>
+            <button data-view="preview" class="rb" title="Preview only"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Preview only</button>
+          </div>
+          <div class="group-label">Views</div>
+        </div>
+        <div class="group">
+          <div class="group-body">
+            <button data-cmd="nav" class="rb active" id="btn-nav" title="Show the headings of the document"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M12 9h6M12 13h4"/></svg>Navigation</button>
+            <button data-cmd="toggleComments" class="rb comments-toggle" title="Show or hide the comments pane"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>Comments</button>
+            <button data-cmd="library" class="rb" title="Show the images in this document"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><path d="M17 14v6M14 17h6"/></svg>Image library</button>
+          </div>
+          <div class="group-label">Panes</div>
+        </div>
+      </div>
+
+      <!-- ================= Table (shown while in a table) ================= -->
+      <div class="panel" data-panel="table" hidden>
+        <div class="group">
+          <div class="group-body grid2">
+            <button data-cmd="addRowBefore" class="sb" title="Insert a row above"><svg viewBox="0 0 24 24"><rect x="4" y="12" width="16" height="8" rx="1"/><path d="M12 3v6M9 6h6"/></svg>Row above</button>
+            <button data-cmd="addColumnBefore" class="sb" title="Insert a column to the left"><svg viewBox="0 0 24 24"><rect x="12" y="4" width="8" height="16" rx="1"/><path d="M3 12h6M6 9v6"/></svg>Column left</button>
+            <button data-cmd="addRowAfter" class="sb" title="Insert a row below"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="8" rx="1"/><path d="M12 15v6M9 18h6"/></svg>Row below</button>
+            <button data-cmd="addColumnAfter" class="sb" title="Insert a column to the right"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="8" height="16" rx="1"/><path d="M15 12h6M18 9v6"/></svg>Column right</button>
+          </div>
+          <div class="group-label">Rows and columns</div>
+        </div>
+        <div class="group">
+          <div class="group-body grid2">
+            <button data-cmd="deleteRow" class="sb" title="Delete the row"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="8" rx="1"/><path d="m9 10 6 4M15 10l-6 4"/></svg>Delete row</button>
+            <button data-cmd="mergeCells" class="sb" title="Merge the selected cells (drag across cells to select)"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M7 12h10M9 10l-2 2 2 2M15 10l2 2-2 2"/></svg>Merge</button>
+            <button data-cmd="deleteColumn" class="sb" title="Delete the column"><svg viewBox="0 0 24 24"><rect x="8" y="4" width="8" height="16" rx="1"/><path d="m10 9 4 6M14 9l-4 6"/></svg>Delete column</button>
+            <button data-cmd="splitCell" class="sb" title="Split a merged cell"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M12 6v12M9 10l-2 2 2 2M15 10l2 2-2 2"/></svg>Split</button>
+          </div>
+          <div class="group-label">Edit</div>
+        </div>
+        <div class="group">
+          <div class="group-body column">
+            <button data-cmd="toggleHeaderRow" class="sb" title="Make the first row a header row (or not)"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9h16" stroke-width="3"/></svg>Header row</button>
+            <button data-cmd="deleteTable" class="sb" title="Delete the whole table"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1"/><path d="M4 10h16M10 10v9"/><path d="m15 13 4 4M19 13l-4 4"/></svg>Delete table</button>
+          </div>
+          <div class="group-label">Table</div>
+        </div>
+        <div class="group">
+          <div class="group-body tbl-look-row">
+          <button data-cmd="tableDesign" class="rb" title="Pick a ready-made look and see every table setting with a preview"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 10h18M9 10v9"/><path d="M4 6h16v3H4z" fill="currentColor" stroke="none"/></svg>Design…</button>
+          <div class="tbl-look">
+            <select data-table-attr="style" title="Table style"><option value="booktabs">Three lines</option><option value="striped">Striped</option><option value="grid">Grid</option></select>
+            <select data-table-attr="placement" title="Where the table goes on the page"><option value="here">In the text</option><option value="top">Top of page</option><option value="bottom">Bottom of page</option></select>
+            <select data-table-attr="fontSize" title="Text size of this table (As style: Layout → Styles → Table text)"><option value="normal">Text as style</option><option value="small">Smaller text</option><option value="7">7 pt text</option><option value="8">8 pt text</option><option value="9">9 pt text</option><option value="10">10 pt text</option><option value="11">11 pt text</option><option value="12">12 pt text</option></select>
+            <select data-table-attr="width" title="Table width"><option value="natural">Fit content</option><option value="full">Full width</option><option value="75">75% width</option><option value="50">50% width</option><option value="span">Across columns</option></select>
+          </div>
+          </div>
+          <div class="group-label">Look</div>
+        </div>
+        <div class="group">
+          <div class="group-body font-group">
+            <div class="row-tight">
+              <button data-cmd="alignLeft" class="sb" aria-label="Align left" title="Align left"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg></button>
+            <button data-cmd="alignCenter" class="sb" aria-label="Centre" title="Centre"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg></button>
+            <button data-cmd="alignRight" class="sb" aria-label="Align right" title="Align right (numbers)"><svg viewBox="0 0 24 24"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg></button>
+              <button id="tbl-fill" class="sb" title="Fill colour of the selected cells, or the row or column"><svg viewBox="0 0 24 24"><path d="m6 11 6-6 7 7-6 6z"/><path d="M19 15s2 2.3 2 3.5a2 2 0 0 1-4 0c0-1.2 2-3.5 2-3.5z"/></svg>Shading</button>
+              <button data-cmd="rowLine" class="sb" aria-label="Line below row" title="A line under this row (or the selected rows), e.g. to separate groups. Click again to remove it."><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="6" rx="1"/><path d="M3 15h18" stroke-width="2.6"/><path d="M4 19h16" stroke-dasharray="2 2"/></svg></button>
+            </div>
+            <div class="row-tight">
+              <label class="field tbl-col" title="Width of the column with the cursor, as a share of the table (or drag the column edge)">
+                <input id="tbl-col-pct" class="fmt-input" type="number" min="5" max="95" step="5" placeholder="Col %" style="width:64px" />
+              </label>
+              <button data-cmd="tableEqualColumns" class="sb" title="Make all columns equally wide"><svg viewBox="0 0 24 24"><path d="M4 6v12M10 6v12M14 6v12M20 6v12M5 12h4M15 12h4"/></svg></button>
+              <button data-cmd="tableFitColumns" class="sb" title="Columns as wide as their contents"><svg viewBox="0 0 24 24"><path d="M4 6v12M20 6v12M7 12h10M9 9l-3 3 3 3M15 9l3 3-3 3"/></svg></button>
+            </div>
+          </div>
+          <div class="group-label">Cells</div>
+        </div>
+      </div>
+    </div>
+
+    <main id="panes" class="panes view-split">
+      <aside id="nav" class="nav-pane" aria-label="Navigation">
+        <div class="pane-head"><span class="pane-title">Navigation</span><button id="nav-close" class="small icon-x" title="Close the navigation pane (View → Navigation opens it again)" aria-label="Close navigation pane">×</button></div>
+        <div id="nav-list" class="nav-list"></div>
+      </aside>
+      <div class="splitter" data-split="nav" title="Drag to resize; double-click for the standard width"></div>
+      <aside id="library" class="library" hidden></aside>
+      <section class="editor-pane">
+        <div id="find-bar" class="find-bar" hidden>
+          <div class="find-row">
+            <input id="find-input" placeholder="Find" aria-label="Find" />
+            <span id="find-count" class="find-count"></span>
+            <button id="find-prev" class="small" title="Previous (Shift+Enter)">↑</button>
+            <button id="find-next" class="small" title="Next (Enter)">↓</button>
+            <button id="find-case" class="small" title="Match case">Aa</button>
+            <button id="find-word" class="small" title="Whole words only">Word</button>
+            <button id="find-close" class="small" title="Close (Esc)">×</button>
+          </div>
+          <div id="replace-row" class="find-row" hidden>
+            <input id="replace-input" placeholder="Replace with" aria-label="Replace with" />
+            <button id="replace-one" class="small">Replace</button>
+            <button id="replace-all" class="small">All</button>
+          </div>
+        </div>
+        <div id="editor" class="page-surface"></div>
+      </section>
+      <aside id="comments" class="comments-pane" hidden aria-label="Comments"></aside>
+      <div class="splitter" data-split="preview" title="Drag to resize the editor and the preview; double-click to split evenly"></div>
+      <section id="preview" class="preview-pane" aria-label="Typeset preview"></section>
+    </main>
+
+    <div id="backstage" class="backstage" hidden>
+      <nav class="bs-menu">
+        <button id="bs-back" class="bs-back" title="Back to the document (Esc)">← Back</button>
+        <button id="bs-new" title="Ctrl+N">New</button>
+        <button id="bs-open" title="Ctrl+O">Open…</button>
+        <button id="bs-save" class="needs-doc" title="Ctrl+S">Save</button>
+        <button id="bs-saveas" class="needs-doc">Save as…</button>
+        <button id="bs-close" class="needs-doc">Close</button>
+        <div class="bs-sep"></div>
+        <button id="bs-convert" title="Turn a document folder from an earlier Scrift version into a .scrift file">Open old document folder…</button>
+        <div class="bs-sep"></div>
+        <button id="bs-about" title="Version, and look for updates">About &amp; updates</button>
+      </nav>
+      <section class="bs-main">
+        <h1 id="bs-title">Scrift</h1>
+        <p class="bs-lead">Each document is one <b>.scrift</b> file. Keep it in OneDrive and open it on any PC, like a Word file. Each document opens in its own window.</p>
+        <div class="bs-actions">
+          <button id="bs-new-big" class="bs-card"><b>New document</b><span>Choose a name and where to keep it</span></button>
+          <button id="bs-open-big" class="bs-card"><b>Open…</b><span>A .scrift file, or a Word file to convert</span></button>
+        </div>
+        <h2>Recent</h2>
+        <div id="bs-recent" class="bs-recent"></div>
+      </section>
+    </div>
+
+    <footer class="statusbar">
+      <span id="pages"></span>
+      <button id="words" class="status-btn" title="Word and character count: choose which parts count"></button>
+      <span id="lang-status"></span>
+      <span id="status">Starting…</span>
+      <div class="spacer"></div>
+      <span id="timing"></span>
+      <div class="zoom" title="Zoom of the editor page (Ctrl+wheel, Ctrl+plus, Ctrl+minus)">
+        <button id="zoom-out" class="status-btn" aria-label="Zoom out">−</button>
+        <input id="zoom-slider" type="range" min="50" max="200" step="5" aria-label="Zoom" />
+        <button id="zoom-in" class="status-btn" aria-label="Zoom in">+</button>
+        <button id="zoom-label" class="status-btn" title="Back to 100%">100%</button>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,72 @@
+# Builds the Windows installer on GitHub's machines, as an alternative to
+# scripts/release.ps1 (which builds and publishes on your own PC for free).
+#
+# Start it by hand: Actions → Release → Run workflow. It only builds; the
+# installer is on the run's page under "Artifacts" (Scrift-installer).
+# Nothing runs by itself, so it never uses Actions minutes unasked.
+#
+# It can also publish: start it on a version tag (choose the tag under "Use
+# workflow from"). That needs the secret TAURI_SIGNING_PRIVATE_KEY (the
+# update signing key, without a password), and the version in
+# app/src-tauri/tauri.conf.json must match the tag.
+
+name: Release
+
+on:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write # to publish the release
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Version matches the tag
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $version = (Get-Content app/src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          if ("v$version" -ne "${{ github.ref_name }}") { throw "tauri.conf.json says $version but the tag is ${{ github.ref_name }}" }
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+
+      - name: Install frontend packages
+        working-directory: app
+        run: npm ci
+
+      - name: Build (and publish when started by a tag)
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        with:
+          projectPath: app
+          # No tag (Run workflow): build only, nothing is published.
+          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+          releaseName: Scrift ${{ github.ref_name }}
+          releaseBody: |
+            Download **Scrift_*_x64-setup.exe** below and run it. It installs for your user only (no administrator rights needed).
+            Windows may say "Windows protected your PC" the first time: click **More info → Run anyway**.
+            Installed copies update themselves; Scrift offers new versions when it starts.
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
+
+      - name: Keep the installer on the run's page
+        uses: actions/upload-artifact@v5
+        with:
+          name: Scrift-installer
+          path: target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error

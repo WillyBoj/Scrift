@@ -1,0 +1,259 @@
+# Using Scrift
+
+A tour of everything Scrift does, tab by tab. For installing, see the
+[README](../README.md).
+
+- **Documents are single files.** A document is one `.scrift` file (a zip,
+  as a `.docx` is) holding the text, images, reference library and settings.
+  Keep it in your OneDrive folder and open it on any PC.
+- Scrift was called Typedown before; documents from then end in
+  `.typedown`. They open, save and convert exactly as `.scrift` files do
+  (double-click works too), and keep their ending.
+- **File** (blue tab): New (Ctrl+N), Open… (Ctrl+O), Save (Ctrl+S), Save
+  as…, Close, and your recent documents. **About & updates** shows the
+  version, looks for a new one at once and installs it (Install and
+  restart), and links to the website and to report a problem. When Scrift starts without a
+  document, the same screen is the start screen.
+- **Each document has its own window**, as in Word. Opening a document that
+  is already open brings its window forward. Double-clicking a `.scrift`
+  file in Explorer opens it.
+- **Saving is automatic**: the title shows *Unsaved changes*, then *Saved*
+  a few seconds after you stop typing. Ctrl+S saves at once, and closing the
+  window saves too.
+- While a document is open, Scrift works on a copy in
+  `%LOCALAPPDATA%\Scrift\open`, so OneDrive only ever syncs finished files.
+  If Scrift crashes, that copy is used the next time you open the file,
+  and nothing is lost.
+- If the file was changed on another PC while you had it open (OneDrive
+  synced a newer version), Scrift never overwrites it: your version is
+  saved next to it as "*name* (my version *date*).scrift".
+- Documents from earlier Scrift versions (folders ending in `.scrift`):
+  **File → Open old document folder…** makes a single file next to the
+  folder and leaves the folder as it was.
+- Write on the left; the typeset pages update on the right about 0.3 s after
+  you stop typing.
+- **Home** tab: styles (Title, Heading 1–4, Body text, Quote), bold, italic,
+  underline, strikethrough, sub- and superscript, lists, find and replace.
+  **Font** sets the font, size, colour and highlight of the selected text:
+  type in the font box to search (each font is shown in its own face;
+  recent fonts first), type any size or pick one (Ctrl+Shift+> and
+  Ctrl+Shift+< step up and down). **Clear formatting** removes it again.
+  **Paragraph** aligns the paragraph (left, centre, right, justified) and
+  sets its line spacing, space before and after, and its first line
+  (indented or not); *Reset paragraph to its style* takes them off again.
+  Paragraphs are not indented unless you ask: **Tab** indents the first
+  line of a paragraph and **Shift+Tab** takes it out, as in Word (in lists
+  and tables Tab works as before).
+  **Styles → Modify…** opens the style editor (or right-click a style in
+  the gallery to change just that one); **Numbers** sets the heading
+  numbers, how many levels are numbered, and chapters on new pages.
+- **Insert** tab: figures, the image library, tables, page breaks, and a
+  *Typst code* block for anything the editor has no button for. You can also drag an image file into the text or paste one.
+- **Tables in the editor** work like a small spreadsheet: each entry stays
+  on one line where it can, and a table with many columns scrolls sideways
+  (the bar under it). Tab moves to the next cell; tables can be pasted
+  from Excel. How wide the columns are in the PDF is worked out from their
+  text (see below), so the editor doesn't need to match it.
+- **Table** tab (appears when the cursor is in a table): add and delete rows
+  and columns, merge and split cells (drag across cells to select them),
+  header row, alignment, style (Three lines, Striped, Grid), text size,
+  width (fit, 50 %, 75 %, full) and placement (in the text, or at the top or
+  bottom of a page). **Shading** fills the selected cells or the whole row
+  or column. **Line below** (the button after Shading, or right-click) puts
+  a line under the cursor's row, for example to separate groups of rows;
+  click it again to take it away. Drag a column edge, or type the column's
+  share of the table in **Col %**; the two buttons beside it make all
+  columns equal or fit them to their contents.
+- **Table → Design…** is the one place for everything about how a table
+  looks. The middle shows the table typeset exactly as it will be in the
+  PDF (**Fit** shows all of it, **100 %** and **150 %** the real size).
+  Left: ready-made looks (Academic, Academic with a bold header, Light
+  grid, Open grid, Row lines, Banded blue, Dark header, Report, Minimal…)
+  and the looks you saved with **Save this look…**. Right, every setting:
+  - **Lines**: above the table, under the header, under the table,
+    between rows, between columns and the sides, each from none to heavy;
+    and their colour.
+  - **Text**: font, size, header size, a bold or italic header and its
+    alignment, a bold first column, numbers right-aligned or centred (cells
+    such as 16606, 0.84 (0.40–1.78), < 0.001 and – count as numbers; labels
+    such as "0 h (ref)" don't), and whether long words may be split with a
+    hyphen (off: words in tables are never broken).
+  - **Too wide**: a table that can't fit even with its text wrapped gets
+    less space in its cells, then smaller text (down to 60 %), so it never
+    runs off the page. Untick it to keep the size.
+  - **Cells**: space in cells (compact to tall, or your own in points) and
+    whether text sits at the top, middle or bottom.
+  - **Columns**: the table width, and column widths: each as wide as its
+    text (the columns share the room by how much text they hold, like a
+    web page), all the same, as dragged in the editor, or set each column
+    yourself as auto, a width in cm (3cm), a share of the table (20%) or a
+    part of the room left (1fr).
+  - **Caption and page**: caption above or below, where the table goes, a
+    long table that may continue on the next page (with its header
+    repeated, or not), or a wide table on its own page turned sideways.
+  - **Notes under the table**: abbreviations, sources, "* p < 0.05".
+  The Word copy gets the same lines, column widths, fonts, alignment and
+  notes (a sideways page stays upright there).
+- **Image library** (Insert or View tab): every image in the document with a
+  thumbnail and where it is used (Figure 1, Not used). Import images without
+  inserting them, insert or drag them into the text, rename, replace, show in
+  Explorer, delete unused ones. Images brought in with *Import…* or *Figure*
+  remember their original file: when R or Stata writes a new version, the
+  panel shows **Update available**, and one click (or *Update all*) brings it
+  in. Images dragged in from Explorer don't know their original; use
+  *Replace…* to link one.
+- **References** tab:
+  - **Link library…**: choose the `.bib` file that Zotero keeps updated. In
+    Zotero (with the Better BibTeX add-on): *File → Export Library…*, format
+    *Better BibTeX*, tick *Keep updated*, save it somewhere (OneDrive is
+    fine). Scrift copies it into the document as `references.bib` and
+    picks up changes from Zotero by itself.
+  - **Insert citation** (Ctrl+Shift+C): search by author, year or title;
+    Enter adds the first match, several references make one citation; add a
+    page number; double-click a citation to edit it.
+  - **Style**: Vancouver [1], AMA, Nature, IEEE, APA, Harvard, Chicago,
+    Elsevier Harvard. **Journal style…** uses a journal's own `.csl` file
+    from the Zotero Style Repository. Switching restyles everything.
+  - The reference list goes at the end automatically; **Bibliography** puts
+    it somewhere else.
+  - **Cross-reference** (Ctrl+Shift+R): refer to a figure, a captioned
+    table or a heading. It shows "Figure 2" and renumbers when things move.
+    A reference to something deleted shows ??.
+  - **Table of contents**, **List of figures**, **List of tables**.
+- Click the grey bar of a figure to select it, then cut, copy, delete or
+  drag it.
+- **Preview** button (Ctrl+\\): hide the typeset pages. While hidden,
+  Scrift only saves, so typing in long documents stays fast; showing the
+  preview again or exporting typesets everything first.
+- **Review** tab: document language (English or Dansk) for spell checking,
+  hyphenation and words like "Figure"/"Figur"; spell check on or off.
+  Spell checking uses Windows' own spell checker, so add Danish under
+  *Windows Settings → Time & language → Language & region* once.
+- **Word count**: click the word count in the status bar (or Review → Word
+  count). It shows words, characters with and without spaces, and
+  paragraphs. Untick the parts that should not count (the title/front
+  page, a section such as the appendix, captions, tables). A section left
+  out is marked "not counted" at its heading; the choice is saved in the
+  document, and the status bar then says "(selected parts)".
+- **Theme**: the button at the top right switches System (follows
+  Windows) → Light → Dark. The page itself stays white, like paper.
+- **View** tab: editor and preview side by side, or either one alone, and
+  the **Navigation** pane listing the headings (click one to go there).
+- **Export PDF** (Ctrl+Shift+E) saves the PDF in your Downloads folder,
+  named after the document; exporting again replaces it. **Export as…**
+  (F12) offers a PDF, a **PDF/A for archiving** or a Word document, and
+  asks for a name and folder every time. PDF/A (PDF/A-2b) is the format
+  many universities require for theses: fonts are embedded and the file
+  stays readable for decades. PDF figures can't go into a PDF/A file as
+  they are, so Scrift converts them to vector drawings for it: they stay
+  sharp and look the same, but their words are no longer searchable.
+- **Word files**: **File → Open** also takes a `.docx`. It is converted
+  into a new `.scrift` file next to it (the Word file is not changed):
+  headings, lists, tables with merged cells, pictures with captions,
+  footnotes and Word cross-references come across; a short report lists
+  anything left behind (equations, text boxes, Zotero fields become text).
+  **Export as… → Word document** saves an editable Word copy for
+  co-authors: Word heading styles, a real table of contents, captions and
+  cross-references Word can update, pictures, and citations in your style.
+- **Footnotes**: Insert → Footnote (Ctrl+Alt+F). Click the number to edit.
+- **Equations**: Insert → Equation (Alt+=). Typed in Typst's math notation
+  (`sum_(i=1)^n x_i`, `(a)/(b)`, `hat(beta)`) with a live preview and
+  buttons for common symbols. In an empty paragraph it goes on its own
+  line, numbered (1), (2), … and can be cross-referenced; otherwise it sits
+  in the text. Click an equation to edit it. One with an error shows in red
+  and never stops the rest of the document. Word equations are converted
+  when importing; the Word copy shows equations as pictures.
+- **Reference manager** (References → Manage references): every source in
+  the document's library, which are cited and how often (with "Show in
+  text"). Add references by DOI or PubMed ID (looked up online), from a
+  .bib or .ris file (EndNote, Mendeley, PubMed, journal sites), or by
+  hand; edit any field; find and merge duplicates; remove unused ones.
+  References from the linked Zotero library stay read-only here, as Zotero
+  is their master; "Detach to edit" makes an editable copy. Your own
+  references are saved in the document (`references.json`).
+- **Comments**: select text and press Ctrl+Alt+M (Review → New comment).
+  Comments show in a pane beside the page with replies, Resolve and
+  Delete; they are saved in the document, never printed in the PDF, and
+  become real Word comments in the Word copy (and come across from Word).
+- **Layout** tab: pick a design (Paper, Journal, Thesis, Report) to restyle
+  the whole document at once; **Undo** in the status bar takes it back.
+  Then change paper size, margins, 1–3 columns and the title page by hand.
+  **Page numbers** shows small pages to pick where the number goes, how it
+  looks ("Page 3 of 12") and whether the first page has one.
+  Everything is saved in the document.
+- **Styles** (Home → Styles → Modify…): font (bundled: New Computer Modern,
+  Libertinus, Source Serif 4, Source Sans 3; or any font installed on the
+  PC; *Use for all headings* sets the headings at once), size, colour, bold/italic/small caps,
+  alignment, spacing, first-line indent and line spacing of body text,
+  title, Heading 1–4, quotes, captions, footnotes, the reference list and
+  table text. Changed styles are marked with a dot and stay when you pick
+  another design; **Reset to design** takes a style back. The editor page
+  shows the styles too.
+- **Header & footer…**: text at the left, centre and right of both, with
+  fields {page}, {pages}, {title}, {section} (the current Heading 1) and
+  {date}; nothing on the first page; left and right swapped on even pages.
+- **Reference list…**: the title is a numbered Heading 1 (in the contents
+  and the navigation pane) unless you turn that off.
+- The preview keeps its place while you write and follows the cursor to
+  the page it is on.
+- **Edit together** (Review → Edit together): several people edit the same
+  document through OneDrive. Scrift makes a folder next to the document
+  (`<name>.scrift-shared`); keep both in a OneDrive folder you share with
+  your co-authors, and they open the same `.scrift` file. Each person's
+  edits are saved in a file of their own in that folder, so OneDrive never
+  makes conflict copies; everyone's edits are merged a few seconds after
+  OneDrive has synced them, also edits made offline. Text, comments,
+  layout, your own references and figures are shared. The title bar shows
+  who else has the document open, and a coloured mark shows where they are
+  working. A paragraph two people changed at the same time is marked
+  (**N to check** in the title bar): click it to see both versions and
+  keep yours, theirs or the merged text. Do not delete the shared folder
+  while others use the document.
+- **Pane sizes**: drag the bar between the editor and the preview (or the
+  edge of the navigation pane); double-click it for the standard size.
+- **Zoom** the editor page with Ctrl+mouse wheel, Ctrl+plus and Ctrl+minus,
+  or the slider in the status bar (click the percentage for 100 %). It is
+  remembered; the PDF is not affected.
+- **Right-click** a citation to edit or delete it, or a table cell for
+  table actions. On text you get the usual menu with spelling suggestions.
+- In two- or three-column layouts, set a figure or table to **Across all
+  columns** to span the page.
+- **Home → Paragraph**: bullet shape (• – ◦ ▪ ‣) and numbering style
+  (1. 1) a) a. i. A. I.) for the list the cursor is in.
+- The indicator next to the document name shows **Saving…**, **Saved**
+  (with the time, and "to OneDrive" when the file is in a OneDrive folder),
+  **Unsaved changes** or **Not saved**. Click it to save now.
+- After exporting, **Open PDF** opens it and **Show in folder** opens File
+  Explorer at it. A plain Typst copy is written to `build\main.typ`.
+
+## Keyboard shortcuts
+
+| Keys | Does |
+| --- | --- |
+| Ctrl+0 | Body text |
+| Ctrl+1 … Ctrl+4 | Heading 1 … 4 |
+| Ctrl+B / I / U | Bold / italic / underline |
+| Ctrl+Shift+> / < | Text size up / down |
+| Tab / Shift+Tab (in a paragraph) | Indent the first line / take it out |
+| Ctrl+wheel, Ctrl+plus / minus | Zoom the editor |
+| Ctrl+, / Ctrl+. | Subscript / superscript |
+| Ctrl+Shift+8 / 7 | Bulleted / numbered list |
+| Tab / Shift+Tab | List level down / up |
+| Ctrl+Enter | Page break |
+| Ctrl+Z / Ctrl+Y | Undo / redo |
+| Ctrl+Shift+F | Insert figure |
+| Ctrl+F / Ctrl+H | Find / find and replace |
+| Ctrl+Shift+C | Insert citation |
+| Ctrl+Shift+R | Insert cross-reference |
+| Ctrl+\\ | Show or hide the preview |
+| Ctrl+Shift+E | Export PDF |
+| F12 | Export as… (PDF, PDF/A or Word) |
+| Ctrl+N | New document |
+| Ctrl+O | Open document |
+| Ctrl+S | Save now |
+
+Ctrl+Alt shortcuts are avoided on purpose: on a Danish keyboard Ctrl+Alt is
+AltGr, which types @, $, { and so on.
+
+Very early documents (a folder with a `main.typ` file) open as a single
+Typst code block; the original file is kept.

@@ -1,0 +1,85 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Scrift",
+  "version": "0.9.0",
+  "identifier": "dk.scrift.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Scrift",
+        "width": 1400,
+        "height": 900,
+        "minWidth": 900,
+        "minHeight": 600,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "scrift",
+          "typedown"
+        ],
+        "name": "Scrift document",
+        "description": "Scrift document",
+        "role": "Editor",
+        "mimeType": "application/vnd.scrift+zip"
+      }
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "createUpdaterArtifacts": true,
+    "publisher": "Scrift",
+    "copyright": "© 2026 Scrift",
+    "category": "Productivity",
+    "shortDescription": "Word-like editor with LaTeX-quality PDF output",
+    "longDescription": "Write like in Word and get LaTeX-quality PDFs, with references, figures, equations and editing together through OneDrive.",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "English",
+          "Danish"
+        ],
+        "displayLanguageSelector": false,
+        "startMenuFolder": "Scrift",
+        "installerIcon": "icons/icon.ico"
+      },
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEVCRDYxMkREOUYxMzJFMzcKUldRM0xoT2YzUkxXNjczZnpQeGpJVnN1MUR5NW83d2l0TWZKa0Y4N3VjeHMyUjkzbFVjcEpJWEUK",
+      "endpoints": [
+        "https://github.com/WillyBoj/Scrift/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}
