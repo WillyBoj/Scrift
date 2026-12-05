@@ -13,9 +13,6 @@ Windows 10 and 11 · [Download](https://github.com/WillyBoj/Scrift/releases/late
 
 ## The problem
 
-I write academic papers and a thesis in epidemiology, with figures from R
-or Stata and references in Zotero. Neither of the usual tools fits well:
-
 - **Word** is easy to write in, but keeping a long document consistent is
   hard work. Heading numbering and styles rarely behave as I want, PDF
   figures can't be inserted as vector graphics, and a good PDF (or a PDF/A
