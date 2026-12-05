@@ -58,6 +58,9 @@ struct Ctx {
 }
 
 thread_local! {
+    /// Set right after a front page with a page of its own.
+    static SKIP_BREAK: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+
     static CTX: RefCell<Ctx> = RefCell::new(Ctx::default());
 }
 
@@ -75,6 +78,7 @@ pub fn to_typst_with(doc: &Value, options: &Options) -> String {
     let mut headings = HashMap::new();
     collect_headings(doc, &mut headings);
     let layout = options.layout.sanitized();
+    SKIP_BREAK.with(|s| s.set(false));
     CTX.with(|c| {
         *c.borrow_mut() = Ctx {
             targets,
@@ -95,7 +99,21 @@ pub fn to_typst_with(doc: &Value, options: &Options) -> String {
     let blocks = children(doc);
 
     // The document title (if any) also becomes the PDF's title metadata.
-    if let Some(title) = blocks.iter().find(|b| node_type(b) == "title") {
+    let front_title = blocks
+        .iter()
+        .find(|b| node_type(b) == "frontPage")
+        .map(|b| {
+            crate::frontpage::Fields::of(&b["attrs"])
+                .title
+                .replace('\n', " ")
+        });
+    if let Some(plain) = front_title.filter(|t| !t.trim().is_empty()) {
+        let _ = writeln!(
+            out,
+            "#set document(title: {})\n",
+            string_literal(plain.trim())
+        );
+    } else if let Some(title) = blocks.iter().find(|b| node_type(b) == "title") {
         let plain = plain_text(title);
         if !plain.trim().is_empty() {
             let _ = writeln!(
@@ -111,8 +129,10 @@ pub fn to_typst_with(doc: &Value, options: &Options) -> String {
     let title_at = blocks
         .iter()
         .position(|b| node_type(b) == "title" && !plain_text(b).trim().is_empty());
+    // A front page replaces the title page setting.
+    let has_front = blocks.iter().any(|b| node_type(b) == "frontPage");
     match title_at {
-        Some(t) if layout.title_page => {
+        Some(t) if layout.title_page && !has_front => {
             let end = blocks[t + 1..]
                 .iter()
                 .position(|b| {
@@ -273,6 +293,9 @@ fn write_blocks(out: &mut String, blocks: &[Value], indent: usize) {
 
 fn write_block(out: &mut String, block: &Value, indent: usize) {
     let pad = " ".repeat(indent);
+    if node_type(block) != "pageBreak" {
+        SKIP_BREAK.with(|s| s.set(false));
+    }
     match node_type(block) {
         "paragraph" => {
             let text = inline(children(block));
@@ -414,10 +437,21 @@ fn write_block(out: &mut String, block: &Value, indent: usize) {
             let _ = writeln!(out, "{pad}#quote(block: true)[\n{}]", inner);
         }
         "pageBreak" => {
-            let _ = writeln!(out, "{pad}#pagebreak()");
+            if !SKIP_BREAK.with(|s| s.replace(false)) {
+                let _ = writeln!(out, "{pad}#pagebreak()");
+            }
         }
         "horizontalRule" => {
             let _ = writeln!(out, "{pad}#line(length: 100%, stroke: 0.5pt)");
+        }
+        "frontPage" => {
+            let code = CTX.with(|c| {
+                let c = c.borrow();
+                crate::frontpage::to_typst(&block["attrs"], &c.layout, &c.lang)
+            });
+            out.push_str(&code);
+            // A page break straight after a front page would leave a blank page.
+            SKIP_BREAK.with(|s| s.set(code.contains("#page(")));
         }
         "figure" => write_figure(out, block, &pad),
         "tableFigure" => write_table_figure(out, block, &pad),

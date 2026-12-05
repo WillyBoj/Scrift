@@ -608,6 +608,31 @@ fn table_preview(window: Window, state: State<AppState>, figure: Value) -> Resul
     })
 }
 
+/// The typeset front page (Insert → Front page), as SVG, for the live
+/// preview. `paper` previews another paper size (e.g. B5) before it is chosen.
+#[tauri::command]
+fn front_page_preview(
+    window: Window,
+    state: State<AppState>,
+    block: Value,
+    paper: Option<String>,
+) -> Result<String, String> {
+    with_doc(&state, &window, |open| {
+        let mut layout = DocSettings::load(&open.folder).layout.unwrap_or_default();
+        if let Some(p) = paper {
+            layout.paper = p;
+        }
+        let options = convert::Options {
+            lang: open.language.clone(),
+            bibliography: None,
+            layout: layout.sanitized(),
+            markers: false,
+        };
+        let lang = open.language.clone();
+        open.engine.front_page_preview(&block, &options, &lang)
+    })
+}
+
 fn library_info(open: &mut OpenDoc) -> references::LibraryInfo {
     let _ = sync_bibliography(open);
     let settings = DocSettings::load(&open.folder);
@@ -1523,6 +1548,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             startup_file,
             table_preview,
+            front_page_preview,
             open_project_page,
             open_document,
             new_document,

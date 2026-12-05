@@ -118,6 +118,7 @@
         <div class="group">
           <div class="group-body">
             <button data-cmd="figure" class="rb" title="Insert a PDF, SVG or PNG figure (Ctrl+Shift+F), or drag a file into the text"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Figure</button>
+            <button data-cmd="frontPage" class="rb" title="A front page for a thesis or report, from a template (thesis, classic, report, modern, journal article)"><svg viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="1.5"/><path d="M8.5 9h7M8.5 12h5M8.5 17h4"/></svg>Front page</button>
             <button data-cmd="drawing" class="rb" title="Draw a flowchart or diagram, such as a STROBE or CONSORT participant flow"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="5" rx="1"/><rect x="2.5" y="16.5" width="8" height="5" rx="1"/><rect x="13.5" y="16.5" width="8" height="5" rx="1"/><path d="M12 7.5v5M6.5 16.5v-4h11v4"/></svg>Drawing</button>
             <button data-cmd="library" class="rb" title="Show the images in this document"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><path d="M17 14v6M14 17h6"/></svg>Image library</button>
             
@@ -165,7 +166,7 @@
         </div>
         <div class="group">
           <div class="group-body grid2 captioned">
-            <label class="field cap" title="Paper size"><span>Paper</span><select data-layout="paper"><option value="a4">A4</option><option value="us-letter">Letter</option></select></label>
+            <label class="field cap" title="Paper size"><span>Paper</span><select data-layout="paper"><option value="a4">A4</option><option value="us-letter">Letter</option><option value="iso-b5">B5 (theses)</option></select></label>
             <label class="field cap" title="Page margins"><span>Margins</span><select data-layout="margins"><option value="narrow">Narrow</option><option value="normal">Normal</option><option value="wide">Wide</option></select></label>
             <label class="field cap" title="Text columns. Figures and tables can be set to span all columns."><span>Columns</span><select data-layout="columns" data-number><option value="1">1 column</option><option value="2">2 columns</option><option value="3">3 columns</option></select></label>
             <label class="field cap" title="Give the title (and the lines under it) a page of its own"><span>Title page</span><select data-layout="titlePage" data-bool><option value="false">No</option><option value="true">Own page</option></select></label>

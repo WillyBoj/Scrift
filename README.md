@@ -57,6 +57,14 @@ to the text, so wide tables fit the page.
 
 ![The table designer](docs/images/table-design.png)
 
+**Front pages.** Insert → Front page puts a title page at the start, from
+a template: thesis (on A4 or B5 paper), classic, report, modern, or a
+journal-style title block. You fill in the title, authors,
+supervisors, institution and date, add your own logo, and see the page
+as you type. Your own versions can be kept as templates for later.
+
+![The front page dialog](docs/images/front-page.png)
+
 **Drawings.** Insert → Drawing makes flowcharts such as a STROBE or
 CONSORT participant flow, with ready-made starting points. Arrows stay
 attached to the boxes when they are moved. The drawing is typeset as a
@@ -112,7 +120,8 @@ Scrift checks for new versions when it starts.
   English.
 - Drawings have boxes, ellipses, diamonds, text and straight or bent
   arrows; there are no curved lines or freehand drawing.
-- Planned: a front page designer with university templates.
+- Front page templates are fixed layouts with fields; there is no free
+  placement of elements on the page. No university logos are included.
 
 ## Made with Claude
 

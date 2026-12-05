@@ -47,7 +47,7 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   **Styles → Modify** opens the style editor (or right-click a style in
   the gallery to change just that one); **Numbers** sets the heading
   numbers, how many levels are numbered, and chapters on new pages.
-- **Insert** tab: figures, drawings, the image library, tables, page breaks, and a
+- **Insert** tab: figures, front pages, drawings, the image library, tables, page breaks, and a
   *Typst code* block for anything the editor has no button for. You can also drag an image file into the text or paste one.
 - **Tables in the editor** work like a small spreadsheet: each entry stays
   on one line where it can, and a table with many columns scrolls sideways
@@ -94,6 +94,27 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   - **Notes under the table**: abbreviations, sources, "* p < 0.05".
   The Word copy gets the same lines, column widths, fonts, alignment and
   notes (a sideways page stays upright there).
+- **Front page** (Insert tab): a title page from a template.
+  - Templates: Thesis, Thesis on B5 paper, Classic (centred, like LaTeX), Report,
+    Modern, and Journal article (a title block at the top of the first page
+    instead of a page of its own). The pictures on the left show your own
+    title in each.
+  - Fill in type, title, subtitle, authors, institution, supervisors, date
+    and other details (ECTS, characters). Lines stay lines; empty fields are
+    left out. The preview on the right is the typeset page.
+  - Logo: *Choose picture* (PDF, SVG or PNG). University logos are
+    trademarks, so none are included; take yours from the university's
+    design guide.
+  - Many printed PhD theses are B5: the B5 template offers *Use B5 paper*,
+    which changes Layout → Paper for the whole document.
+  - *Save as my template* keeps the template with the details that stay the
+    same (type, institution, supervisors, logo, colour), so the next
+    document starts from them.
+  - If the document has a Title, it moves onto the front page when you add
+    one (Undo puts it back). A front page replaces Layout → *Title page*.
+  - The front page is not numbered; the page after it is page 1. In the
+    Word copy it is ordinary text, so it can be changed there.
+  - *Edit front page* on the card, or a double-click, opens it again.
 - **Drawing** (Insert tab): flowcharts and simple diagrams, such as a
   STROBE or CONSORT participant flow. Start from a blank page or one of the
   ready-made flows on the left, then change the text to your own numbers.

@@ -10,6 +10,7 @@ pub mod convert;
 pub mod docx;
 pub mod docx_import;
 pub mod drawing;
+pub mod frontpage;
 pub mod layout;
 pub mod package;
 pub mod refs;
@@ -161,6 +162,49 @@ impl Engine {
     /// Typesets one table (a `tableFigure` node) on its own, as wide as it
     /// is in the document, for Table → Design…'s live preview. Returns the
     /// page as SVG.
+    /// The first page of a document holding only this front page (and a
+    /// line of text after it, for the article template), as SVG.
+    pub fn front_page_preview(
+        &mut self,
+        block: &serde_json::Value,
+        options: &convert::Options,
+        lang: &str,
+    ) -> Result<String, String> {
+        if block["type"].as_str() != Some("frontPage") {
+            return Err("Not a front page".into());
+        }
+        let filler = if frontpage::template_of(&block["attrs"]) == "article" {
+            serde_json::json!([{"type": "paragraph", "content": [{"type": "text",
+                "text": "The text of the document follows here, under the title block. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."}]}])
+        } else {
+            serde_json::json!([])
+        };
+        let mut content = vec![block.clone()];
+        content.extend(filler.as_array().cloned().unwrap_or_default());
+        let doc = serde_json::json!({"type": "doc", "content": content});
+        let options = convert::Options {
+            markers: false,
+            ..options.clone()
+        };
+        let source = template::document(
+            &convert::to_typst_with(&doc, &options),
+            &options.layout,
+            lang,
+        );
+        let compiled = self.compile(&source).map_err(|problems| {
+            problems
+                .first()
+                .map(|p| p.message.clone())
+                .unwrap_or_else(|| "The front page could not be typeset".into())
+        })?;
+        let page = compiled
+            .document
+            .pages()
+            .first()
+            .ok_or("The front page is empty")?;
+        Ok(typst_svg::svg(page, &typst_svg::SvgOptions::default()))
+    }
+
     pub fn table_preview(
         &mut self,
         figure: &serde_json::Value,

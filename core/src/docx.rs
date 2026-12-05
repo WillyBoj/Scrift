@@ -46,7 +46,11 @@ pub fn export(
     options: &WordOptions,
     rasterize: &mut Rasterize,
 ) -> Result<Vec<u8>, String> {
-    let layout = options.layout.sanitized();
+    let mut layout = options.layout.sanitized();
+    // A front page replaces the title page setting.
+    if children(doc).iter().any(|b| node_type(b) == "frontPage") {
+        layout.title_page = false;
+    }
     let mut w = Writer::new(&layout, options.lang);
     for c in options.comments {
         if c["resolved"].as_bool() != Some(true)
@@ -239,6 +243,8 @@ struct Writer<'a> {
     /// Text sizes (half-points) of tables with their own size: a paragraph
     /// style each, "Table Text 9pt".
     table_sizes: std::collections::BTreeSet<i64>,
+    /// Set right after a front page: a page break following it is dropped.
+    skip_break: bool,
 }
 
 impl<'a> Writer<'a> {
@@ -264,6 +270,7 @@ impl<'a> Writer<'a> {
             bookmark: 0,
             image_count: 0,
             table_sizes: Default::default(),
+            skip_break: false,
         }
     }
 
@@ -293,11 +300,7 @@ impl<'a> Writer<'a> {
 
     /// Text width in twips, for tables and pictures.
     fn text_width(&self) -> f64 {
-        let page = if self.layout.paper == "us-letter" {
-            12240.0
-        } else {
-            11906.0
-        };
+        let page = crate::layout::paper_cm(&self.layout.paper).0 * 566.93;
         let (l, r) = self.margins_lr();
         let width = page - l - r;
         let cols = self.layout.columns.max(1) as f64;
@@ -520,6 +523,9 @@ impl<'a> Writer<'a> {
     }
 
     fn block(&mut self, block: &Value, rasterize: &mut Rasterize) {
+        if node_type(block) != "pageBreak" && node_type(block) != "frontPage" {
+            self.skip_break = false;
+        }
         match node_type(block) {
             "title" => {
                 let c = self.inline(children(block));
@@ -582,12 +588,15 @@ impl<'a> Writer<'a> {
                 }
             }
             "pageBreak" => {
-                let _ = write!(self.body, r#"<w:p><w:r><w:br w:type="page"/></w:r></w:p>"#);
+                if !std::mem::take(&mut self.skip_break) {
+                    let _ = write!(self.body, r#"<w:p><w:r><w:br w:type="page"/></w:r></w:p>"#);
+                }
             }
             "horizontalRule" => {
                 self.para(None, r#"<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="1" w:color="auto"/></w:pBdr>"#, "");
             }
             "figure" => self.figure(block, rasterize),
+            "frontPage" => self.front_page(block, rasterize),
             "tableFigure" => self.table_figure(block),
             "table" => self.table(block, "booktabs", &Value::Null),
             "mathBlock" => {
@@ -886,6 +895,164 @@ impl<'a> Writer<'a> {
         let caption = self.inline(children(block));
         if !caption.is_empty() {
             self.caption("Figure", &caption, block);
+        }
+    }
+
+    /// A front page as ordinary text, so it can be changed in Word, then a
+    /// page break (the journal article template keeps the text on the page).
+    fn front_page(&mut self, block: &Value, rasterize: &mut Rasterize) {
+        use crate::frontpage::{Fields, THESIS_RED, template_of};
+        let f = Fields::of(&block["attrs"]);
+        let template = template_of(&block["attrs"]);
+        let default = if template.starts_with("thesis") {
+            THESIS_RED
+        } else {
+            "#3f4a5a"
+        };
+        let color = crate::convert::css_color(&f.color)
+            .filter(|_| f.color.trim().len() == 7)
+            .map(|_| f.color.trim_start_matches('#').to_uppercase())
+            .unwrap_or_else(|| default.trim_start_matches('#').to_uppercase());
+        let centre = matches!(template, "plain" | "article");
+        let jc = if centre {
+            r#"<w:jc w:val="center"/>"#
+        } else {
+            ""
+        };
+        let base = self.layout.font_size;
+        // Lines of a field, as runs with the given size (× body) and extras.
+        let runs = |text: &str, size: f64, extra: &str| -> String {
+            let props = format!(
+                r#"<w:sz w:val="{0}"/><w:szCs w:val="{0}"/>{extra}"#,
+                (base * size * 2.0).round() as i64
+            );
+            text.lines()
+                .map(str::trim)
+                .filter(|l| !l.is_empty())
+                .map(|l| with_props(run(l, RunStyle::default()), &props))
+                .collect::<Vec<_>>()
+                .join("<w:r><w:br/></w:r>")
+        };
+        let space = |before_pt: f64| {
+            format!(
+                r#"<w:spacing w:before="{}" w:after="0"/>{jc}"#,
+                (before_pt * 20.0) as i64
+            )
+        };
+        let colour = format!(r#"<w:color w:val="{color}"/>"#);
+
+        if !f.logo.is_empty()
+            && template != "article"
+            && !f.logo.contains("..")
+            && let Ok((png, px_w, px_h)) = rasterize(&f.logo, 4.0)
+        {
+            self.image_count += 1;
+            let n = self.image_count;
+            let target = format!("media/figure{n}.png");
+            self.media.push((format!("word/{target}"), png));
+            let rid = self.rel(
+                "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image",
+                &target,
+            );
+            // 2 cm high.
+            let cy = 720_000_i64;
+            let cx = (cy as f64 * px_w as f64 / px_h.max(1) as f64) as i64;
+            let pic = drawing_xml(n, &rid, cx, cy, "Logo");
+            self.para(None, &space(0.0), &pic);
+        }
+        let gap = if template == "article" { 0.0 } else { 120.0 };
+        if !f.institution.is_empty() && template.starts_with("thesis") {
+            let c = runs(&f.institution, 0.8, &format!("<w:caps/>{colour}"));
+            self.para(None, &space(6.0), &c);
+        }
+        if !f.kind.is_empty() {
+            let caps = if template == "plain" {
+                "<w:smallCaps/>"
+            } else {
+                "<w:caps/>"
+            };
+            let c = runs(&f.kind, 0.9, &format!("{caps}{colour}"));
+            self.para(None, &space(gap), &c);
+        }
+        if !f.title.is_empty() {
+            let c = runs(
+                &f.title,
+                if template == "article" { 1.9 } else { 2.4 },
+                if template.starts_with("thesis") {
+                    &colour
+                } else {
+                    "<w:b/>"
+                },
+            );
+            self.para(
+                Some("Title"),
+                &space(if f.kind.is_empty() { gap } else { 6.0 }),
+                &c,
+            );
+        }
+        if !f.subtitle.is_empty() {
+            let c = runs(&f.subtitle, 1.3, "");
+            self.para(None, &space(8.0), &c);
+        }
+        if !f.authors.is_empty() {
+            let c = runs(&f.authors, 1.15, if centre { "" } else { "<w:b/>" });
+            self.para(
+                None,
+                &space(if template == "article" { 12.0 } else { 28.0 }),
+                &c,
+            );
+        }
+        if !f.institution.is_empty() && !template.starts_with("thesis") {
+            let c = runs(
+                &f.institution,
+                1.0,
+                if template == "article" { "<w:i/>" } else { "" },
+            );
+            self.para(None, &space(6.0), &c);
+        }
+        if !f.supervisor.is_empty() {
+            let many = f
+                .supervisor
+                .lines()
+                .filter(|l| !l.trim().is_empty())
+                .count()
+                > 1;
+            let label = match (self.da, many) {
+                (true, true) => "Vejledere",
+                (true, false) => "Vejleder",
+                (false, true) => "Supervisors",
+                (false, false) => "Supervisor",
+            };
+            let c = runs(
+                &format!(
+                    "{label}: {}",
+                    f.supervisor
+                        .lines()
+                        .map(str::trim)
+                        .filter(|l| !l.is_empty())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+                1.0,
+                "",
+            );
+            self.para(
+                None,
+                &space(if template == "article" { 6.0 } else { 60.0 }),
+                &c,
+            );
+        }
+        for (text, size) in [(&f.date, 1.0), (&f.note, 0.9)] {
+            if !text.is_empty() {
+                let c = runs(text, size, "");
+                self.para(None, &space(6.0), &c);
+            }
+        }
+        if template == "article" {
+            self.para(None, r#"<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="6" w:color="auto"/></w:pBdr>"#, "");
+        } else {
+            let _ = write!(self.body, r#"<w:p><w:r><w:br w:type="page"/></w:r></w:p>"#);
+            self.skip_break = true;
         }
     }
 
@@ -1536,11 +1703,11 @@ impl<'a> Writer<'a> {
 
     fn finish(self, title: &str) -> Result<Vec<u8>, String> {
         let l = self.layout;
-        let (page_w, page_h) = if l.paper == "us-letter" {
-            (12240, 15840)
-        } else {
-            (11906, 16838)
-        };
+        let (w_cm, h_cm) = crate::layout::paper_cm(&l.paper);
+        let (page_w, page_h) = (
+            (w_cm * 566.93).round() as i64,
+            (h_cm * 566.93).round() as i64,
+        );
         let (ml, mr) = self.margins_lr();
         let (mt, mb) = match l.margins.as_str() {
             "narrow" => (2.0 * CM, 2.0 * CM),

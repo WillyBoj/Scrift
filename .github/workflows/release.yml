@@ -10,8 +10,6 @@
 # Or without git: Actions → Release → Run workflow, tick "Publish a
 # release". Left unticked it only builds: the installer is then on the
 # run's page under "Artifacts" (Scrift-installer).
-#
-# scripts/release.ps1 does the same on your own PC.
 
 name: Release
 

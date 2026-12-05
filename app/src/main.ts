@@ -1,4 +1,6 @@
+import { currentPaper, setPaper } from "./layout";
 import { openDrawingEditor } from "./drawing";
+import { FrontPage, openFrontPageEditor, parseFields, setFrontContext } from "./frontpage";
 import { appearanceMenu, applyAppearance } from "./appearance";
 import { EditorState } from "@tiptap/pm/state";
 import { invoke } from "@tauri-apps/api/core";
@@ -195,6 +197,7 @@ const editor = new Editor({
       includeChildren: true,
     }),
     Title,
+    FrontPage,
     PageBreak,
     TypstBlock,
     Figure,
@@ -533,6 +536,7 @@ const commands: Record<string, () => void> = {
   typst: () => editor.chain().focus().insertTypstBlock().run(),
   figure: () => void pickFigure(),
   drawing: () => insertDrawing(),
+  frontPage: () => insertFrontPage(),
   library: () => library.toggle(),
   find: () => openFind(false),
   replace: () => openFind(true),
@@ -1225,6 +1229,68 @@ async function insertFigureFromPath(path: string) {
   } catch (e) {
     setStatus(String(e), true);
   }
+}
+
+setFrontContext({
+  get lang() {
+    return languageSelect.value || "en";
+  },
+  paper: () => currentPaper(),
+  setPaper: (p) => setPaper(p),
+  pickLogo: async () => {
+    const path = await open({ multiple: false, directory: false, title: "Choose a logo", filters: [{ name: "Pictures", extensions: IMAGE_TYPES }] });
+    if (typeof path !== "string") return null;
+    try {
+      const fig = await invoke<ImportedFigure>("import_figure", { path });
+      localAssetsChanged();
+      return fig.src;
+    } catch (e) {
+      setStatus(String(e), true);
+      return null;
+    }
+  },
+});
+
+/** Insert → Front page: opens the front page, or makes one at the start. */
+function insertFrontPage() {
+  if (!hasDoc) return;
+  let found: { pos: number; node: import("@tiptap/pm/model").Node } | null = null;
+  editor.state.doc.forEach((node, pos) => {
+    if (!found && node.type.name === "frontPage") found = { pos, node };
+  });
+  if (found) {
+    const { pos, node } = found as { pos: number; node: import("@tiptap/pm/model").Node };
+    editor.chain().setNodeSelection(pos).scrollIntoView().run();
+    openFrontPageEditor(
+      { template: node.attrs.template, fields: parseFields(node.attrs.fields) },
+      (template, fields) => editor.chain().command(({ tr }) => (tr.setNodeMarkup(pos, undefined, { template, fields }), true)).run(),
+      () => editor.chain().command(({ tr }) => (tr.delete(pos, pos + node.nodeSize), true)).run(),
+    );
+    return;
+  }
+  // The document's title, if it has one, moves onto the front page.
+  let titleAt: { pos: number; size: number; text: string } | null = null;
+  editor.state.doc.forEach((node, pos) => {
+    if (!titleAt && node.type.name === "title" && node.textContent.trim()) titleAt = { pos, size: node.nodeSize, text: node.textContent.trim() };
+  });
+  const t = titleAt as { pos: number; size: number; text: string } | null;
+  openFrontPageEditor(
+    null,
+    (template, fields) => {
+      editor
+        .chain()
+        .focus()
+        .command(({ tr }) => {
+          if (t) tr.delete(t.pos, t.pos + t.size);
+          tr.insert(0, editor.schema.nodes.frontPage.create({ template, fields }));
+          return true;
+        })
+        .run();
+      setStatus(t ? "Front page added. The document's title moved onto it; Undo puts it back." : "Front page added at the start of the document.");
+    },
+    undefined,
+    t ? { title: t.text } : undefined,
+  );
 }
 
 /** Insert → Drawing: a flowchart or diagram drawn in Scrift. */

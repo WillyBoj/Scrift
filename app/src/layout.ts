@@ -250,6 +250,17 @@ export function paragraphDefaults() {
   return { align: b.align ?? (layout?.justify === false ? "left" : "justify"), leading };
 }
 
+/** The document's paper size: a4, us-letter or iso-b5. */
+export function currentPaper() {
+  return layout?.paper ?? "a4";
+}
+
+/** Changes the paper size (e.g. B5 for a printed thesis). */
+export async function setPaper(paper: string) {
+  if (!layout || layout.paper === paper) return;
+  await save({ ...layout, paper });
+}
+
 export function clearLayout() {
   layout = null;
 }
@@ -257,6 +268,7 @@ export function clearLayout() {
 async function save(next: Layout) {
   layout = await invoke<Layout>("set_layout", { layout: next });
   show();
+  document.dispatchEvent(new Event("scrift:layout"));
   await hooks.changed();
 }
 

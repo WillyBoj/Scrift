@@ -541,7 +541,7 @@ impl Layout {
             }
         };
         l.design = pick(&l.design, &DESIGNS, "paper");
-        l.paper = pick(&l.paper, &["a4", "us-letter"], "a4");
+        l.paper = pick(&l.paper, &["a4", "us-letter", "iso-b5"], "a4");
         l.margins = pick(&l.margins, &["normal", "narrow", "wide"], "normal");
         l.body_font = clean_font(&l.body_font, "New Computer Modern");
         l.heading_font = clean_font(&l.heading_font, "");
@@ -935,17 +935,22 @@ fn num(v: f64) -> String {
     s.trim_end_matches('0').trim_end_matches('.').to_string()
 }
 
+/// Width and height of a paper size in cm.
+pub fn paper_cm(paper: &str) -> (f64, f64) {
+    match paper {
+        "us-letter" => (21.59, 27.94),
+        "iso-b5" => (17.6, 25.0),
+        _ => (21.0, 29.7),
+    }
+}
+
 /// A page for previewing one table (Table → Design…): as wide as the
 /// document's text (or one of its columns), as tall as the table, without
 /// header and footer. `wide`: the table spans all columns or is on a page
 /// turned sideways. Put at the start of the body.
 pub fn preview_page(layout: &Layout, wide: bool, landscape: bool) -> String {
     let l = layout.sanitized();
-    let (w, h) = if l.paper == "us-letter" {
-        (21.59, 27.94)
-    } else {
-        (21.0, 29.7)
-    };
+    let (w, h) = paper_cm(&l.paper);
     let margin = match l.margins.as_str() {
         "narrow" => 1.8,
         "wide" => 2.9,

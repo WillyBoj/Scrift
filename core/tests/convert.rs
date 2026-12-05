@@ -706,3 +706,46 @@ fn drawings_typeset_as_figures() {
         "the drawing is a picture: {names:?}"
     );
 }
+
+#[test]
+fn front_pages_typeset_and_reach_word() {
+    for (id, _, _) in scrift_core::frontpage::TEMPLATES {
+        let fields = json!({"kind": "Master's thesis", "title": "Sleep #and $heart$", "subtitle": "A cohort",
+            "authors": "Ann Hansen\nBo Lund", "institution": "University\nFaculty", "supervisor": "Kim", "date": "1 June 2027",
+            "note": "Characters: 120 000", "color": "#123456"});
+        let front =
+            json!({"type": "frontPage", "attrs": {"template": id, "fields": fields.to_string()}});
+        // A page break straight after the front page must not leave an empty page.
+        let doc = json!({"type": "doc", "content": [front, {"type": "pageBreak"},
+            {"type": "heading", "attrs": {"level": 1}, "content": [{"type": "text", "text": "Introduction"}]}, para("Text.")]});
+        let compiled = compile_with(&doc, "apa", "en").unwrap_or_else(|e| panic!("{id}: {e}"));
+        let pages = compiled.document.pages().len();
+        assert_eq!(pages, 2, "{id}");
+        let text = text_of(&compiled);
+        assert!(text.contains("Sleep #and $heart$"), "{id}: {text}");
+        assert!(text.contains("Supervisor: Kim"), "{id}");
+
+        let dir = std::env::temp_dir().join("scrift-front-test");
+        std::fs::create_dir_all(&dir).unwrap();
+        let layout = scrift_core::layout::Layout::default();
+        let options = scrift_core::docx::WordOptions {
+            lang: "en",
+            layout: &layout,
+            bibliography: None,
+            title: "T",
+            comments: &[],
+        };
+        let mut raster = |_: &str, _: f64| Err("none".to_string());
+        let bytes = scrift_core::docx::export(&doc, &dir, &options, &mut raster).expect("word");
+        let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+        let mut body = String::new();
+        std::io::Read::read_to_string(&mut zip.by_name("word/document.xml").unwrap(), &mut body)
+            .unwrap();
+        assert!(
+            body.contains("Sleep #and $heart$") && body.contains("Ann Hansen"),
+            "{id}"
+        );
+        let breaks = body.matches(r#"w:type="page""#).count();
+        assert!(breaks <= 1, "{id}: {breaks} page breaks");
+    }
+}

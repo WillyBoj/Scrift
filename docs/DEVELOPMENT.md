@@ -61,50 +61,27 @@ app/                  The desktop app (Tauri 2)
 docs/GUIDE.md         user guide
 docs/example/         the example document (made by core/examples/demo.rs)
 docs/images/          screenshots for the README
-scripts/release.ps1   build and publish a release from your PC
 ```
 
 ## Publishing a release (maintainers)
 
-The usual way: raise the version in `app/src-tauri/tauri.conf.json`,
-`app/package.json` and `app/src-tauri/Cargo.toml`, commit and push, then
-push a tag with the same version:
+Releases are built on GitHub's machines (free for a public repository).
 
-```powershell
-git tag v0.10.0
-git push origin v0.10.0
-```
-
-GitHub then builds the installer, signs it and publishes the release
-(about 20 minutes; see the Actions tab). Instead of the tag, you can also
-start it on GitHub: Actions → Release → Run workflow, with *Publish a
-release* ticked. This needs the repository secret
-`TAURI_SIGNING_PRIVATE_KEY`, holding the update signing key.
-
-Releases can also be built and published from your own PC:
-
-1. Once: install the GitHub CLI (`winget install GitHub.cli`), reopen
-   PowerShell and run `gh auth login`.
-2. Raise the version in `app/src-tauri/tauri.conf.json`, `app/package.json`
+1. Raise the version in `app/src-tauri/tauri.conf.json`, `app/package.json`
    and `app/src-tauri/Cargo.toml`, then commit and push.
-3. Run, from the repository folder:
+2. On GitHub: **Actions → Release → Run workflow**, with *Publish a
+   release* ticked. (Pushing a tag with the same version, such as
+   `v0.10.0`, does the same.)
 
-   ```powershell
-   .\scripts\release.ps1 -Key C:\path\to\scrift-update.key
-   ```
+GitHub then builds the installer, signs it, writes `latest.json` and
+publishes both as a release (about 20 minutes). Installed copies offer the
+update the next time they start. Left unticked, the run only builds: the
+installer is on the run's page under Artifacts.
 
-   The script checks that everything is committed and pushed, builds the
-   installer (about 10 minutes), signs it, writes `latest.json` and
-   publishes both as a release of this repository. Installed copies offer
-   the update the next time they start. Add `-BuildOnly` to just make the
-   installer.
-
-`-Key` is the update signing key, without a password. Installed copies
-only accept updates signed with this key, so keep a copy of it somewhere
-safe and never commit it.
-
-GitHub can also build the installer: **Actions → Release → Run workflow**.
-It never runs by itself; on a public repository it is free.
+Signing needs the repository secret `TAURI_SIGNING_PRIVATE_KEY`: the update
+signing key, without a password. Installed copies only accept updates
+signed with this key, so keep a copy of it somewhere safe and never commit
+it.
 
 ## The example document
 
