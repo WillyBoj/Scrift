@@ -156,8 +156,11 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   page, a section such as the appendix, captions, tables). A section left
   out is marked "not counted" at its heading; the choice is saved in the
   document, and the status bar then says "(selected parts)".
-- **Theme**: the button at the top right switches System (follows
-  Windows) → Light → Dark. The page itself stays white, like paper.
+- **Appearance**: the button at the top right. *Mode* is System (follows
+  Windows), Light or Dark. *Colour* sets the colour of the ribbon, buttons,
+  tabs and highlights: Scrift's warm grey-brown, blue, teal, green, purple,
+  red, grey, or any colour you pick. It is kept on this PC. The page itself
+  stays white, like paper, and the PDF never changes.
 - **View** tab: editor and preview side by side, or either one alone, and
   the **Navigation** pane listing the headings (click one to go there).
 - **Export PDF** (Ctrl+Shift+E) saves the PDF in your Downloads folder,

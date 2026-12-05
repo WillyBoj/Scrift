@@ -1,4 +1,5 @@
 import { openDrawingEditor } from "./drawing";
+import { appearanceMenu, applyAppearance } from "./appearance";
 import { EditorState } from "@tiptap/pm/state";
 import { invoke } from "@tauri-apps/api/core";
 import { open, save, ask } from "@tauri-apps/plugin-dialog";
@@ -1163,35 +1164,18 @@ try {
   if (localStorage.getItem("scrift-nav") === "0") toggleNav(false);
 } catch {}
 
-// Theme: System (follows Windows), Light or Dark; remembered on this PC.
-const THEMES = ["system", "light", "dark"] as const;
-type Theme = (typeof THEMES)[number];
+// Appearance: light, dark or follow Windows, and the app's colour (appearance.ts).
 const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
-
-function applyTheme(theme: Theme) {
-  const dark = theme === "dark" || (theme === "system" && systemDark.matches);
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
-  $("#theme-label").textContent = theme === "system" ? "System" : theme === "dark" ? "Dark" : "Light";
-  $("#btn-theme").title = `Theme: ${theme === "system" ? "follows Windows" : theme}. Click to change.`;
-}
-
-function currentTheme(): Theme {
-  try {
-    const t = localStorage.getItem("scrift-theme") as Theme | null;
-    return t && THEMES.includes(t) ? t : "system";
-  } catch {
-    return "system";
-  }
-}
-
+let closeAppearance: (() => void) | null = null;
 $("#btn-theme").addEventListener("click", () => {
-  const next = THEMES[(THEMES.indexOf(currentTheme()) + 1) % THEMES.length];
-  try {
-    localStorage.setItem("scrift-theme", next);
-  } catch {}
-  applyTheme(next);
+  if (closeAppearance && document.querySelector(".appearance-pop")) {
+    closeAppearance();
+    closeAppearance = null;
+    return;
+  }
+  closeAppearance = appearanceMenu($("#btn-theme"));
 });
-systemDark.addEventListener("change", () => applyTheme(currentTheme()));
+systemDark.addEventListener("change", () => applyAppearance());
 $("#nav-close").addEventListener("click", () => toggleNav(false));
 document.addEventListener("scrift:layout", () => {
   if (!hasDoc) return;
@@ -1201,10 +1185,10 @@ document.addEventListener("scrift:layout", () => {
 
 // Other windows switch too when the theme is changed in one of them.
 window.addEventListener("storage", (e) => {
-  if (e.key === "scrift-theme") applyTheme(currentTheme());
+  if (e.key === "scrift-theme" || e.key === "scrift-accent") applyAppearance();
   if (e.key === "scrift-nav") toggleNav(e.newValue !== "0");
 });
-applyTheme(currentTheme());
+applyAppearance();
 
 // ---- Review: language and spell check ----
 

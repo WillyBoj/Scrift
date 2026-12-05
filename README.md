@@ -1,3 +1,5 @@
+<img src="docs/images/logo.svg" alt="" width="64" align="right">
+
 # Scrift
 
 Scrift is a desktop writing app for papers, reports and theses. You write
@@ -29,7 +31,7 @@ as in LaTeX, without writing any code.
 **Writing.** A Word-style editor with a ribbon, styles (Title, Heading 1–4,
 Body text, Quote), fonts, lists, footnotes, comments, find and replace, and
 a navigation pane. Documents are single `.scrift` files that save
-automatically.
+automatically. The app has light and dark modes and a choice of colours.
 
 **Layout.** A design (Paper, Journal, Thesis or Report) sets fonts, headings,
 margins and columns for the whole document, and each style can be adjusted.
@@ -108,8 +110,7 @@ app was renamed (`.typedown`) still open.
   English.
 - Drawings have boxes, ellipses, diamonds, text and straight or bent
   arrows; there are no curved lines or freehand drawing.
-- Planned: a front page designer with university templates, and colour
-  themes.
+- Planned: a front page designer with university templates.
 
 ## Made with Claude
 

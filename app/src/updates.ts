@@ -121,7 +121,7 @@ export async function aboutDialog() {
   const version = await appVersion();
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}) =>
     Object.assign(document.createElement(tag), props);
-  const logo = el("div", { className: "about-logo", textContent: "S" });
+  const logo = Object.assign(document.createElement("img"), { className: "about-logo", src: "/logo.svg", alt: "" });
   const name = el("div", { className: "about-name", textContent: "Scrift" });
   const ver = el("div", { className: "about-version", textContent: version ? `Version ${version}` : "Version unknown" });
   const lead = el("p", { className: "about-lead", textContent: "Write like in Word, publish like in LaTeX." });
