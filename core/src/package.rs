@@ -20,6 +20,7 @@ const PACKED: &[&str] = &[
     "comments.json",
     "document.backup.json",
     "settings.json",
+    "shared.json",
     "assets.json",
     "references.bib",
     "references.json",

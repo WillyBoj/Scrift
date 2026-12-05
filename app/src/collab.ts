@@ -17,7 +17,8 @@ import { invoke } from "@tauri-apps/api/core";
 import * as Y from "yjs";
 import { prosemirrorToYXmlFragment, ySyncPlugin, ySyncPluginKey, yXmlFragmentToProsemirrorJSON } from "y-prosemirror";
 
-type Status = { shared: boolean; folder: string; key: string };
+type Status = { shared: boolean; folder: string; key: string; marked_changed: boolean; stopped_by: string | null };
+type Scan = { changes: { name: string; stamp: number }[]; people: Person[]; stopped: boolean };
 type Person = { key: string; name: string; block?: number; where?: string; time?: number };
 type Clash = { merged: string; mine: unknown; theirs: unknown; who: string };
 
@@ -32,6 +33,8 @@ export type CollabHooks = {
   text: () => void;
   status: (text: string, error?: boolean) => void;
   name: () => string;
+  /** Sharing started or stopped (update the buttons; `save`: write the file). */
+  changed: (save?: boolean) => void;
 };
 
 const REMOTE = "remote";
@@ -95,7 +98,30 @@ export async function shareDocument() {
   if (started) return;
   await invoke<Status>("collab_share");
   await start();
-  hooks.status("Shared. Co-authors who open this file from the shared OneDrive folder edit it with you.");
+  hooks.changed();
+  hooks.status("Shared. Everyone who opens this file from the shared OneDrive folder edits it with you.");
+}
+
+/** Stops sharing for everyone: the document becomes a normal one again. */
+export async function stopSharing() {
+  if (started) {
+    window.clearTimeout(publishTimer);
+    await publish();
+  }
+  await invoke("collab_stop", { by: hooks.name() });
+  stopCollab();
+  hooks.changed();
+  hooks.status("Sharing stopped. Everyone's edits so far are in the document.");
+}
+
+/** Someone else stopped sharing: carry on alone, with everything merged so far. */
+async function stoppedElsewhere() {
+  const status = await invoke<Status>("collab_status").catch(() => null);
+  stopCollab();
+  hooks.changed(false);
+  hooks.status(
+    `${status?.stopped_by ?? "A co-author"} stopped sharing this document; their copy has everyone's edits. Close it and open it again to go on from that version.`,
+  );
 }
 
 /** Stops listening (the document is closing). Writes the last changes first. */
@@ -128,7 +154,7 @@ async function start() {
   // What this PC saved last time, then everyone else's changes.
   const local = await invoke<string | null>("collab_read_local").catch(() => null);
   if (local) Y.applyUpdate(doc, fromBase64(local), REMOTE);
-  const scan = await invoke<{ changes: { name: string; stamp: number }[]; people: Person[] }>("collab_scan", { presence: presence() });
+  const scan = await invoke<Scan>("collab_scan", { presence: presence() });
   for (const c of scan.changes) {
     const data = await invoke<string>("collab_read", { name: c.name }).catch(() => null);
     if (data) Y.applyUpdate(doc, fromBase64(data), REMOTE);
@@ -193,9 +219,13 @@ async function poll() {
   if (!ydoc) return;
   let scan;
   try {
-    scan = await invoke<{ changes: { name: string; stamp: number }[]; people: Person[] }>("collab_scan", { presence: presence() });
+    scan = await invoke<Scan>("collab_scan", { presence: presence() });
   } catch (e) {
     hooks.status(`Shared folder not reachable: ${e}`, true);
+    return;
+  }
+  if (scan.stopped) {
+    await stoppedElsewhere();
     return;
   }
   people = scan.people;
@@ -372,8 +402,10 @@ function renderPeople() {
   if (!started) return;
   const label = document.createElement("span");
   label.className = "people-label";
-  label.textContent = people.length ? "" : "Shared";
-  label.title = "This document is shared for editing together through OneDrive";
+  label.textContent = people.length ? "Shared with" : "Shared";
+  label.title = people.length
+    ? "This document is shared for editing together; these co-authors have it open now"
+    : "This document is shared for editing together; nobody else has it open right now";
   bar.append(label);
   for (const p of people) {
     const chip = document.createElement("span");

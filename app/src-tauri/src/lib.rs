@@ -889,13 +889,35 @@ fn resolved_styles(
 
 #[tauri::command]
 fn collab_status(window: Window, state: State<AppState>) -> Result<collab::Status, String> {
-    with_doc(&state, &window, |doc| Ok(collab::status(&doc.file)))
+    with_doc(&state, &window, |doc| {
+        let status = collab::status(&doc.file, &doc.folder);
+        // Joining: the file should say it is shared. When someone else
+        // stopped sharing, they write the file; writing it here as well
+        // would clash with theirs.
+        if status.marked_changed && status.shared {
+            doc.dirty = true;
+        }
+        Ok(status)
+    })
 }
 
 /// Starts sharing this document for editing together.
 #[tauri::command]
 fn collab_share(window: Window, state: State<AppState>) -> Result<collab::Status, String> {
-    with_doc(&state, &window, |doc| collab::share(&doc.file))
+    with_doc(&state, &window, |doc| {
+        doc.dirty = true;
+        collab::share(&doc.file, &doc.folder)
+    })
+}
+
+/// Stops sharing this document for everyone (Review → Edit together).
+#[tauri::command]
+fn collab_stop(window: Window, state: State<AppState>, by: String) -> Result<(), String> {
+    with_doc(&state, &window, |doc| {
+        doc.dirty = true;
+        let by: String = by.chars().take(80).collect();
+        collab::stop(&doc.file, &doc.folder, &by)
+    })
 }
 
 /// Saves this PC's state of the shared document (base64 Yjs update).
@@ -1541,6 +1563,7 @@ pub fn run() {
             resolved_styles,
             collab_status,
             collab_share,
+            collab_stop,
             collab_write,
             collab_read_local,
             collab_scan,

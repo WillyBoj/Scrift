@@ -12,6 +12,12 @@
 //!
 //! The `.scrift` file itself is only rewritten when nobody else has the
 //! document open, for the same reason.
+//!
+//! Sharing belongs to the document: `shared.json` inside the `.scrift` file
+//! says it is shared, so whoever opens it joins, even if OneDrive has not
+//! delivered the shared folder yet (it is made, and OneDrive merges it with
+//! the others' copy). Stopping writes `stopped.json` into the shared folder,
+//! so everyone who has it open sees it within seconds.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -24,20 +30,69 @@ use serde_json::Value;
 
 /// The Yjs state inside the working copy (and so inside the .scrift file).
 pub const STATE_FILE: &str = "collab.yjs";
+/// Inside the working copy (and so the .scrift file): the document is shared.
+pub const SHARED_FILE: &str = "shared.json";
+/// In the shared folder: someone stopped sharing the document.
+const STOPPED_FILE: &str = "stopped.json";
 /// Someone whose presence file is older than this has left.
 const ACTIVE: Duration = Duration::from_secs(150);
 
-/// The shared folder of a document (whether or not it exists).
+/// The shared folder of a document (whether or not it exists). Documents
+/// shared before the app was renamed keep their `.typedown-shared` folder.
 pub fn shared_dir(file: &Path) -> PathBuf {
     let stem = file
         .file_stem()
         .and_then(|s| s.to_str())
         .unwrap_or("Document");
-    file.with_file_name(format!("{stem}.scrift-shared"))
+    let dir = file.with_file_name(format!("{stem}.scrift-shared"));
+    let old = file.with_file_name(format!("{stem}.typedown-shared"));
+    if !dir.is_dir() && old.is_dir() {
+        old
+    } else {
+        dir
+    }
 }
 
+/// Whether the document is being edited together right now.
 pub fn is_shared(file: &Path) -> bool {
-    shared_dir(file).is_dir()
+    shared_dir(file).is_dir() && !stopped(file)
+}
+
+/// Someone stopped sharing: (their name, when).
+fn stopped(file: &Path) -> bool {
+    shared_dir(file).join(STOPPED_FILE).is_file()
+}
+
+/// Whether the document itself says it is shared.
+fn marked(folder: &Path) -> bool {
+    fs::read_to_string(folder.join(SHARED_FILE))
+        .ok()
+        .and_then(|s| serde_json::from_str::<Value>(&s).ok())
+        .is_some_and(|v| v["shared"].as_bool() == Some(true))
+}
+
+fn mark(folder: &Path, shared: bool) -> Result<(), String> {
+    let since = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let v = serde_json::json!({"shared": shared, "since": since});
+    write_atomic(&folder.join(SHARED_FILE), v.to_string().as_bytes())
+}
+
+fn make_folder(file: &Path) -> Result<(), String> {
+    let dir = shared_dir(file);
+    fs::create_dir_all(dir.join(ASSETS_DIR))
+        .map_err(|e| format!("Could not make the shared folder: {e}"))?;
+    let readme = dir.join("README.txt");
+    if !readme.exists() {
+        let _ = fs::write(
+            readme,
+            "This folder lets several people edit the Scrift document next to it at the same time.\n\
+             Keep it in the same OneDrive folder as the document and do not change or delete its files.\n",
+        );
+    }
+    Ok(())
 }
 
 /// This PC's own key, made once and kept with the app's settings.
@@ -111,27 +166,69 @@ pub struct Status {
     pub shared: bool,
     pub folder: String,
     pub key: String,
+    /// The document's own mark changed (the .scrift file should be saved).
+    pub marked_changed: bool,
+    /// Who stopped sharing, if someone did.
+    pub stopped_by: Option<String>,
 }
 
-pub fn status(file: &Path) -> Status {
+/// Whether the document is shared, keeping the document's own mark and the
+/// shared folder in step: a document marked shared whose folder hasn't
+/// arrived gets it; one found shared through its folder is marked; one
+/// whose sharing was stopped is no longer marked.
+pub fn status(file: &Path, folder: &Path) -> Status {
+    let mut changed = false;
+    let is_stopped = stopped(file);
+    let is_marked = marked(folder);
+    if is_marked && !is_stopped && !shared_dir(file).is_dir() {
+        let _ = make_folder(file);
+    }
+    let shared = is_shared(file);
+    if shared != is_marked && mark(folder, shared).is_ok() {
+        changed = true;
+    }
+    let stopped_by = is_stopped.then(|| {
+        fs::read_to_string(shared_dir(file).join(STOPPED_FILE))
+            .ok()
+            .and_then(|s| serde_json::from_str::<Value>(&s).ok())
+            .and_then(|v| v["by"].as_str().map(str::to_string))
+            .unwrap_or_else(|| "A co-author".into())
+    });
     Status {
-        shared: is_shared(file),
+        shared,
         folder: shared_dir(file).display().to_string(),
         key: my_key(),
+        marked_changed: changed,
+        stopped_by,
     }
 }
 
-/// Starts sharing: makes the shared folder.
-pub fn share(file: &Path) -> Result<Status, String> {
-    let dir = shared_dir(file);
-    fs::create_dir_all(dir.join(ASSETS_DIR))
-        .map_err(|e| format!("Could not make the shared folder: {e}"))?;
-    let _ = fs::write(
-        dir.join("README.txt"),
-        "This folder lets several people edit the Scrift document next to it at the same time.\n\
-         Keep it in the same OneDrive folder as the document and do not change or delete its files.\n",
-    );
-    Ok(status(file))
+/// Starts sharing: makes the shared folder and marks the document.
+pub fn share(file: &Path, folder: &Path) -> Result<Status, String> {
+    make_folder(file)?;
+    let _ = fs::remove_file(shared_dir(file).join(STOPPED_FILE));
+    mark(folder, true)?;
+    let mut s = status(file, folder);
+    s.marked_changed = true;
+    Ok(s)
+}
+
+/// Stops sharing for everyone: the document is a normal one again. The
+/// others see it at their next look at the shared folder.
+pub fn stop(file: &Path, folder: &Path, by: &str) -> Result<(), String> {
+    let since = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let v = serde_json::json!({"by": by, "time": since});
+    if shared_dir(file).is_dir() {
+        write_atomic(
+            &shared_dir(file).join(STOPPED_FILE),
+            v.to_string().as_bytes(),
+        )?;
+    }
+    leave(file);
+    mark(folder, false)
 }
 
 pub fn decode(data: &str) -> Result<Vec<u8>, String> {
@@ -174,6 +271,8 @@ pub struct Scan {
     pub changes: Vec<ChangeFile>,
     /// The others who are here now (their presence files).
     pub people: Vec<Value>,
+    /// Someone stopped sharing the document.
+    pub stopped: bool,
 }
 
 /// Writes this PC's presence and lists the others' files.
@@ -195,13 +294,17 @@ pub fn scan(file: &Path, presence: &Value) -> Result<Scan, String> {
     let mut out = Scan {
         changes: vec![],
         people: vec![],
+        stopped: stopped(file),
     };
+    if out.stopped {
+        return Ok(out);
+    }
     for e in fs::read_dir(&dir)
         .map_err(|e| format!("Could not read the shared folder: {e}"))?
         .flatten()
     {
         let name = e.file_name().to_string_lossy().to_string();
-        if name.ends_with(".tmp") || name.contains(&key) {
+        if name.ends_with(".tmp") || name.contains(&key) || name == STOPPED_FILE {
             continue;
         }
         if name.starts_with("changes-") && name.ends_with(".yjs") {
@@ -290,7 +393,7 @@ mod tests {
         let file = root.join("Paper.scrift");
         fs::write(&file, b"zip").unwrap();
         assert!(!is_shared(&file));
-        share(&file).unwrap();
+        share(&file, &root.join("work")).unwrap();
         assert!(shared_dir(&file).ends_with("Paper.scrift-shared"));
         write_state(&file, &root.join("work"), &encode(b"state")).unwrap();
         assert_eq!(
@@ -319,5 +422,68 @@ mod tests {
         assert_eq!(arrived, vec!["fig.png".to_string()]);
         assert!(shared_dir(&file).join("assets/mine.pdf").exists());
         let _ = fs::remove_dir_all(&root);
+    }
+
+    /// Two PCs, each with its own working copy of the same document.
+    fn two_pcs(name: &str) -> (PathBuf, PathBuf, PathBuf, PathBuf) {
+        let root = std::env::temp_dir().join(format!("td-share-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("a")).unwrap();
+        fs::create_dir_all(root.join("b")).unwrap();
+        let file = root.join("Paper.scrift");
+        fs::write(&file, b"zip").unwrap();
+        (root.clone(), file, root.join("a"), root.join("b"))
+    }
+
+    #[test]
+    fn sharing_belongs_to_the_document() {
+        let (root, file, a, b) = two_pcs("doc");
+        // A shares: the folder is made and the document is marked.
+        let s = share(&file, &a).unwrap();
+        assert!(s.shared && s.marked_changed && marked(&a));
+        // B opens it: the folder is there, so B joins and marks its copy.
+        let s = status(&file, &b);
+        assert!(s.shared && s.marked_changed && marked(&b));
+        // Asked again, nothing changes.
+        assert!(!status(&file, &b).marked_changed);
+
+        // The .scrift file arrived but OneDrive hasn't delivered the
+        // folder yet: the document says it is shared, so B joins anyway
+        // and the folder is made (OneDrive merges it with A's).
+        fs::remove_dir_all(shared_dir(&file)).unwrap();
+        let s = status(&file, &b);
+        assert!(s.shared && shared_dir(&file).is_dir());
+
+        // A stops sharing: B sees who did, and is no longer shared.
+        stop(&file, &a, "Anna").unwrap();
+        assert!(!marked(&a));
+        let scan_b = scan(&file, &serde_json::json!({"name": "Bo"})).unwrap();
+        assert!(scan_b.stopped);
+        let s = status(&file, &b);
+        assert!(!s.shared && s.marked_changed && !marked(&b));
+        assert_eq!(s.stopped_by.as_deref(), Some("Anna"));
+        // Stopped stays stopped, even for a copy still marked shared.
+        mark(&b, true).unwrap();
+        assert!(!status(&file, &b).shared);
+
+        // Sharing again works.
+        assert!(share(&file, &a).unwrap().shared);
+        assert!(status(&file, &b).shared);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn documents_shared_before_the_rename_keep_their_folder() {
+        let (root, file, a, _) = two_pcs("old");
+        let old = root.join("Paper.typedown-shared");
+        fs::create_dir_all(&old).unwrap();
+        assert_eq!(shared_dir(&file), old);
+        assert!(status(&file, &a).shared);
+        // A new share (no old folder) uses the new name.
+        let (root2, file2, a2, _) = two_pcs("new");
+        share(&file2, &a2).unwrap();
+        assert!(shared_dir(&file2).ends_with("Paper.scrift-shared"));
+        let _ = fs::remove_dir_all(&root);
+        let _ = fs::remove_dir_all(&root2);
     }
 }

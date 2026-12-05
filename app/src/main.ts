@@ -1701,12 +1701,44 @@ async function loadCollab() {
 function setupCollab(_editor: typeof editor, hooks: CollabHooks) {
   collabHooks = hooks;
 }
+type ShareStatus = { shared: boolean; marked_changed: boolean; stopped_by: string | null };
 async function openCollab() {
-  const status = await invoke<{ shared: boolean }>("collab_status").catch(() => null);
+  const status = await invoke<ShareStatus>("collab_status").catch(() => null);
   if (status?.shared) await (await loadCollab()).openCollab();
   // Not shared: stop following the previous document, if any.
   else await collabMod?.openCollab();
+  if (status?.marked_changed) scheduleFlushSoon();
+  updateShareButton();
 }
+
+/** The .scrift file carries whether it is shared: write it soon after that changes. */
+function scheduleFlushSoon() {
+  window.setTimeout(() => void flush(), 1500);
+}
+
+/** Review → Edit together shows whether the document is shared. */
+function updateShareButton() {
+  const b = $<HTMLButtonElement>("#btn-share");
+  const on = hasDoc && isShared();
+  b.classList.toggle("active", on);
+  const text = [...b.childNodes].reverse().find((n) => n.nodeType === Node.TEXT_NODE);
+  if (text) text.textContent = on ? "Shared ✓" : "Edit together";
+  b.title = on
+    ? "This document is shared: everyone who opens it edits it together with you. Click to stop sharing."
+    : "Edit this document together with co-authors through a shared OneDrive folder";
+}
+
+// A document that is open notices when it becomes shared (someone pressed
+// Edit together, or OneDrive delivered the shared folder) and joins.
+window.setInterval(async () => {
+  if (!hasDoc || isShared()) return;
+  const status = await invoke<ShareStatus>("collab_status").catch(() => null);
+  if (!status?.shared) return;
+  await (await loadCollab()).openCollab();
+  updateShareButton();
+  if (status.marked_changed) scheduleFlushSoon();
+  setStatus("This document is now shared: you are editing it together with your co-authors.");
+}, 5000);
 async function closeCollab() {
   await collabMod?.closeCollab();
 }
@@ -1741,15 +1773,23 @@ setupCollab(editor, {
   },
   status: (t, err) => setStatus(t, err),
   name: () => myName,
+  changed: (save = true) => {
+    updateShareButton();
+    if (save) scheduleFlushSoon();
+  },
 });
 $("#btn-share").addEventListener("click", async () => {
   if (!hasDoc) return;
   if (isShared()) {
-    setStatus("This document is shared. Co-authors open the same .scrift file from the shared OneDrive folder.");
+    const stop = await ask(
+      "Everyone who opens this document edits it together with you.\n\nStop sharing it for everyone? All edits made so far stay in the document. Afterwards it is a normal file again: only one person should edit it at a time.",
+      { title: "Shared document", kind: "info", okLabel: "Stop sharing", cancelLabel: "Keep sharing" },
+    );
+    if (stop) await collabMod?.stopSharing().catch((e) => setStatus(String(e), true));
     return;
   }
   const ok = await ask(
-    "Scrift makes a folder next to this document (“…scrift-shared”). Keep both in a OneDrive folder you share with your co-authors; they open the same .scrift file, and everyone's edits are merged a few seconds after OneDrive has synced them.\n\nShare this document now?",
+    "Keep this document in a OneDrive folder you share with your co-authors. Once it is shared, everyone who opens the file edits it together with you; nobody else has to press anything. Edits are merged a few seconds after OneDrive has synced them.\n\nScrift keeps a folder next to the document (“…scrift-shared”) for this.\n\nShare this document now?",
     { title: "Edit together", kind: "info", okLabel: "Share", cancelLabel: "Cancel" },
   );
   if (ok) await shareDocument().catch((e) => setStatus(String(e), true));
