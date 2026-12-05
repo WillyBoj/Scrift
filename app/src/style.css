@@ -939,7 +939,7 @@ svg.dz-canvas, svg.dz-picture { fill: none; stroke: none; stroke-width: 1; strok
   font-family: var(--doc-font, Georgia, serif); line-height: 1.25; white-space: pre-wrap; overflow-wrap: break-word; color: #000; }
 .dz-text { align-items: stretch; }
 .dz-label { align-items: center; }
-.dz-label > span { background: #fff; padding: 0 2px; }
+.dz-label > span { background: #fff; padding: 0 8px; }
 .dz-shape, .dz-link { cursor: move; }
 .dz-shape foreignObject { pointer-events: none; }
 .dz-link foreignObject { pointer-events: none; }

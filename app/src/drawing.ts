@@ -231,15 +231,24 @@ function head(tip: Pt, from: Pt, line: number): { tri: Pt[]; inner: Pt } | null 
   };
 }
 
+/**
+ * Text is laid out 4× larger and scaled down: browsers space letters badly
+ * when text a few pixels high is laid out and then enlarged.
+ */
+const TEXT_SCALE = 4;
+
 function textBlock(parent: Element, x: number, y: number, w: number, h: number, text: string, style: Partial<CSSStyleDeclaration>, cls = "dz-text") {
-  const fo = el("foreignObject", { x, y, width: Math.max(w, 1), height: Math.max(h, 1) }, parent);
+  const k = TEXT_SCALE;
+  const holder = el("g", { transform: `translate(${x} ${y}) scale(${1 / k})` }, parent);
+  const fo = el("foreignObject", { x: 0, y: 0, width: Math.max(w, 1) * k, height: Math.max(h, 1) * k }, holder);
+  if (style.fontSize) style = { ...style, fontSize: `${parseFloat(style.fontSize) * k}px` };
   const div = document.createElement("div");
   div.className = cls;
   Object.assign(div.style, style);
   if (cls === "dz-label") div.append(Object.assign(document.createElement("span"), { textContent: text }));
   else div.textContent = text;
   fo.append(div);
-  return fo;
+  return holder;
 }
 
 /** Draws a drawing into `g` (an SVG group). `hit` adds wide invisible lines so arrows are easy to click. */
@@ -872,7 +881,7 @@ export function openDrawingEditor(initial: string | null, onSave: (json: string)
       fontSize: `${size * zoom}px`,
     });
     // Hide the text being changed, and keep the typing centred in the box.
-    const shown = layer.querySelector(`[data-id="${CSS.escape(id)}"] foreignObject`) as SVGElement | null;
+    const shown = layer.querySelector(`[data-id="${CSS.escape(id)}"] foreignObject`)?.parentElement as SVGElement | null | undefined;
     if (shown) shown.style.opacity = "0";
     const centreText = () => {
       const lines = Math.max(1, ta.value.split("\n").length);
@@ -1092,7 +1101,7 @@ export function openDrawingEditor(initial: string | null, onSave: (json: string)
       fit.onclick = fitToContent;
       field(g1, "", fit, true);
       field(g1, "", check("Snap to grid (5 pt)", snap, (v) => ((snap = v), render())), true);
-      props.append(Object.assign(document.createElement("p"), { className: "dz-note", textContent: "A drawing in the document is scaled down to the figure width if it is wider, but never enlarged, so text keeps the size set here. 10 pt matches body text." }));
+      props.append(Object.assign(document.createElement("p"), { className: "dz-note", textContent: `Text is in the document's body font. A drawing is scaled down to the figure width if it is wider, but never enlarged, so text keeps the size set here (body text is ${bodySize()} pt).` }));
       return;
     }
     if (ss.length) {
@@ -1242,6 +1251,12 @@ export function openDrawingEditor(initial: string | null, onSave: (json: string)
     fitZoom();
     box.focus();
   });
+}
+
+/** The body text size of the open document, in points. */
+function bodySize() {
+  const v = Number(getComputedStyle(document.documentElement).getPropertyValue("--doc-size"));
+  return v > 0 ? Math.round(v * 10) / 10 : 11;
 }
 
 function distToSeg(p: Pt, a: Pt, b: Pt) {

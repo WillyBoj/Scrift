@@ -300,6 +300,9 @@ async function editorStyles(l: Layout) {
   const r = await invoke<Record<string, Resolved>>("resolved_styles", { layout: l }).catch(() => null);
   if (!r) return;
   const base = r.body.size || 11;
+  // Drawings and other pictures of the text use the body font too.
+  document.documentElement.style.setProperty("--doc-font", `"${r.body.font.replace(/"/g, "")}", Cambria, Georgia, serif`);
+  document.documentElement.style.setProperty("--doc-size", String(base));
   const rule = (sel: string, st: Resolved, opts: { size?: boolean; align?: boolean } = {}) => {
     const p = [
       `font-family: "${st.font.replace(/"/g, "")}", Cambria, Georgia, serif`,
