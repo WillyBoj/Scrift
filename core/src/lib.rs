@@ -9,6 +9,7 @@ pub mod bib;
 pub mod convert;
 pub mod docx;
 pub mod docx_import;
+pub mod drawing;
 pub mod layout;
 pub mod package;
 pub mod refs;
@@ -108,12 +109,21 @@ impl Engine {
     /// Renders an image of the document folder (PDF, SVG, PNG or JPG) to
     /// PNG at the given width, for the Word copy. Returns the PNG and its
     /// size in pixels.
+    ///
+    /// `src` may also be `drawing:` followed by a drawing's Typst code
+    /// (from [`drawing::to_typst`]), which is drawn at most `width_cm` wide.
     pub fn rasterize(&mut self, src: &str, width_cm: f64) -> Result<(Vec<u8>, u32, u32), String> {
-        let source = format!(
-            "#set page(width: auto, height: auto, margin: 0pt, fill: white)\n#image({}, width: {:.2}cm)",
-            convert::string_literal(src),
-            width_cm.clamp(1.0, 40.0)
-        );
+        let width = width_cm.clamp(1.0, 40.0);
+        let source = if let Some(code) = src.strip_prefix("drawing:") {
+            format!(
+                "#set page(width: auto, height: auto, margin: 4pt, fill: white)\n#context {{ let d = {code}; let s = measure(d); let r = calc.min(1.0, {width:.2}cm / s.width); scale(r * 100%, reflow: true, d) }}"
+            )
+        } else {
+            format!(
+                "#set page(width: auto, height: auto, margin: 0pt, fill: white)\n#image({}, width: {width:.2}cm)",
+                convert::string_literal(src),
+            )
+        };
         let compiled = self.compile(&source).map_err(|p| {
             p.into_iter()
                 .map(|p| p.message)

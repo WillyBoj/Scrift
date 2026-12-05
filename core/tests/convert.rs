@@ -629,3 +629,80 @@ fn documents_export_as_pdf_a() {
         );
     }
 }
+
+#[test]
+fn drawings_typeset_as_figures() {
+    let box_ = |id: &str, x: i32, y: i32, text: &str| json!({"id": id, "kind": "box", "x": x, "y": y, "w": 170, "h": 44, "text": text});
+    let drawing = json!({"w": 420, "h": 260, "shapes": [
+        box_("a", 20, 10, "Assessed for eligibility\n(n = 12 400)"),
+        box_("b", 230, 70, "Excluded (n = 400)\n• Missing data [x] #y $z$ *b*"),
+        box_("c", 20, 130, "Included (n = 12 000)"),
+        {"id": "d", "kind": "ellipse", "x": 20, "y": 200, "w": 170, "h": 40, "text": "Analysed", "fill": "#eef3fb", "bold": true},
+        {"id": "e", "kind": "diamond", "x": 240, "y": 170, "w": 120, "h": 70, "text": "Follow-up?", "dash": true},
+        {"id": "f", "kind": "text", "x": 240, "y": 10, "w": 160, "h": 30, "text": "Note: \"quoted\" ] ) }", "align": "left", "italic": true}
+    ], "links": [
+        {"from": "a", "to": "c", "pts": [[105, 54], [105, 130]], "head": "end"},
+        {"pts": [[105, 92], [230, 92]], "head": "end", "text": "excluded"},
+        {"from": "c", "to": "d", "pts": [[105, 174], [105, 200]], "head": "both", "dash": true, "line": 1.5}
+    ]});
+    let figure = |d: serde_json::Value, width: &str| {
+        json!({"type": "figure", "attrs": {"src": "", "width": width, "drawing": d, "label": "fig:flow"},
+        "content": [{"type": "text", "text": "Participant flow"}]})
+    };
+    for (d, width) in [
+        (drawing.to_string().into(), "100%"),
+        (drawing.clone(), "50%"),
+        (
+            json!({"w": 5000, "h": 10, "shapes": [], "links": []})
+                .to_string()
+                .into(),
+            "span",
+        ),
+        (json!("not json at all"), "75%"),
+    ] {
+        let doc = json!({"type": "doc", "content": [figure(d, width), para("See the flow.")]});
+        compile(&doc).unwrap_or_else(|e| panic!("{e}"));
+    }
+    let doc = json!({"type": "doc", "content": [figure(drawing.to_string().into(), "100%")]});
+    let compiled = compile_with(&doc, "apa", "en").unwrap();
+    let text = text_of(&compiled);
+    assert!(text.contains("Assessed for eligibility"), "{text}");
+    assert!(
+        text.contains("#y $z$ *b*"),
+        "typed text is shown as typed: {text}"
+    );
+    assert!(text.contains("Figure 1"), "{text}");
+
+    // In Word the drawing becomes a picture, in the document's font.
+    let dir = std::env::temp_dir().join("scrift-convert-test");
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut engine = Engine::new(&dir);
+    let layout = scrift_core::layout::Layout::default();
+    let options = scrift_core::docx::WordOptions {
+        lang: "en",
+        layout: &layout,
+        bibliography: None,
+        title: "Test",
+        comments: &[],
+    };
+    let mut asked = Vec::new();
+    let mut raster = |src: &str, width: f64| {
+        asked.push(src.to_string());
+        engine.rasterize(src, width)
+    };
+    let bytes = scrift_core::docx::export(&doc, &dir, &options, &mut raster).expect("export");
+    assert!(asked.iter().any(|s| s.starts_with("drawing:")));
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+    let names: Vec<String> = zip
+        .file_names()
+        .filter_map(|n| n.ok().map(|n| n.to_string()))
+        .collect();
+    let mut body = String::new();
+    std::io::Read::read_to_string(&mut zip.by_name("word/document.xml").unwrap(), &mut body)
+        .unwrap();
+    assert!(!body.contains("could not be converted"), "{body}");
+    assert!(
+        names.iter().any(|n| n.starts_with("word/media/")),
+        "the drawing is a picture: {names:?}"
+    );
+}

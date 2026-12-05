@@ -828,9 +828,19 @@ impl<'a> Writer<'a> {
 
     fn figure(&mut self, block: &Value, rasterize: &mut Rasterize) {
         let attrs = &block["attrs"];
-        let Some(src) = attrs["src"].as_str().filter(|s| !s.is_empty()) else {
-            return;
+        // A drawing goes to the picture maker as its Typst code.
+        let drawing = crate::convert::drawing_of(attrs).and_then(|d| crate::drawing::to_typst(&d));
+        let src = match &drawing {
+            Some(code) => format!(
+                "drawing:{{ set text(font: {}); {code} }}",
+                crate::convert::string_literal(&self.layout.body_font)
+            ),
+            None => match attrs["src"].as_str().filter(|s| !s.is_empty()) {
+                Some(s) => s.to_string(),
+                None => return,
+            },
         };
+        let src = src.as_str();
         let fraction = match attrs["width"].as_str().unwrap_or("100%") {
             "75%" => 0.75,
             "50%" => 0.5,
@@ -851,13 +861,20 @@ impl<'a> Writer<'a> {
                 );
                 let cx = (width_twips * 635.0) as i64;
                 let cy = (cx as f64 * px_h as f64 / px_w.max(1) as f64) as i64;
-                let name = xml(src.rsplit('/').next().unwrap_or(src));
+                let name = if drawing.is_some() {
+                    "Drawing".to_string()
+                } else {
+                    xml(src.rsplit('/').next().unwrap_or(src))
+                };
                 let drawing = drawing_xml(n, &rid, cx, cy, &name);
                 self.para(Some("Figure"), "", &drawing);
             }
             Err(e) => {
                 let c = run(
-                    &format!("[Figure {src} could not be converted: {e}]"),
+                    &format!(
+                        "[Figure {} could not be converted: {e}]",
+                        if drawing.is_some() { "drawing" } else { src }
+                    ),
                     RunStyle {
                         italic: true,
                         ..Default::default()

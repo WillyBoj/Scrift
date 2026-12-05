@@ -129,7 +129,7 @@ export function targets(doc: PMNode): Target[] {
     }
     if (name === "figure") {
       fig++;
-      out.push({ label: node.attrs.label || null, pos, kind: "figure", number: String(fig), text: node.textContent || node.attrs.src });
+      out.push({ label: node.attrs.label || null, pos, kind: "figure", number: String(fig), text: node.textContent || (node.attrs.drawing ? "Drawing" : node.attrs.src) });
       return false;
     }
     if (name === "tableFigure") {

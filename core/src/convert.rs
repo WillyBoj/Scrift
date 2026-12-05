@@ -487,28 +487,44 @@ fn write_list_item(out: &mut String, item: &Value, marker: &str, indent: usize) 
 
 fn write_figure(out: &mut String, block: &Value, pad: &str) {
     let attrs = &block["attrs"];
-    let Some(src) = attrs["src"].as_str().filter(|s| !s.is_empty()) else {
-        return;
-    };
     let span = attrs["width"].as_str() == Some("span");
     let width = attrs["width"]
         .as_str()
         .filter(|w| is_safe_length(w))
         .unwrap_or("100%");
+    // A drawing made in Scrift, or a picture from the assets folder.
+    let body = if let Some(d) = drawing_of(attrs) {
+        match crate::drawing::figure_body(&d, width) {
+            Some(b) => b,
+            None => return,
+        }
+    } else {
+        let Some(src) = attrs["src"].as_str().filter(|s| !s.is_empty()) else {
+            return;
+        };
+        format!("image({}, width: {width})", string_literal(src))
+    };
     let caption = inline(children(block));
     let label = attrs["label"].as_str().filter(|l| is_safe_label(l));
 
-    let _ = write!(
-        out,
-        "{pad}#figure(\n{pad}  image({}, width: {width}),\n",
-        string_literal(src)
-    );
+    let _ = write!(out, "{pad}#figure(\n{pad}  {body},\n");
     write_placement(out, attrs, span, pad);
     if !caption.trim().is_empty() {
         let _ = writeln!(out, "{pad}  caption: [{}],", caption.trim());
     }
     let _ = write!(out, "{pad}){}", label_suffix(label));
     out.push('\n');
+}
+
+/// The drawing on a figure, if it has one. It is stored as a JSON string
+/// (an attribute value) or, in older or hand-made files, as an object.
+pub fn drawing_of(attrs: &Value) -> Option<Value> {
+    match &attrs["drawing"] {
+        Value::String(s) if !s.trim().is_empty() => serde_json::from_str(s).ok(),
+        v @ Value::Object(_) => Some(v.clone()),
+        _ => None,
+    }
+    .filter(|d: &Value| d["shapes"].is_array())
 }
 
 /// `here` (default) keeps the figure in the text; `top`/`bottom` let it

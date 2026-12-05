@@ -47,7 +47,7 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   **Styles → Modify** opens the style editor (or right-click a style in
   the gallery to change just that one); **Numbers** sets the heading
   numbers, how many levels are numbered, and chapters on new pages.
-- **Insert** tab: figures, the image library, tables, page breaks, and a
+- **Insert** tab: figures, drawings, the image library, tables, page breaks, and a
   *Typst code* block for anything the editor has no button for. You can also drag an image file into the text or paste one.
 - **Tables in the editor** work like a small spreadsheet: each entry stays
   on one line where it can, and a table with many columns scrolls sideways
@@ -94,6 +94,27 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   - **Notes under the table**: abbreviations, sources, "* p < 0.05".
   The Word copy gets the same lines, column widths, fonts, alignment and
   notes (a sideways page stays upright there).
+- **Drawing** (Insert tab): flowcharts and simple diagrams, such as a
+  STROBE or CONSORT participant flow. Start from a blank page or one of the
+  ready-made flows on the left, then change the text to your own numbers.
+  - Tools: select, box, rounded box, ellipse, diamond, text, arrow and line
+    (keys V, B, R, E, D, T, A, L). Click on the page for a shape of the
+    usual size, or drag to draw one.
+  - Double-click a shape (or press Enter) to write in it; Enter starts a new
+    line, Ctrl+Enter or a click elsewhere finishes.
+  - Arrows: drag from one shape to another. They stay attached and find
+    their own path when shapes move; *Leaves from* and *Arrives at* choose
+    the sides. Drag from the middle of an arrow to start a side branch, as
+    for "Excluded (n = …)" boxes. Arrows can have a label (Yes, No).
+  - Shift+click or drag over an area selects several shapes; *Line up* then
+    lines up edges or spaces them evenly. Arrow keys nudge (Shift: 10 pt);
+    Ctrl+D duplicates; Ctrl+Z undoes.
+  - The settings on the right set text size, bold, alignment, fill, border
+    and dashes. Sizes are in points, so 10 pt text is the size of body text.
+  - The drawing becomes a figure with a caption and a number. In the PDF it
+    is typeset as vector graphics in the document's font, scaled down if it
+    is wider than the figure width (never up). *Edit drawing*, or a
+    double-click, opens it again. In the Word copy it is a picture.
 - **Image library** (Insert or View tab): every image in the document with a
   thumbnail and where it is used (Figure 1, Not used). Import images without
   inserting them, insert or drag them into the text, rename, replace, show in

@@ -903,3 +903,48 @@ body.resizing iframe, body.resizing .preview-pane img { pointer-events: none; }
 .about-status.error { color: #b3261e; }
 .about-links { display: flex; gap: 4px; flex-wrap: wrap; }
 .link-btn { border: 0 !important; background: none !important; color: var(--accent-text, var(--accent)); padding: 2px 6px; text-decoration: underline; font-size: 12.5px; }
+
+/* Insert → Drawing: starting points | canvas | settings */
+.drawing-editor { width: min(1280px, 97vw); height: min(860px, 93vh); max-height: none; overflow: hidden; outline: none; }
+.dz-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 170px minmax(0, 1fr) 290px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.dz-gallery { overflow: auto; padding: 4px 10px 10px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.dz-tile { display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 6px; font-size: 12px; text-align: left; }
+.dz-tile:hover { border-color: var(--accent) !important; }
+.dz-tile svg.dz-picture { background: #fff; border-radius: 3px; pointer-events: none; height: auto; max-height: 120px; }
+.dz-note { font-size: 11.5px; color: var(--muted); margin: 6px 0 0; line-height: 1.4; }
+.dz-middle { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--desk, #e9e6e2); }
+.dz-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 10px; border-bottom: 1px solid var(--border); background: var(--panel); }
+.dz-tool { width: 30px; height: 28px; padding: 0 !important; display: grid; place-items: center; }
+svg.dz-icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.dz-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+.dz-zoom { font-size: 12px; min-width: 42px; text-align: center; color: var(--muted); }
+.dz-stage { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: center; padding: 20px; }
+.dz-paper { position: relative; box-shadow: 0 1px 5px rgba(0, 0, 0, 0.2); line-height: 0; }
+svg.dz-canvas { display: block; user-select: none; }
+/* Drawings take nothing from the icon style above: lines end square, as in the PDF. */
+svg.dz-canvas, svg.dz-picture { fill: none; stroke: none; stroke-width: 1; stroke-linecap: butt; stroke-linejoin: miter; flex: none; }
+.dz-hint { font-size: 12px; color: var(--muted); padding: 5px 10px; border-top: 1px solid var(--border); background: var(--panel); }
+.dz-edit { position: absolute; box-sizing: border-box; z-index: 2; resize: none; border: 2px solid #2f6fde; border-radius: 3px; background: rgba(255, 255, 255, 0.97); color: #000;
+  font-family: var(--doc-font, Georgia, serif); line-height: 1.25; padding: 2px 4px; outline: none; display: flex; }
+.dz-props .se-grid { grid-template-columns: auto minmax(0, 1fr); }
+.dz-props input[type="number"] { width: 80px; }
+.dz-row { display: flex; gap: 10px; }
+.dz-colour { display: inline-flex; align-items: center; gap: 6px; }
+.dz-colour input[type="color"] { width: 40px; height: 24px; padding: 0 2px; }
+.dz-aligns { display: flex; flex-wrap: wrap; gap: 4px; }
+.dz-foot { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* The text inside shapes, in the editor and in the figure card */
+.dz-text, .dz-label { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box;
+  font-family: var(--doc-font, Georgia, serif); line-height: 1.25; white-space: pre-wrap; overflow-wrap: break-word; color: #000; }
+.dz-text { align-items: stretch; }
+.dz-label { align-items: center; }
+.dz-label > span { background: #fff; padding: 0 2px; }
+.dz-shape, .dz-link { cursor: move; }
+.dz-shape foreignObject { pointer-events: none; }
+.dz-link foreignObject { pointer-events: none; }
+
+/* A drawing in the text */
+.tiptap .figure-drawing { margin: 8px 0 4px; display: flex; justify-content: center; cursor: pointer; }
+.tiptap .figure-drawing svg.dz-picture { height: auto; background: #fff; }
+.tiptap .figure-edit { font: 12px "Segoe UI", sans-serif; padding: 2px 8px; }

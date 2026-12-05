@@ -63,6 +63,17 @@ const BIB: &str = r#"@article{kaplan1958,
 "#;
 
 fn main() {
+    // A STROBE participant flow, drawn as Insert → Drawing makes it.
+    let flow = json!({"w": 430, "h": 150, "shapes": [
+        {"id": "a", "kind": "box", "x": 10, "y": 5, "w": 200, "h": 36, "text": "Adults in the register\n(n = 12 400)"},
+        {"id": "x", "kind": "box", "x": 240, "y": 46, "w": 185, "h": 50, "text": "Excluded (n = 400)\n• No questionnaire (n = 290)\n• Poor sleep at start (n = 110)", "align": "left", "size": 9},
+        {"id": "b", "kind": "box", "x": 10, "y": 105, "w": 200, "h": 36, "text": "Followed and analysed\n(n = 12 000)", "fill": "#eef3fb"}
+    ], "links": [
+        {"id": "l1", "from": "a", "to": "b", "head": "end", "pts": [[110, 41], [110, 105]]},
+        {"id": "l2", "from": "l1", "to": "x", "head": "end", "pts": [[110, 73], [240, 73]]}
+    ]})
+    .to_string();
+
     let mut args = std::env::args().skip(1);
     let figure = std::path::PathBuf::from(args.next().expect("figure PDF"));
     let target = std::path::PathBuf::from(args.next().expect("output .scrift file"));
@@ -118,7 +129,8 @@ fn main() {
         p(vec![t("Sleep problems are common, and coffee is the most widely used stimulant. Time-to-event methods "), cite(&["kaplan1958", "cox1972"]), t(" let us follow when poor sleep first appears, while people enter and leave the study at different times.")]),
         h(1, "Methods"),
         h(2, "Participants"),
-        p(vec![t("We followed 12 000 adults identified through a population register "), cite(&["schmidt2014"]), t(" for up to 12 years, from their first questionnaire until poor sleep, emigration or the end of follow-up.")]),
+        p(vec![t("We followed 12 000 adults identified through a population register "), cite(&["schmidt2014"]), t(" for up to 12 years, from their first questionnaire until poor sleep, emigration or the end of follow-up. "), reference("fig:flow"), t(" shows who was included.")]),
+        {"type": "figure", "attrs": {"src": "", "width": "100%", "label": "fig:flow", "drawing": flow}, "content": [t("Participant flow (a drawing made in Scrift)")]},
         h(2, "Statistical analysis"),
         p(vec![t("Survival without poor sleep was estimated by the Kaplan–Meier method "), cite(&["kaplan1958"]), t(". Hazard ratios came from a Cox model "), cite(&["cox1972"]), t(", in which the hazard at time "), math("t"), t(" for a person with covariates "), math("x"), t(" is")]),
         {"type": "mathBlock", "attrs": {"math": "h(t | x) = h_0(t) exp(beta^T x)", "numbered": true, "label": "eq:cox"}},

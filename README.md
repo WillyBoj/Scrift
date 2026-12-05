@@ -52,6 +52,14 @@ to the text, so wide tables fit the page.
 
 ![The table designer](docs/images/table-design.png)
 
+**Drawings.** Insert → Drawing makes flowcharts such as a STROBE or
+CONSORT participant flow, with ready-made starting points. Arrows stay
+attached to the boxes when they are moved. The drawing is typeset as a
+vector figure in the document's font, with a caption and number like any
+other figure, and can be opened and changed again later.
+
+![The drawing editor](docs/images/drawing.png)
+
 **References.** A Zotero library (exported with Better BibTeX) can be
 linked and stays up to date, and references can also be added by DOI,
 PubMed ID, from `.bib` or `.ris` files, or by hand. Citation styles include
@@ -95,11 +103,13 @@ app was renamed (`.typedown`) still open.
 - No track changes yet (comments work).
 - Equations are written in Typst's math notation, with a live preview.
 - The Word copy is one-way: changes made in Word come back by opening the
-  Word file in Scrift, and equations become pictures in Word.
+  Word file in Scrift, and equations and drawings become pictures in Word.
 - Spell checking and hyphenation in English and Danish; the interface is in
   English.
-- Planned: a front page designer with university templates, a drawing
-  canvas for flowcharts, and colour themes.
+- Drawings have boxes, ellipses, diamonds, text and straight or bent
+  arrows; there are no curved lines or freehand drawing.
+- Planned: a front page designer with university templates, and colour
+  themes.
 
 ## Made with Claude
 

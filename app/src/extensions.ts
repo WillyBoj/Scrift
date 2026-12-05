@@ -5,6 +5,7 @@
 
 import { Extension, Node, mergeAttributes } from "@tiptap/core";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
+import { drawingPicture, openDrawingEditor, parseDrawing } from "./drawing";
 // Brings the heading and paragraph commands into the type definitions.
 import type {} from "@tiptap/extension-heading";
 import type {} from "@tiptap/extension-paragraph";
@@ -15,7 +16,7 @@ declare module "@tiptap/core" {
       setTitle: () => ReturnType;
       insertPageBreak: () => ReturnType;
       insertTypstBlock: () => ReturnType;
-      insertFigure: (attrs: { src: string; label: string }) => ReturnType;
+      insertFigure: (attrs: { src: string; label: string; drawing?: string }) => ReturnType;
     };
   }
 }
@@ -132,6 +133,8 @@ export const Figure = Node.create({
       width: { default: "100%" },
       placement: { default: "here" },
       label: { default: "" },
+      // A drawing made in Scrift (JSON, see drawing.ts); then src is empty.
+      drawing: { default: "" },
     };
   },
   parseHTML: () => [{ tag: "figure[data-src]" }],
@@ -157,7 +160,23 @@ export const Figure = Node.create({
       title.className = "figure-title";
       const width = selectBox(WIDTHS, node.attrs.width, "Figure width");
       const placement = selectBox(PLACEMENTS, node.attrs.placement, "Where the figure goes on the page");
-      header.append(thumb, title, width, placement);
+      const edit = Object.assign(document.createElement("button"), { className: "small figure-edit", textContent: "Edit drawing", title: "Open the drawing to change it (or double-click it)" });
+      header.append(thumb, title, edit, width, placement);
+      // A drawing is shown in the text as it is drawn.
+      const picture = document.createElement("div");
+      picture.className = "figure-drawing";
+      picture.contentEditable = "false";
+      const editDrawing = () => {
+        openDrawingEditor(current.attrs.drawing, (json) => setAttr("drawing", json));
+      };
+      edit.addEventListener("click", editDrawing);
+      picture.addEventListener("dblclick", editDrawing);
+      picture.addEventListener("mousedown", (e) => {
+        const pos = typeof getPos === "function" ? getPos() : undefined;
+        if (pos === undefined) return;
+        e.preventDefault();
+        editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, pos)));
+      });
 
       const setAttr = (name: string, value: string) => {
         const pos = typeof getPos === "function" ? getPos() : undefined;
@@ -167,11 +186,11 @@ export const Figure = Node.create({
       width.addEventListener("change", () => setAttr("width", width.value));
       placement.addEventListener("change", () => setAttr("placement", placement.value));
       // Keep clicks on the controls from moving the text cursor.
-      for (const el of [width, placement]) el.addEventListener("mousedown", (e) => e.stopPropagation());
+      for (const el of [width, placement, edit]) el.addEventListener("mousedown", (e) => e.stopPropagation());
       // Clicking the bar selects the whole figure, as clicking an image in
       // Word does: then it can be cut, copied, deleted or dragged.
       header.addEventListener("mousedown", (e) => {
-        if (e.target instanceof HTMLSelectElement) return;
+        if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLButtonElement) return;
         const pos = typeof getPos === "function" ? getPos() : undefined;
         if (pos === undefined) return;
         e.preventDefault();
@@ -180,6 +199,7 @@ export const Figure = Node.create({
       });
 
       const loadThumb = async () => {
+        if (current.attrs.drawing) return thumb.replaceChildren();
         const url = await thumbnailLoader(current.attrs.src);
         if (thumbUrl) URL.revokeObjectURL(thumbUrl);
         thumbUrl = url;
@@ -191,9 +211,20 @@ export const Figure = Node.create({
           thumb.append(img);
         }
       };
+      let shownDrawing = "";
       const show = (n: typeof node) => {
-        title.textContent = n.attrs.src.split("/").pop() ?? n.attrs.src;
-        title.title = `${n.attrs.src}. The typeset figure is shown in the preview.`;
+        const drawn = !!n.attrs.drawing;
+        edit.hidden = !drawn;
+        thumb.hidden = drawn;
+        picture.hidden = !drawn;
+        dom.classList.toggle("is-drawing", drawn);
+        if (drawn && n.attrs.drawing !== shownDrawing) {
+          shownDrawing = n.attrs.drawing;
+          const d = parseDrawing(n.attrs.drawing);
+          picture.replaceChildren(...(d ? [drawingPicture(d)] : []));
+        }
+        title.textContent = drawn ? "Drawing" : (n.attrs.src.split("/").pop() ?? n.attrs.src);
+        title.title = drawn ? "A drawing. Double-click it or press Edit drawing to change it." : `${n.attrs.src}. The typeset figure is shown in the preview.`;
         width.value = n.attrs.width;
         placement.value = n.attrs.placement;
       };
@@ -202,13 +233,13 @@ export const Figure = Node.create({
       document.addEventListener("scrift:thumbnails", loadThumb);
 
       const caption = document.createElement("figcaption");
-      dom.append(header, caption);
+      dom.append(header, picture, caption);
       return {
         dom,
         contentDOM: caption,
         update: (updated) => {
           if (updated.type.name !== "figure") return false;
-          const srcChanged = updated.attrs.src !== current.attrs.src;
+          const srcChanged = updated.attrs.src !== current.attrs.src || !!updated.attrs.drawing !== !!current.attrs.drawing;
           current = updated;
           show(updated);
           if (srcChanged) void loadThumb();
@@ -218,6 +249,8 @@ export const Figure = Node.create({
         // figure (dragging the figure is still handled by the editor).
         stopEvent: (e) =>
           e.target instanceof HTMLSelectElement ||
+          e.target instanceof HTMLButtonElement ||
+          (picture.contains(e.target as globalThis.Node) && e.type !== "dragstart") ||
           (header.contains(e.target as globalThis.Node) && (e.type === "mousedown" || e.type === "mouseup" || e.type === "click")),
         ignoreMutation: (m) => !caption.contains(m.target),
         destroy: () => {

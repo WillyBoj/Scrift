@@ -1,3 +1,4 @@
+import { openDrawingEditor } from "./drawing";
 import { EditorState } from "@tiptap/pm/state";
 import { invoke } from "@tauri-apps/api/core";
 import { open, save, ask } from "@tauri-apps/plugin-dialog";
@@ -530,6 +531,7 @@ const commands: Record<string, () => void> = {
   pageBreak: () => editor.chain().focus().insertPageBreak().run(),
   typst: () => editor.chain().focus().insertTypstBlock().run(),
   figure: () => void pickFigure(),
+  drawing: () => insertDrawing(),
   library: () => library.toggle(),
   find: () => openFind(false),
   replace: () => openFind(true),
@@ -1239,6 +1241,22 @@ async function insertFigureFromPath(path: string) {
   } catch (e) {
     setStatus(String(e), true);
   }
+}
+
+/** Insert → Drawing: a flowchart or diagram drawn in Scrift. */
+function insertDrawing() {
+  if (!hasDoc) return;
+  const at = editor.state.selection.from;
+  openDrawingEditor(null, (json) => {
+    const taken = new Set<string>();
+    editor.state.doc.descendants((n) => {
+      if (n.attrs?.label) taken.add(n.attrs.label);
+    });
+    let k = 1;
+    while (taken.has(`fig:drawing-${k}`)) k++;
+    editor.chain().focus().setTextSelection(Math.min(at, editor.state.doc.content.size)).insertFigure({ src: "", label: `fig:drawing-${k}`, drawing: json }).run();
+    setStatus("Drawing inserted. Write its caption in the box.");
+  });
 }
 
 async function pickFigure() {
