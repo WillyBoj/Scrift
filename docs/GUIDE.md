@@ -102,9 +102,16 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   - Fill in type, title, subtitle, authors, institution, supervisors, date
     and other details (ECTS, characters). Lines stay lines; empty fields are
     left out. The preview on the right is the typeset page.
-  - Logo: *Choose picture* (PDF, SVG or PNG). University logos are
-    trademarks, so none are included; take yours from the university's
-    design guide.
+  - Supervisors and co-supervisors have a field each (one name per line)
+    and are labelled to match, e.g. "Supervisors: …" and "Co-supervisor: …".
+    *Show supervisors on the front page* leaves them off without deleting
+    them.
+  - Logo: *Choose picture* (PDF, SVG or PNG), then choose where it goes:
+    the template's place, or top left, top right or top centre. University
+    logos are trademarks, so none are included; take yours from the
+    university's design guide.
+  - Picture: a picture in the middle of the page, small, medium or large
+    (at most 8 cm high).
   - Many printed PhD theses are B5: the B5 template offers *Use B5 paper*,
     which changes Layout → Paper for the whole document.
   - *Save as my template* keeps the template with the details that stay the

@@ -14,9 +14,18 @@ export interface FrontFields {
   authors?: string;
   institution?: string;
   supervisor?: string;
+  cosupervisor?: string;
+  /** "no" leaves supervisors off the page (they are kept). */
+  showSupervisors?: string;
   date?: string;
   note?: string;
   logo?: string;
+  /** left, right or center at the top; empty: where the template puts it. */
+  logoPlace?: string;
+  /** A picture in the middle of the page. */
+  image?: string;
+  /** small, medium or large. */
+  imageSize?: string;
   color?: string;
 }
 
@@ -60,6 +69,7 @@ const FIELDS: [keyof FrontFields, string, string, boolean][] = [
   ["authors", "Author(s)", "One per line. Add a student number if needed", true],
   ["institution", "Institution", "University, faculty, department: one per line", true],
   ["supervisor", "Supervisor(s)", "One per line", true],
+  ["cosupervisor", "Co-supervisor(s)", "One per line", true],
   ["date", "Date", "", false],
   ["note", "Other details", "Such as ECTS points, number of characters, submission date", true],
 ];
@@ -109,7 +119,7 @@ export interface FrontContext {
   paper: () => string;
   setPaper: (paper: string) => Promise<void>;
   /** Asks for a picture and copies it into the document; its path. */
-  pickLogo: () => Promise<string | null>;
+  pickPicture: (title: string) => Promise<string | null>;
 }
 
 let context: FrontContext | null = null;
@@ -227,7 +237,20 @@ export function openFrontPageEditor(
     void picture(s.template, { ...sampleFields(), ...s.fields }).then((u) => (urls.push(u), (t.img.src = u))).catch(() => {});
   }
   function sampleFields(): FrontFields {
-    return { title: fields.title || "Title of the thesis", subtitle: fields.subtitle, authors: fields.authors || "Author Name", date: fields.date, supervisor: fields.supervisor, institution: fields.institution, kind: fields.kind };
+    return {
+      title: fields.title || "Title of the thesis",
+      subtitle: fields.subtitle,
+      authors: fields.authors || "Author Name",
+      date: fields.date,
+      supervisor: fields.supervisor,
+      cosupervisor: fields.cosupervisor,
+      showSupervisors: fields.showSupervisors,
+      institution: fields.institution,
+      kind: fields.kind,
+      logoPlace: fields.logoPlace,
+      image: fields.image,
+      imageSize: fields.imageSize,
+    };
   }
   // The thumbnails show this document's own details in each template.
   async function drawThumbs() {
@@ -307,6 +330,17 @@ export function openFrontPageEditor(
         wrap.append(input, now);
         grid.append(lab, wrap);
       } else grid.append(lab, input);
+      if (key === "cosupervisor") {
+        const show = Object.assign(document.createElement("label"), { className: "tdz-check" });
+        const box = Object.assign(document.createElement("input"), { type: "checkbox", checked: fields.showSupervisors !== "no" });
+        box.onchange = () => {
+          if (box.checked) delete fields.showSupervisors;
+          else fields.showSupervisors = "no";
+          changed();
+        };
+        show.append(box, document.createTextNode("Show supervisors on the front page"));
+        grid.append(document.createElement("span"), show);
+      }
     }
     // Logo
     const logoRow = document.createElement("div");
@@ -314,7 +348,7 @@ export function openFrontPageEditor(
     const logoName = Object.assign(document.createElement("span"), { className: "fp-file", textContent: fields.logo ? fields.logo.split("/").pop()! : "None" });
     const choose = Object.assign(document.createElement("button"), { className: "small", textContent: fields.logo ? "Change" : "Choose picture" });
     choose.onclick = async () => {
-      const src = await ctx.pickLogo();
+      const src = await ctx.pickPicture("Choose a logo");
       if (src) {
         fields.logo = src;
         drawForm();
@@ -331,7 +365,49 @@ export function openFrontPageEditor(
       };
       logoRow.append(rm);
     }
+    if (fields.logo && template !== "article") {
+      const place = document.createElement("select");
+      place.title = "Where the logo goes";
+      for (const [v, l] of [["", "Template's place"], ["left", "Top left"], ["right", "Top right"], ["center", "Top centre"]]) place.append(new Option(l, v, false, (fields.logoPlace ?? "") === v));
+      place.onchange = () => {
+        if (place.value) fields.logoPlace = place.value;
+        else delete fields.logoPlace;
+        changed();
+      };
+      logoRow.append(place);
+    }
     grid.append(Object.assign(document.createElement("label"), { textContent: "Logo" }), logoRow);
+    // A picture in the middle of the page
+    const picRow = document.createElement("div");
+    picRow.className = "fp-row";
+    const picName = Object.assign(document.createElement("span"), { className: "fp-file", textContent: fields.image ? fields.image.split("/").pop()! : "None" });
+    const choosePic = Object.assign(document.createElement("button"), { className: "small", textContent: fields.image ? "Change" : "Choose picture" });
+    choosePic.onclick = async () => {
+      const src = await ctx.pickPicture("Choose a picture for the front page");
+      if (src) {
+        fields.image = src;
+        drawForm();
+        changed();
+      }
+    };
+    picRow.append(picName, choosePic);
+    if (fields.image) {
+      const rm = Object.assign(document.createElement("button"), { className: "small", textContent: "Remove" });
+      rm.onclick = () => {
+        delete fields.image;
+        drawForm();
+        changed();
+      };
+      const size = document.createElement("select");
+      size.title = "Size of the picture";
+      for (const [v, l] of [["small", "Small"], ["medium", "Medium"], ["large", "Large"]]) size.append(new Option(l, v, false, (fields.imageSize ?? "medium") === v));
+      size.onchange = () => {
+        fields.imageSize = size.value;
+        changed();
+      };
+      picRow.append(rm, size);
+    }
+    grid.append(Object.assign(document.createElement("label"), { textContent: "Picture", title: "A picture in the middle of the front page" }), picRow);
     // Colour
     const colourRow = document.createElement("div");
     colourRow.className = "fp-row";
@@ -420,7 +496,17 @@ export function openFrontPageEditor(
     const name = prompt("Name of your template:", fields.institution?.split("\n")[0] || templateName(template));
     if (!name?.trim()) return;
     // The details that stay the same from document to document.
-    const keep: FrontFields = { kind: fields.kind, institution: fields.institution, supervisor: fields.supervisor, note: fields.note, logo: fields.logo, color: fields.color };
+    const keep: FrontFields = {
+      kind: fields.kind,
+      institution: fields.institution,
+      supervisor: fields.supervisor,
+      cosupervisor: fields.cosupervisor,
+      showSupervisors: fields.showSupervisors,
+      note: fields.note,
+      logo: fields.logo,
+      logoPlace: fields.logoPlace,
+      color: fields.color,
+    };
     const all = savedTemplates().filter((s) => s.name !== name.trim());
     all.push({ name: name.trim(), template, fields: keep });
     localStorage.setItem(MY_TEMPLATES, JSON.stringify(all));

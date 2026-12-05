@@ -745,6 +745,7 @@ fn front_pages_typeset_and_reach_word() {
             body.contains("Sleep #and $heart$") && body.contains("Ann Hansen"),
             "{id}"
         );
+        assert!(body.contains("Supervisor: Kim"), "{id}");
         let breaks = body.matches(r#"w:type="page""#).count();
         assert!(breaks <= 1, "{id}: {breaks} page breaks");
     }

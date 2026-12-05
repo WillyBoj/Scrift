@@ -11,8 +11,10 @@
 //! ```
 //!
 //! Fields: `kind` (Master's thesis), `title`, `subtitle`, `authors`,
-//! `institution`, `supervisor`, `date`, `note`, `logo` (a picture in the
-//! document's assets) and `color` (`#rrggbb`). Lines in a field stay
+//! `institution`, `supervisor`, `cosupervisor`, `showSupervisors` (`no`
+//! hides both), `date`, `note`, `logo` (a picture in the document's assets),
+//! `logoPlace` (`left`, `right`, `center`), `image` (a picture in the middle
+//! of the page), `imageSize` (`small`, `medium`, `large`) and `color`. Lines in a field stay
 //! lines. All text is escaped, so a front page cannot inject Typst code.
 
 use std::fmt::Write as _;
@@ -60,9 +62,18 @@ pub struct Fields {
     pub authors: String,
     pub institution: String,
     pub supervisor: String,
+    pub cosupervisor: String,
+    /// Supervisors can be kept but left off the page.
+    pub show_supervisors: bool,
     pub date: String,
     pub note: String,
     pub logo: String,
+    /// `left`, `right` or `center` at the top; empty: where the template puts it.
+    pub logo_place: String,
+    /// A picture in the middle of the page.
+    pub image: String,
+    /// `small`, `medium` or `large`.
+    pub image_size: String,
     pub color: String,
 }
 
@@ -89,9 +100,17 @@ impl Fields {
             authors: get("authors"),
             institution: get("institution"),
             supervisor: get("supervisor"),
+            cosupervisor: get("cosupervisor"),
+            show_supervisors: get("showSupervisors") != "no",
             date: get("date"),
             note: get("note"),
             logo: get("logo"),
+            logo_place: match get("logoPlace").as_str() {
+                p @ ("left" | "right" | "center") => p.to_string(),
+                _ => String::new(),
+            },
+            image: get("image"),
+            image_size: get("imageSize"),
             color: get("color"),
         }
     }
@@ -120,6 +139,8 @@ fn m(text: &str) -> String {
 struct Words {
     supervisor: &'static str,
     supervisors: &'static str,
+    cosupervisor: &'static str,
+    cosupervisors: &'static str,
 }
 
 fn words(lang: &str) -> Words {
@@ -127,25 +148,84 @@ fn words(lang: &str) -> Words {
         Words {
             supervisor: "Vejleder",
             supervisors: "Vejledere",
+            cosupervisor: "Medvejleder",
+            cosupervisors: "Medvejledere",
         }
     } else {
         Words {
             supervisor: "Supervisor",
             supervisors: "Supervisors",
+            cosupervisor: "Co-supervisor",
+            cosupervisors: "Co-supervisors",
         }
     }
 }
 
-/// The logo, if any. Only a picture in the document's own folder.
+/// A picture path, if it is one in the document's own folder.
+fn safe_src(src: &str) -> Option<&str> {
+    let src = src.trim();
+    (!src.is_empty() && !src.contains("..") && !src.starts_with('/') && !src.contains(':'))
+        .then_some(src)
+}
+
+/// The logo, if any.
 fn logo(f: &Fields, height: &str) -> Option<String> {
-    let src = f.logo.trim();
-    if src.is_empty() || src.contains("..") || src.starts_with('/') || src.contains(':') {
-        return None;
-    }
+    let src = safe_src(&f.logo)?;
     Some(format!(
         "image({}, height: {height}, fit: \"contain\")",
         string_literal(src)
     ))
+}
+
+/// The logo across the top of the page, where the person chose to put it.
+fn logo_on_top(f: &Fields, height: &str) -> Option<String> {
+    let l = logo(f, height)?;
+    let at = match f.logo_place.as_str() {
+        "right" => "right",
+        "center" => "center",
+        _ => "left",
+    };
+    Some(format!("#align({at}, {l})\n#v(0.6em)"))
+}
+
+/// The picture in the middle of the page, at most 8 cm high.
+fn middle_image(f: &Fields) -> Option<String> {
+    let src = string_literal(safe_src(&f.image)?);
+    let width = match f.image_size.as_str() {
+        "small" => "35%",
+        "large" => "85%",
+        _ => "60%",
+    };
+    Some(format!(
+        "#align(center, context {{ let im = image({src}, width: {width}); if measure(im).height > 8cm {{ image({src}, height: 8cm) }} else {{ im }} }})"
+    ))
+}
+
+/// The supervisor lines: "Supervisors: A, B" and "Co-supervisor: C".
+fn supervisors(f: &Fields, w: &Words) -> String {
+    if !f.show_supervisors {
+        return String::new();
+    }
+    let line = |text: &str, one: &str, many: &str| {
+        let names: Vec<String> = text
+            .lines()
+            .map(|l| escape(l.trim()))
+            .filter(|l| !l.is_empty())
+            .collect();
+        match names.len() {
+            0 => None,
+            1 => Some(format!("{one}: {}", names[0])),
+            _ => Some(format!("{many}: {}", names.join(", "))),
+        }
+    };
+    [
+        line(&f.supervisor, w.supervisor, w.supervisors),
+        line(&f.cosupervisor, w.cosupervisor, w.cosupervisors),
+    ]
+    .into_iter()
+    .flatten()
+    .collect::<Vec<_>>()
+    .join(" \\ ")
 }
 
 /// The front page as Typst markup, to put at the start of the body.
@@ -169,28 +249,8 @@ pub fn to_typst(attrs: &Value, layout: &Layout, lang: &str) -> String {
             format!("font: {}, ", string_literal(&t))
         }
     };
-    let sup = if f.supervisor.is_empty() {
-        String::new()
-    } else {
-        let label = if f
-            .supervisor
-            .lines()
-            .filter(|l| !l.trim().is_empty())
-            .count()
-            > 1
-        {
-            w.supervisors
-        } else {
-            w.supervisor
-        };
-        let names: Vec<String> = f
-            .supervisor
-            .lines()
-            .map(|l| escape(l.trim()))
-            .filter(|l| !l.is_empty())
-            .collect();
-        format!("{label}: {}", names.join(", "))
-    };
+    let sup = supervisors(&f, &w);
+    let pic = middle_image(&f);
     let mut body = String::new();
     // Only what is filled in is placed; `put` adds it after the given code.
     let put = |out: &mut String, cond: bool, code: String| {
@@ -210,15 +270,31 @@ pub fn to_typst(attrs: &Value, layout: &Layout, lang: &str) -> String {
             let phd = template == "thesis-b5";
             // Logo and institution at the top, a red rule, the title low on
             // the page, and the details at the bottom.
-            let top_logo = logo(&f, if phd { "1.7cm" } else { "2cm" });
-            if top_logo.is_some() || !f.institution.is_empty() {
-                let _ = writeln!(
-                    body,
-                    "#grid(columns: ({}1fr), column-gutter: 0.7cm, align: horizon, {}text(size: 0.9em, tracking: 0.06em, fill: {color})[#upper[{}]])",
-                    if top_logo.is_some() { "auto, " } else { "" },
-                    top_logo.map(|l| format!("{l}, ")).unwrap_or_default(),
-                    m(&f.institution),
-                );
+            let height = if phd { "1.7cm" } else { "2cm" };
+            let inst = format!(
+                "text(size: 0.9em, tracking: 0.06em, fill: {color})[#upper[{}]]",
+                m(&f.institution)
+            );
+            match (logo(&f, height), f.logo_place.as_str()) {
+                (Some(l), "right") => {
+                    let _ = writeln!(
+                        body,
+                        "#grid(columns: (1fr, auto), column-gutter: 0.7cm, align: horizon, {inst}, {l})"
+                    );
+                }
+                (Some(l), "center") => {
+                    let _ = writeln!(body, "#align(center, {l})\n#v(0.8em)\n#{inst}");
+                }
+                (Some(l), _) => {
+                    let _ = writeln!(
+                        body,
+                        "#grid(columns: (auto, 1fr), column-gutter: 0.7cm, align: horizon, {l}, {inst})"
+                    );
+                }
+                (None, _) if !f.institution.is_empty() => {
+                    let _ = writeln!(body, "#{inst}");
+                }
+                _ => {}
             }
             let _ = writeln!(
                 body,
@@ -254,7 +330,14 @@ pub fn to_typst(attrs: &Value, layout: &Layout, lang: &str) -> String {
                     m(&f.authors)
                 ),
             );
-            let _ = writeln!(body, "#v(2fr)");
+            match &pic {
+                Some(p) => {
+                    let _ = writeln!(body, "#v(1fr)\n{p}\n#v(1fr)");
+                }
+                None => {
+                    let _ = writeln!(body, "#v(2fr)");
+                }
+            }
             let details: Vec<String> = [sup, m(&f.date), m(&f.note)]
                 .into_iter()
                 .filter(|s| !s.is_empty())
@@ -297,9 +380,16 @@ pub fn to_typst(attrs: &Value, layout: &Layout, lang: &str) -> String {
                 !f.subtitle.is_empty(),
                 format!("#v(0.6em)\n#text(size: 1.3em)[{}]", m(&f.subtitle)),
             );
+            // A logo placed by hand goes at the top of the band.
+            let band_logo = if f.logo_place.is_empty() {
+                String::new()
+            } else {
+                logo_on_top(&f, "1.6cm").unwrap_or_default()
+            };
             let _ = writeln!(
                 body,
-                "#block(width: 100%, fill: {color}, inset: (x: 2.5cm, top: 4cm, bottom: 1.6cm))[\n#set text(fill: white)\n{band}]"
+                "#block(width: 100%, fill: {color}, inset: (x: 2.5cm, top: {}, bottom: 1.6cm))[\n#set text(fill: white)\n{band_logo}\n{band}]",
+                if band_logo.is_empty() { "4cm" } else { "1.6cm" }
             );
             let mut rest = String::new();
             put(
@@ -314,6 +404,9 @@ pub fn to_typst(attrs: &Value, layout: &Layout, lang: &str) -> String {
             );
             put(&mut rest, !sup.is_empty(), format!("#v(1em)\n{sup}"));
             let _ = writeln!(body, "#pad(x: 2.5cm, top: 1.4cm)[\n{rest}]\n#v(1fr)");
+            if let Some(p) = &pic {
+                let _ = writeln!(body, "#pad(x: 2.5cm)[{p}]\n#v(1fr)");
+            }
             let mut foot = String::new();
             put(&mut foot, !f.date.is_empty(), m(&f.date));
             put(
@@ -321,7 +414,11 @@ pub fn to_typst(attrs: &Value, layout: &Layout, lang: &str) -> String {
                 !f.note.is_empty(),
                 format!("#v(0.3em)\n#text(size: 0.9em)[{}]", m(&f.note)),
             );
-            let logo = logo(&f, "1.8cm").unwrap_or_else(|| "[]".into());
+            let logo = if f.logo_place.is_empty() {
+                logo(&f, "1.8cm").unwrap_or_else(|| "[]".into())
+            } else {
+                "[]".into()
+            };
             let _ = writeln!(
                 body,
                 "#pad(x: 2.5cm, bottom: 2.2cm)[#grid(columns: (1fr, auto), align: bottom, [\n{foot}], {logo})]"
@@ -331,7 +428,12 @@ pub fn to_typst(attrs: &Value, layout: &Layout, lang: &str) -> String {
         "modern" => {
             // A coloured bar down the left edge; the title large, low left.
             if let Some(l) = logo(&f, "1.8cm") {
-                let _ = writeln!(body, "#align(right, {l})");
+                let at = match f.logo_place.as_str() {
+                    "left" => "left",
+                    "center" => "center",
+                    _ => "right",
+                };
+                let _ = writeln!(body, "#align({at}, {l})");
             }
             let _ = writeln!(body, "#v(1fr)");
             put(
@@ -372,7 +474,14 @@ pub fn to_typst(attrs: &Value, layout: &Layout, lang: &str) -> String {
                 !f.institution.is_empty(),
                 format!("#v(0.5em)\n#text(fill: luma(35%))[{}]", m(&f.institution)),
             );
-            let _ = writeln!(body, "#v(2fr)");
+            match &pic {
+                Some(p) => {
+                    let _ = writeln!(body, "#v(1fr)\n{p}\n#v(1fr)");
+                }
+                None => {
+                    let _ = writeln!(body, "#v(2fr)");
+                }
+            }
             let details: Vec<String> = [sup, m(&f.date), m(&f.note)]
                 .into_iter()
                 .filter(|s| !s.is_empty())
@@ -434,6 +543,9 @@ pub fn to_typst(attrs: &Value, layout: &Layout, lang: &str) -> String {
                 !small.is_empty(),
                 format!("#v(0.5em)\n#text(size: 0.85em)[{}]", small.join(" \\ ")),
             );
+            if let Some(p) = &pic {
+                let _ = writeln!(b, "#v(0.8em)\n{p}");
+            }
             let block = format!(
                 "block(width: 100%, below: 1.6em)[\n#set align(center)\n#set par(justify: false, first-line-indent: 0pt)\n{b}#v(0.6em)\n#line(length: 30%, stroke: 0.5pt + {color})\n]"
             );
@@ -445,8 +557,16 @@ pub fn to_typst(attrs: &Value, layout: &Layout, lang: &str) -> String {
         }
         _ => {
             // Classic: everything centred, as a LaTeX title page.
+            // A logo placed by hand goes across the top; otherwise above the title.
+            if !f.logo_place.is_empty()
+                && let Some(l) = logo_on_top(&f, "2cm")
+            {
+                let _ = writeln!(body, "{l}");
+            }
             let _ = writeln!(body, "#set align(center)\n#v(1fr)");
-            if let Some(l) = logo(&f, "2.4cm") {
+            if f.logo_place.is_empty()
+                && let Some(l) = logo(&f, "2.4cm")
+            {
                 let _ = writeln!(body, "#{l}\n#v(1.4cm)");
             }
             put(
@@ -481,7 +601,14 @@ pub fn to_typst(attrs: &Value, layout: &Layout, lang: &str) -> String {
                 format!("#v(1.2em)\n{}", m(&f.institution)),
             );
             put(&mut body, !sup.is_empty(), format!("#v(1.6em)\n{sup}"));
-            let _ = writeln!(body, "#v(2fr)");
+            match &pic {
+                Some(p) => {
+                    let _ = writeln!(body, "#v(1fr)\n{p}\n#v(1fr)");
+                }
+                None => {
+                    let _ = writeln!(body, "#v(2fr)");
+                }
+            }
             put(&mut body, !f.date.is_empty(), m(&f.date));
             put(
                 &mut body,
@@ -559,6 +686,47 @@ mod tests {
             );
             assert_eq!(code.contains("#page("), id != "article", "{id}");
         }
+    }
+
+    #[test]
+    fn supervisors_logo_place_and_middle_picture() {
+        let layout = Layout::default();
+        let make = |extra: serde_json::Value| {
+            let mut f = json!({"title": "T", "supervisor": "Kim", "cosupervisor": "Lee\nMo",
+                "logo": "assets/logo.png", "image": "assets/photo.jpg"});
+            for (k, v) in extra.as_object().unwrap() {
+                f[k] = v.clone();
+            }
+            json!({"template": "thesis", "fields": f.to_string()})
+        };
+        let code = to_typst(&make(json!({})), &layout, "en");
+        assert!(
+            code.contains("Supervisor: Kim \\ Co-supervisors: Lee, Mo"),
+            "{code}"
+        );
+        assert!(code.contains("image(\"assets/photo.jpg\", width: 60%)"));
+        assert!(
+            code.contains("columns: (auto, 1fr)"),
+            "logo left by default"
+        );
+        let right = to_typst(
+            &make(json!({"logoPlace": "right", "imageSize": "large"})),
+            &layout,
+            "en",
+        );
+        assert!(right.contains("columns: (1fr, auto)") && right.contains("width: 85%"));
+        let hidden = to_typst(&make(json!({"showSupervisors": "no"})), &layout, "da");
+        assert!(!hidden.contains("Kim") && !hidden.contains("Lee"));
+        let da = to_typst(&make(json!({})), &layout, "da");
+        assert!(da.contains("Vejleder: Kim \\ Medvejledere: Lee, Mo"));
+        for (id, _, _) in TEMPLATES {
+            let a = json!({"template": id, "fields": json!({"title": "T", "logo": "l.png", "logoPlace": "right",
+                "image": "p.png", "imageSize": "small"}).to_string()});
+            let c = to_typst(&a, &layout, "en");
+            assert!(c.contains("image(\"p.png\", width: 35%)"), "{id}");
+        }
+        let bad = json!({"template": "plain", "fields": json!({"image": "../x.png", "logoPlace": "nowhere"}).to_string()});
+        assert!(!to_typst(&bad, &layout, "en").contains("x.png"));
     }
 
     #[test]

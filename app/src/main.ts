@@ -1237,8 +1237,8 @@ setFrontContext({
   },
   paper: () => currentPaper(),
   setPaper: (p) => setPaper(p),
-  pickLogo: async () => {
-    const path = await open({ multiple: false, directory: false, title: "Choose a logo", filters: [{ name: "Pictures", extensions: IMAGE_TYPES }] });
+  pickPicture: async (title) => {
+    const path = await open({ multiple: false, directory: false, title, filters: [{ name: "Pictures", extensions: IMAGE_TYPES }] });
     if (typeof path !== "string") return null;
     try {
       const fig = await invoke<ImportedFigure>("import_figure", { path });

@@ -941,24 +941,21 @@ impl<'a> Writer<'a> {
         };
         let colour = format!(r#"<w:color w:val="{color}"/>"#);
 
-        if !f.logo.is_empty()
-            && template != "article"
-            && !f.logo.contains("..")
-            && let Ok((png, px_w, px_h)) = rasterize(&f.logo, 4.0)
+        if template != "article"
+            && let Some(pic) = self.front_picture(&f.logo, 4.0, Some(2.0), "Logo", rasterize)
         {
-            self.image_count += 1;
-            let n = self.image_count;
-            let target = format!("media/figure{n}.png");
-            self.media.push((format!("word/{target}"), png));
-            let rid = self.rel(
-                "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image",
-                &target,
+            let jc = match f.logo_place.as_str() {
+                "right" => r#"<w:jc w:val="right"/>"#,
+                "center" => r#"<w:jc w:val="center"/>"#,
+                "left" => "",
+                _ if centre => r#"<w:jc w:val="center"/>"#,
+                _ => "",
+            };
+            self.para(
+                None,
+                &format!(r#"<w:spacing w:before="0" w:after="0"/>{jc}"#),
+                &pic,
             );
-            // 2 cm high.
-            let cy = 720_000_i64;
-            let cx = (cy as f64 * px_w as f64 / px_h.max(1) as f64) as i64;
-            let pic = drawing_xml(n, &rid, cx, cy, "Logo");
-            self.para(None, &space(0.0), &pic);
         }
         let gap = if template == "article" { 0.0 } else { 120.0 };
         if !f.institution.is_empty() && template.starts_with("thesis") {
@@ -1010,37 +1007,52 @@ impl<'a> Writer<'a> {
             );
             self.para(None, &space(6.0), &c);
         }
-        if !f.supervisor.is_empty() {
-            let many = f
-                .supervisor
-                .lines()
-                .filter(|l| !l.trim().is_empty())
-                .count()
-                > 1;
-            let label = match (self.da, many) {
-                (true, true) => "Vejledere",
-                (true, false) => "Vejleder",
-                (false, true) => "Supervisors",
-                (false, false) => "Supervisor",
-            };
-            let c = runs(
-                &format!(
-                    "{label}: {}",
-                    f.supervisor
-                        .lines()
-                        .map(str::trim)
-                        .filter(|l| !l.is_empty())
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                ),
-                1.0,
-                "",
-            );
+        let image_cm = match f.image_size.as_str() {
+            "small" => 5.5,
+            "large" => 13.5,
+            _ => 9.5,
+        };
+        if let Some(pic) = self.front_picture(&f.image, image_cm, None, "Picture", rasterize) {
             self.para(
                 None,
-                &space(if template == "article" { 6.0 } else { 60.0 }),
-                &c,
+                r#"<w:spacing w:before="480" w:after="0"/><w:jc w:val="center"/>"#,
+                &pic,
             );
+        }
+        if f.show_supervisors {
+            let mut first = true;
+            for (names, one, many) in [
+                (
+                    &f.supervisor,
+                    self.word_sup(false, false),
+                    self.word_sup(false, true),
+                ),
+                (
+                    &f.cosupervisor,
+                    self.word_sup(true, false),
+                    self.word_sup(true, true),
+                ),
+            ] {
+                let list: Vec<&str> = names
+                    .lines()
+                    .map(str::trim)
+                    .filter(|l| !l.is_empty())
+                    .collect();
+                if list.is_empty() {
+                    continue;
+                }
+                let label = if list.len() > 1 { many } else { one };
+                let c = runs(&format!("{label}: {}", list.join(", ")), 1.0, "");
+                let before = if !first {
+                    2.0
+                } else if template == "article" {
+                    6.0
+                } else {
+                    60.0
+                };
+                self.para(None, &space(before), &c);
+                first = false;
+            }
         }
         for (text, size) in [(&f.date, 1.0), (&f.note, 0.9)] {
             if !text.is_empty() {
@@ -1054,6 +1066,58 @@ impl<'a> Writer<'a> {
             let _ = write!(self.body, r#"<w:p><w:r><w:br w:type="page"/></w:r></w:p>"#);
             self.skip_break = true;
         }
+    }
+
+    /// "Supervisor", "Co-supervisors" and so on, in the document's language.
+    fn word_sup(&self, co: bool, many: bool) -> &'static str {
+        match (self.da, co, many) {
+            (true, false, false) => "Vejleder",
+            (true, false, true) => "Vejledere",
+            (true, true, false) => "Medvejleder",
+            (true, true, true) => "Medvejledere",
+            (false, false, false) => "Supervisor",
+            (false, false, true) => "Supervisors",
+            (false, true, false) => "Co-supervisor",
+            (false, true, true) => "Co-supervisors",
+        }
+    }
+
+    /// A picture for the front page: `height_cm` high (a logo), or else
+    /// `width_cm` wide and at most 8 cm high. None if there is none.
+    fn front_picture(
+        &mut self,
+        src: &str,
+        width_cm: f64,
+        height_cm: Option<f64>,
+        name: &str,
+        rasterize: &mut Rasterize,
+    ) -> Option<String> {
+        let src = src.trim();
+        if src.is_empty() || src.contains("..") || src.starts_with('/') || src.contains(':') {
+            return None;
+        }
+        let (png, px_w, px_h) = rasterize(src, width_cm).ok()?;
+        self.image_count += 1;
+        let n = self.image_count;
+        let target = format!("media/figure{n}.png");
+        self.media.push((format!("word/{target}"), png));
+        let rid = self.rel(
+            "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image",
+            &target,
+        );
+        let ratio = px_h.max(1) as f64 / px_w.max(1) as f64;
+        // EMU: 360 000 per cm.
+        let (cx, cy) = match height_cm {
+            Some(h) => (((h / ratio) * 360_000.0) as i64, (h * 360_000.0) as i64),
+            None => {
+                let mut w = width_cm;
+                if w * ratio > 8.0 {
+                    w = 8.0 / ratio;
+                }
+                ((w * 360_000.0) as i64, (w * ratio * 360_000.0) as i64)
+            }
+        };
+        Some(drawing_xml(n, &rid, cx, cy, name))
     }
 
     fn prerender_math(&mut self, node: &Value, rasterize: &mut Rasterize) {

@@ -1,5 +1,5 @@
 //! Renders every front page template with sample text to SVG files, to see
-//! how they look: `cargo run -p scrift-core --example frontpages -- outdir [lang] [paper]`.
+//! how they look: `cargo run -p scrift-core --example frontpages -- outdir [lang] [paper] [logo] [picture] [logo place]`.
 use scrift_core::{Engine, convert, frontpage, layout::Layout};
 
 fn main() {
@@ -19,8 +19,21 @@ fn main() {
             layout,
             markers: false,
         };
+        let mut fields = frontpage::sample(id, &lang);
+        // Optional: `cargo run … -- outdir en a4 assets/logo.png assets/photo.jpg right`
+        // (pictures relative to outdir) shows a logo and a middle picture.
+        if let Some(logo) = args.get(4) {
+            fields["logo"] = logo.clone().into();
+            fields["cosupervisor"] = "Maria Berg".into();
+        }
+        if let Some(image) = args.get(5) {
+            fields["image"] = image.clone().into();
+        }
+        if let Some(place) = args.get(6) {
+            fields["logoPlace"] = place.clone().into();
+        }
         let block = serde_json::json!({"type": "frontPage", "attrs": {"template": id,
-            "fields": frontpage::sample(id, &lang).to_string()}});
+            "fields": fields.to_string()}});
         match engine.front_page_preview(&block, &options, &lang) {
             Ok(svg) => std::fs::write(out.join(format!("{id}.svg")), svg).unwrap(),
             Err(e) => eprintln!("{id}: {e}"),
