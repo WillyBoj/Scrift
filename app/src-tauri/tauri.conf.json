@@ -73,7 +73,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEVCRDYxMkREOUYxMzJFMzcKUldRM0xoT2YzUkxXNjczZnpQeGpJVnN1MUR5NW83d2l0TWZKa0Y4N3VjeHMyUjkzbFVjcEpJWEUK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEREQjYxNjcwNjMwRjY3OTEKUldTUlp3OWpjQmEyM1lQQ3hyRkJBYmYxTkpESkFrNlNFN1hUUldrT2hZNS9FemRDc1BwRnRFak0K",
       "endpoints": [
         "https://github.com/WillyBoj/Scrift/releases/latest/download/latest.json"
       ],
