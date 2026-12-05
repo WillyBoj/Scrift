@@ -76,7 +76,9 @@ git push origin v0.10.0
 ```
 
 GitHub then builds the installer, signs it and publishes the release
-(about 20 minutes; see the Actions tab). This needs the repository secret
+(about 20 minutes; see the Actions tab). Instead of the tag, you can also
+start it on GitHub: Actions → Release → Run workflow, with *Publish a
+release* ticked. This needs the repository secret
 `TAURI_SIGNING_PRIVATE_KEY`, holding the update signing key.
 
 Releases can also be built and published from your own PC:
