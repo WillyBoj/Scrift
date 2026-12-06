@@ -1077,6 +1077,26 @@ fn set_track_changes(window: Window, state: State<AppState>, on: bool) -> Result
     })
 }
 
+/// Saves a copy of a picture from the document's library where the person
+/// chose (when its original isn't on this computer).
+#[tauri::command]
+fn save_asset_copy(window: Window, state: State<AppState>, relative: String, dest: String) -> Result<(), String> {
+    let rel = Path::new(&relative);
+    if rel.is_absolute()
+        || !rel.starts_with("assets")
+        || rel
+            .components()
+            .any(|c| !matches!(c, std::path::Component::Normal(_)))
+    {
+        return Err(format!("Not a picture in the document: {relative}"));
+    }
+    with_doc(&state, &window, |doc| {
+        std::fs::copy(doc.folder.join(rel), &dest)
+            .map(|_| ())
+            .map_err(|e| format!("Could not save the copy: {e}"))
+    })
+}
+
 /// The full path of a file inside the document folder (for "Show in folder").
 #[tauri::command]
 fn document_path(
@@ -1650,7 +1670,8 @@ pub fn run() {
             document_path,
             export_pdf,
             open_file,
-            show_in_folder
+            show_in_folder,
+            save_asset_copy
         ])
         .build(tauri::generate_context!())
         .expect("error while starting Scrift")

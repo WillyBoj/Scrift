@@ -3,7 +3,7 @@
 // insert, update from the original, replace, rename, show and delete.
 
 import { invoke } from "@tauri-apps/api/core";
-import { ask, open } from "@tauri-apps/plugin-dialog";
+import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import type { Editor } from "@tiptap/core";
 
 export type AssetInfo = {
@@ -225,7 +225,12 @@ export class ImageLibrary {
     btn("Insert", "Insert as a figure at the cursor", () => this.insert(a));
     btn("Replace", "Replace with another file; figures using it update", () => this.replace(a));
     btn("Rename", "Rename the image file", () => this.rename(a, name));
-    btn("Show", "Show in File Explorer", () => this.show(a));
+    const original = !!a.source && (a.source_status === "linked" || a.source_status === "changed");
+    btn(
+      original ? "Show original" : "Save a copy",
+      original ? `Show the original file in its folder: ${a.source}` : "The original file isn't on this computer: save a copy of the picture from the document",
+      () => this.show(a),
+    );
     btn("Delete", figures.length ? "Used in the document; remove the figure first" : "Delete from the library", () => this.remove(a), figures.length > 0);
     info.append(actions);
 
@@ -311,9 +316,25 @@ export class ImageLibrary {
     input.addEventListener("blur", () => void finish(true));
   }
 
+  /**
+   * Shows the original file (an R or Stata figure, say) in its folder. A
+   * picture with no original on this computer is saved as a copy instead:
+   * the document's own copy lives inside the .scrift file.
+   */
   private async show(a: AssetInfo) {
-    const path = await invoke<string>("document_path", { relative: a.src });
-    await invoke("show_in_folder", { path }).catch((e) => this.setStatus(String(e), true));
+    if (a.source && (a.source_status === "linked" || a.source_status === "changed")) {
+      await invoke("show_in_folder", { path: a.source }).catch((e) => this.setStatus(String(e), true));
+      return;
+    }
+    const ext = a.name.split(".").pop() ?? "";
+    const dest = await save({ title: "Save a copy of the picture", defaultPath: a.name, filters: ext ? [{ name: ext.toUpperCase(), extensions: [ext] }] : [] });
+    if (!dest) return;
+    try {
+      await invoke("save_asset_copy", { relative: a.src, dest });
+      this.setStatus(`Saved a copy as ${dest}`);
+    } catch (e) {
+      this.setStatus(String(e), true);
+    }
   }
 
   private async remove(a: AssetInfo) {

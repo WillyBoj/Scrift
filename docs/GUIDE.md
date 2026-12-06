@@ -145,8 +145,11 @@ A tour of everything Scrift does, tab by tab. For installing, see the
     double-click, opens it again. In the Word copy it is a picture.
 - **Image library** (Insert or View tab): every image in the document with a
   thumbnail and where it is used (Figure 1, Not used). Import images without
-  inserting them, insert or drag them into the text, rename, replace, show in
-  Explorer, delete unused ones. Images brought in with *Import* or *Figure*
+  inserting them, insert or drag them into the text, rename, replace, delete
+  unused ones. *Show original* opens the folder of the original file (an R
+  or Stata figure, say); when the original isn't on this computer, *Save a
+  copy* saves the document's own copy where you choose. The pictures
+  themselves are stored inside the `.scrift` file. Images brought in with *Import* or *Figure*
   remember their original file: when R or Stata writes a new version, the
   panel shows **Update available**, and one click (or *Update all*) brings it
   in. Images dragged in from Explorer don't know their original; use
