@@ -750,3 +750,17 @@ fn front_pages_typeset_and_reach_word() {
         assert!(breaks <= 1, "{id}: {breaks} page breaks");
     }
 }
+
+#[test]
+fn the_pdf_shows_tracked_changes_accepted() {
+    let doc = json!({"type": "doc", "content": [{"type": "paragraph", "content": [
+        {"type": "text", "text": "Kept "},
+        {"type": "text", "text": "added ", "marks": [{"type": "insertion", "attrs": {"author": "A"}}]},
+        {"type": "text", "text": "removed ", "marks": [{"type": "deletion", "attrs": {"author": "B"}}]},
+        {"type": "text", "text": "end."}
+    ]}]});
+    let compiled = compile_with(&doc, "apa", "en").unwrap();
+    let text = text_of(&compiled);
+    assert!(text.contains("Kept added end."), "{text}");
+    assert!(!text.contains("removed"));
+}

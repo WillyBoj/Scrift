@@ -245,6 +245,8 @@ struct Writer<'a> {
     table_sizes: std::collections::BTreeSet<i64>,
     /// Set right after a front page: a page break following it is dropped.
     skip_break: bool,
+    /// The last id given to a tracked change.
+    change_id: usize,
 }
 
 impl<'a> Writer<'a> {
@@ -271,6 +273,7 @@ impl<'a> Writer<'a> {
             image_count: 0,
             table_sizes: Default::default(),
             skip_break: false,
+            change_id: 0,
         }
     }
 
@@ -1598,6 +1601,13 @@ impl<'a> Writer<'a> {
                     open.push((id.clone(), n));
                 }
             }
+            // A tracked change: the runs of this node go inside <w:ins> or <w:del>.
+            let change = node["marks"].as_array().and_then(|m| {
+                m.iter()
+                    .find(|m| matches!(node_type(m), "insertion" | "deletion"))
+                    .cloned()
+            });
+            let start = out.len();
             match node_type(node) {
                 "text" => {
                     let text = node["text"].as_str().unwrap_or("");
@@ -1756,11 +1766,57 @@ impl<'a> Writer<'a> {
                 }
                 _ => out.push_str(&run(&plain_text(node), RunStyle::default())),
             }
+            if let Some(change) = change {
+                let piece = out.split_off(start);
+                out.push_str(&self.tracked(&change, piece));
+            }
         }
         for (_, n) in open {
             out.push_str(&comment_end(n));
         }
         out
+    }
+
+    /// Runs inside a Word tracked change: `<w:ins>` keeps them as they are;
+    /// `<w:del>` needs its text as `w:delText`.
+    fn tracked(&mut self, change: &Value, runs: String) -> String {
+        // Word wants the change inside a hyperlink, not around it.
+        if runs.starts_with("<w:hyperlink")
+            && let (Some(open), Some(close)) = (runs.find('>'), runs.rfind("</w:hyperlink>"))
+            && open < close
+        {
+            let inner = self.tracked(change, runs[open + 1..close].to_string());
+            return format!("{}{inner}</w:hyperlink>", &runs[..=open]);
+        }
+        self.change_id += 1;
+        let id = self.change_id;
+        let author = xml(change["attrs"]["author"]
+            .as_str()
+            .filter(|a| !a.trim().is_empty())
+            .unwrap_or("Scrift"));
+        let date = change["attrs"]["date"]
+            .as_str()
+            .filter(|d| {
+                d.len() >= 10
+                    && d.chars()
+                        .all(|c| c.is_ascii_alphanumeric() || "-:.TZ+".contains(c))
+            })
+            .map(|d| format!(r#" w:date="{d}""#))
+            .unwrap_or_default();
+        if node_type(change) == "deletion" {
+            let runs = runs
+                .replace("<w:t>", "<w:delText>")
+                .replace(
+                    "<w:t xml:space=\"preserve\">",
+                    "<w:delText xml:space=\"preserve\">",
+                )
+                .replace("</w:t>", "</w:delText>")
+                .replace("<w:instrText", "<w:delInstrText")
+                .replace("</w:instrText>", "</w:delInstrText>");
+            format!(r#"<w:del w:id="{id}" w:author="{author}"{date}>{runs}</w:del>"#)
+        } else {
+            format!(r#"<w:ins w:id="{id}" w:author="{author}"{date}>{runs}</w:ins>"#)
+        }
     }
 
     // ---- The package ----

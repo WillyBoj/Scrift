@@ -1,6 +1,7 @@
 import { keyText, macShortcutLabels, mod } from "./platform";
 import { currentPaper, setPaper } from "./layout";
 import { openDrawingEditor } from "./drawing";
+import { Deletion, Insertion, TrackChanges, changesAt } from "./trackchanges";
 import { FrontPage, openFrontPageEditor, parseFields, setFrontContext } from "./frontpage";
 import { appearanceMenu, applyAppearance } from "./appearance";
 import { EditorState } from "@tiptap/pm/state";
@@ -199,6 +200,9 @@ const editor = new Editor({
     }),
     Title,
     FrontPage,
+    Insertion,
+    Deletion,
+    TrackChanges,
     PageBreak,
     TypstBlock,
     Figure,
@@ -368,7 +372,30 @@ let followTimer = 0;
 editor.on("selectionUpdate", () => {
   window.clearTimeout(followTimer);
   followTimer = window.setTimeout(() => followCursor(), 250);
+  showTrackState();
 });
+
+/** Track changes on or off for this document (kept with it, as in Word). */
+async function setTracking(on: boolean, save = true) {
+  editor.storage.trackChanges.author = myName;
+  editor.commands.setTrackChanges(on);
+  showTrackState();
+  if (save) {
+    await invoke("set_track_changes", { on }).catch((e) => setStatus(String(e), true));
+    setStatus(on ? "Track changes is on: your edits are kept as suggestions." : "Track changes is off.");
+  }
+}
+
+$("#track-status").addEventListener("click", () => commands.trackChanges());
+
+function showTrackState() {
+  const on = !!editor.storage.trackChanges?.on;
+  $("#btn-track").classList.toggle("active", on);
+  $("#btn-track").setAttribute("aria-pressed", String(on));
+  $("#track-status").hidden = !on;
+  const here = hasDoc && changesAt(editor.state).length > 0;
+  for (const c of ["acceptChange", "rejectChange"]) $<HTMLButtonElement>(`[data-cmd=${c}]`).disabled = !here;
+}
 
 /** Typesets the document (and shows the pages if the preview is visible). */
 async function compileNow() {
@@ -545,6 +572,23 @@ const commands: Record<string, () => void> = {
   wordCount: () => openCount(),
   footnote: () => footnoteDialog(),
   newComment: () => hasDoc && comments.newComment(),
+  trackChanges: () => hasDoc && void setTracking(!editor.storage.trackChanges.on),
+  acceptChange: () => hasDoc && editor.chain().focus().acceptChange().run(),
+  rejectChange: () => hasDoc && editor.chain().focus().rejectChange().run(),
+  prevChange: () => hasDoc && (editor.commands.nextChange(true) || setStatus("There are no tracked changes.")),
+  nextChange: () => hasDoc && (editor.commands.nextChange() || setStatus("There are no tracked changes.")),
+  showChanges: () => {
+    const shown = !editor.view.dom.classList.toggle("tc-final");
+    $("#btn-show-changes").classList.toggle("active", shown);
+    setStatus(shown ? "Changes are shown." : "Showing the text with every change accepted. Nothing has been changed.");
+  },
+  changesMenu: () => {
+    const r = $("[data-cmd=changesMenu]").getBoundingClientRect();
+    contextMenu(r.left, r.bottom + 4, [
+      ["Accept all changes", () => editor.chain().focus().acceptAllChanges().run()],
+      ["Reject all changes", () => editor.chain().focus().rejectAllChanges().run()],
+    ]);
+  },
   // Loaded the first time it is opened.
   manageRefs: async () =>
     hasDoc &&
@@ -955,6 +999,21 @@ document.addEventListener("contextmenu", (e) => {
     contextMenu(e.clientX, e.clientY, [
       ["Edit citation", () => editCitationAt(editor, referenceEntries, at)],
       ["Delete citation", () => editor.chain().focus().deleteRange({ from: at, to: at + 1 }).run()],
+    ]);
+    return;
+  }
+  // Inside a tracked change: accept or reject it.
+  const change = target.closest("ins[data-change], del[data-change]") as HTMLElement | null;
+  if (change && !target.closest("td, th")) {
+    e.preventDefault();
+    const hit = editor.view.posAtCoords({ left: e.clientX, top: e.clientY });
+    if (hit && editor.state.selection.empty) editor.chain().setTextSelection(hit.pos).run();
+    const what = change.dataset.change === "insertion" ? "insertion" : "deletion";
+    contextMenu(e.clientX, e.clientY, [
+      [`Accept ${what}`, commands.acceptChange],
+      [`Reject ${what}`, commands.rejectChange],
+      "-",
+      ["Next change", commands.nextChange],
     ]);
     return;
   }
@@ -1503,8 +1562,11 @@ function loadDoc(info: DocInfo) {
   // A new document starts with a short guide, titled with its name.
   const starter = structuredClone(STARTER_DOC);
   starter.content![0].content = [{ type: "text", text: info.name }];
-  // Loading is not an edit: Undo must never take the document away.
+  // Loading is not an edit: Undo must never take the document away (and it
+  // is not tracked either).
+  editor.commands.setTrackChanges(false);
   editor.chain().setMeta("addToHistory", false).setContent(info.doc ?? starter, { emitUpdate: false }).run();
+  void invoke<boolean>("get_track_changes").then((on) => setTracking(on, false)).catch(() => {});
   clearUndo();
   editor.setEditable(true);
   editor.commands.focus("start");

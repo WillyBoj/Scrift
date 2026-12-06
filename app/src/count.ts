@@ -35,12 +35,17 @@ function sum(into: Counts, c: Counts) {
 
 /** A textblock's text, with citations and cross-references as printed. */
 function blockText(node: PMNode, refName: (label: string) => string) {
-  return node.textBetween(0, node.content.size, " ", (leaf) => {
-    if (leaf.type.name === "citation") return "[1]";
-    if (leaf.type.name === "crossRef") return refName(leaf.attrs.target);
-    if (leaf.type.name === "hardBreak") return " ";
-    return "";
+  // Text marked as deleted (track changes) is not counted, as in Word.
+  let out = "";
+  node.forEach((child) => {
+    if (child.marks.some((m) => m.type.name === "deletion")) return;
+    if (child.isText) out += child.text ?? "";
+    else if (child.type.name === "citation") out += "[1]";
+    else if (child.type.name === "crossRef") out += refName(child.attrs.target);
+    else if (child.type.name === "hardBreak") out += " ";
+    else if (child.isTextblock || child.childCount) out += " " + blockText(child, refName);
   });
+  return out;
 }
 
 /**

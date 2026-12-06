@@ -228,6 +228,23 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   Comments show in a pane beside the page with replies, Resolve and
   Delete; they are saved in the document, never printed in the PDF, and
   become real Word comments in the Word copy (and come across from Word).
+- **Track changes** (Review tab): while it is on, what you type is
+  underlined and what you delete is struck through instead of removed, in a
+  colour per person, with who and when on hover. Deleting your own
+  suggested text removes it for good. The setting is kept with the
+  document, and the status bar says *Tracking changes* while it is on.
+  - **Accept** / **Reject**: the change at the cursor, or every change in
+    the selection (also on the right-click menu of a change).
+    **Previous** / **Next** step through them; **All changes** accepts or
+    rejects every change at once.
+  - **Show changes** off shows the text as it reads with every change
+    accepted, without changing anything.
+  - The preview and the PDF always show the text with the changes accepted;
+    deleted text is not counted in the word count.
+  - The Word copy has real Word tracked changes, and tracked changes in a
+    Word file you open come in as suggestions.
+  - Whole figures, tables and equations, and splitting or joining
+    paragraphs, are not tracked: they change directly.
 - **Layout** tab: pick a design (Paper, Journal, Thesis, Report) to restyle
   the whole document at once; **Undo** in the status bar takes it back.
   Then change paper size, margins, 1–3 columns and the title page by hand.

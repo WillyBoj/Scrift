@@ -251,6 +251,22 @@
         </div>
         <div class="group">
           <div class="group-body">
+            <button id="btn-track" data-cmd="trackChanges" class="rb" title="Track changes: what you type and delete is kept as suggestions others can accept or reject"><svg viewBox="0 0 24 24"><path d="M4 18h9"/><path d="M14.5 6.5l3 3L10 17H7v-3z"/><path d="M4 7h5M4 11h3" stroke-dasharray="2 2"/></svg>Track changes</button>
+            <div class="col-tight">
+              <button data-cmd="acceptChange" class="sb" title="Accept the change at the cursor (or every change in the selection)"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg>Accept</button>
+              <button data-cmd="rejectChange" class="sb" title="Reject the change at the cursor (or every change in the selection)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Reject</button>
+              <button data-cmd="showChanges" id="btn-show-changes" class="sb active" title="Show the changes, or the text as it reads with them all accepted"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/></svg>Show changes</button>
+            </div>
+            <div class="col-tight">
+              <button data-cmd="prevChange" class="sb" title="Go to the previous change"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Previous</button>
+              <button data-cmd="nextChange" class="sb" title="Go to the next change"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>Next</button>
+              <button data-cmd="changesMenu" class="sb" title="Accept or reject every change in the document"><svg viewBox="0 0 24 24"><path d="M4 12l4 4 8-9M12 15l1.5 1.5L22 8"/></svg>All changes ▾</button>
+            </div>
+          </div>
+          <div class="group-label">Tracking</div>
+        </div>
+        <div class="group">
+          <div class="group-body">
             <button data-cmd="newComment" class="rb" title="Comment on the selected text (Ctrl+Alt+M)"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v5M9.5 10.5h5"/></svg>New comment</button>
             <button data-cmd="toggleComments" class="rb comments-toggle" title="Show or hide the comments pane"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>Show comments</button>
           </div>
@@ -406,6 +422,7 @@
       <span id="pages"></span>
       <button id="words" class="status-btn" title="Word and character count: choose which parts count"></button>
       <span id="lang-status"></span>
+      <button id="track-status" class="status-btn" hidden title="Track changes is on: edits are kept as suggestions. Click to turn it off.">Tracking changes</button>
       <span id="status">Starting…</span>
       <div class="spacer"></div>
       <span id="timing"></span>

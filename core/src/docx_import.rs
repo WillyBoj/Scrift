@@ -517,6 +517,8 @@ struct Ctx<'a> {
     text_boxes: usize,
     bad_images: Vec<String>,
     tracked: usize,
+    /// Inside a tracked insertion or deletion: its mark for the text.
+    change: Option<Value>,
     cited_fields: usize,
     images: usize,
 }
@@ -713,6 +715,18 @@ impl<'a> Ctx<'a> {
     }
 
     /// Walks the runs of a paragraph (or hyperlink etc.), adding text nodes.
+    /// Marks every piece of text gets here: open comments, and the tracked
+    /// change it is part of.
+    fn extra_marks(&self) -> Vec<Value> {
+        let mut marks: Vec<Value> = self
+            .open_comments
+            .iter()
+            .map(|c| json!({"type": "comment", "attrs": {"id": c}}))
+            .collect();
+        marks.extend(self.change.clone());
+        marks
+    }
+
     fn runs(
         &mut self,
         parent: &El,
@@ -752,11 +766,29 @@ impl<'a> Ctx<'a> {
                         bookmarks.push(n.to_string());
                     }
                 }
-                "w:ins" | "w:smartTag" | "w:customXml" | "w:sdt" | "w:sdtContent" | "w:dir"
-                | "w:bdo" => {
-                    if e.name == "w:ins" {
-                        self.tracked += 1;
+                "w:ins" | "w:del" | "w:moveTo" | "w:moveFrom" => {
+                    // A tracked change comes in as a suggestion, with who and when.
+                    self.tracked += 1;
+                    let kind = if matches!(e.name.as_str(), "w:ins" | "w:moveTo") {
+                        "insertion"
+                    } else {
+                        "deletion"
+                    };
+                    let mut attrs = serde_json::Map::new();
+                    if let Some(a) = e.attr("w:author").filter(|a| !a.trim().is_empty()) {
+                        attrs.insert(
+                            "author".into(),
+                            json!(a.chars().take(100).collect::<String>()),
+                        );
                     }
+                    if let Some(d) = e.attr("w:date").filter(|d| d.len() <= 40) {
+                        attrs.insert("date".into(), json!(d));
+                    }
+                    let before = self.change.replace(json!({"type": kind, "attrs": attrs}));
+                    self.runs(e, inline, bookmarks, pending, marks, link);
+                    self.change = before;
+                }
+                "w:smartTag" | "w:customXml" | "w:sdt" | "w:sdtContent" | "w:dir" | "w:bdo" => {
                     let inner = if e.name == "w:sdt" {
                         e.child("w:sdtContent").unwrap_or(e)
                     } else {
@@ -764,7 +796,6 @@ impl<'a> Ctx<'a> {
                     };
                     self.runs(inner, inline, bookmarks, pending, marks, link);
                 }
-                "w:del" | "w:moveFrom" => self.tracked += 1,
                 "w:commentRangeStart" => {
                     if let Some(id) = e.attr("w:id") {
                         let id = format!("w-{id}");
@@ -947,9 +978,9 @@ impl<'a> Ctx<'a> {
                     }
                 }
                 _ if in_instr => {}
-                "w:t" => push_text(inline, &e.text(), m, link, &self.open_comments.clone()),
-                "w:tab" | "w:ptab" => push_text(inline, " ", m, link, &self.open_comments.clone()),
-                "w:noBreakHyphen" => push_text(inline, "-", m, link, &self.open_comments.clone()),
+                "w:t" | "w:delText" => push_text(inline, &e.text(), m, link, &self.extra_marks()),
+                "w:tab" | "w:ptab" => push_text(inline, " ", m, link, &self.extra_marks()),
+                "w:noBreakHyphen" => push_text(inline, "-", m, link, &self.extra_marks()),
                 "w:sym" => {
                     if let Some(c) = e
                         .attr("w:char")
@@ -961,7 +992,7 @@ impl<'a> Ctx<'a> {
                         } else {
                             c
                         };
-                        push_text(inline, &c.to_string(), m, link, &self.open_comments.clone());
+                        push_text(inline, &c.to_string(), m, link, &self.extra_marks());
                     }
                 }
                 "w:br" | "w:cr" => {
@@ -1300,13 +1331,7 @@ fn highlight_rgb(name: &str) -> Option<u32> {
 
 /// Adds text, merging it with the previous text node when the formatting
 /// is the same (Word splits text into many runs).
-fn push_text(
-    inline: &mut Vec<Value>,
-    text: &str,
-    m: Marks,
-    link: Option<&str>,
-    comments: &[String],
-) {
+fn push_text(inline: &mut Vec<Value>, text: &str, m: Marks, link: Option<&str>, extra: &[Value]) {
     if text.is_empty() {
         return;
     }
@@ -1337,9 +1362,7 @@ fn push_text(
     if let Some(h) = m.highlight {
         marks.push(json!({"type": "highlight", "attrs": {"color": format!("#{h:06x}")}}));
     }
-    for c in comments {
-        marks.push(json!({"type": "comment", "attrs": {"id": c}}));
-    }
+    marks.extend(extra.iter().cloned());
     if let Some(last) = inline.last_mut()
         && last["type"] == "text"
         && last.get("marks").cloned().unwrap_or(json!([])) == json!(marks)
@@ -1520,6 +1543,7 @@ pub fn import<'a>(
         text_boxes: 0,
         bad_images: vec![],
         tracked: 0,
+        change: None,
         cited_fields: 0,
         images: 0,
     };
@@ -1592,7 +1616,7 @@ pub fn import<'a>(
     }
     if ctx.tracked > 0 {
         notes.push(
-            "Tracked changes were accepted: inserted text is kept and deleted text is left out."
+            "Tracked changes came across as suggestions: Review → Track changes to accept or reject them."
                 .into(),
         );
     }

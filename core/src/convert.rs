@@ -73,6 +73,9 @@ pub fn to_typst(doc: &Value) -> String {
 
 /// Converts a whole document.
 pub fn to_typst_with(doc: &Value, options: &Options) -> String {
+    // Tracked changes: the PDF shows the text as if all were accepted.
+    let accepted = with_changes_accepted(doc);
+    let doc = &accepted;
     let mut targets = HashSet::new();
     collect_targets(doc, &mut targets);
     let mut headings = HashMap::new();
@@ -1486,6 +1489,27 @@ fn table_code_with(table: &Value, attrs: &Value, look: &TableLook, full_width: b
         "{{ set par(justify: false, first-line-indent: 0pt); set text({}); {table_fn}; {place} }}",
         text_args.join(", ")
     )
+}
+
+/// The document as it reads with every tracked change accepted: text and
+/// inline items marked as deleted are left out (insertions stay).
+pub fn with_changes_accepted(node: &Value) -> Value {
+    let deleted = |n: &Value| {
+        n["marks"]
+            .as_array()
+            .is_some_and(|m| m.iter().any(|m| m["type"] == "deletion"))
+    };
+    let mut out = node.clone();
+    if let Some(content) = node["content"].as_array() {
+        out["content"] = Value::Array(
+            content
+                .iter()
+                .filter(|n| !deleted(n))
+                .map(with_changes_accepted)
+                .collect(),
+        );
+    }
+    out
 }
 
 /// Converts inline content (text with formatting, line breaks) to Typst

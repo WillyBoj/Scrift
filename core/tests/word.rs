@@ -368,3 +368,79 @@ fn table_designer_settings_reach_word() {
     // Notes under the table.
     assert!(body.contains("HR: hazard ratio.") && body.contains("Adjusted for age."));
 }
+
+#[test]
+fn tracked_changes_go_to_word_and_come_back() {
+    let ins = json!({"type": "insertion", "attrs": {"author": "Anna <B>", "date": "2026-12-06T10:00:00Z"}});
+    let del =
+        json!({"type": "deletion", "attrs": {"author": "Bo", "date": "2026-12-06T11:00:00Z"}});
+    let doc = json!({"type": "doc", "content": [{"type": "paragraph", "content": [
+        t("Sleep was "),
+        {"type": "text", "text": "much ", "marks": [ins]},
+        {"type": "text", "text": "slightly ", "marks": [del]},
+        t("better, see "),
+        {"type": "text", "text": "the site", "marks": [{"type": "link", "attrs": {"href": "https://example.org"}}, del]},
+        t(".")
+    ]}]});
+    let layout = Layout::default();
+    let options = WordOptions {
+        lang: "en",
+        layout: &layout,
+        bibliography: None,
+        title: "T",
+        comments: &[],
+    };
+    let mut raster =
+        |_: &str, _: f64| -> Result<(Vec<u8>, u32, u32), String> { Err("none".into()) };
+    let bytes =
+        docx::export(&doc, std::path::Path::new("."), &options, &mut raster).expect("export");
+
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes.clone())).unwrap();
+    let mut body = String::new();
+    std::io::Read::read_to_string(&mut zip.by_name("word/document.xml").unwrap(), &mut body)
+        .unwrap();
+    assert!(
+        body.contains(r#"w:author="Anna &lt;B&gt;" w:date="2026-12-06T10:00:00Z">"#),
+        "{body}"
+    );
+    assert!(
+        body.contains("<w:del ") && body.contains(">slightly </w:delText>"),
+        "{body}"
+    );
+    assert!(
+        !body.contains(
+            "<w:del w:id=\"3\" w:author=\"Bo\" w:date=\"2026-12-06T11:00:00Z\"><w:hyperlink"
+        ),
+        "a change goes inside a link"
+    );
+
+    let mut store = |_: &str, _: &[u8]| -> Result<String, String> { Err("none".into()) };
+    let mut ok = |_: &str, _: bool| true;
+    let back = docx_import::import(&bytes, &mut store, &mut ok).expect("import");
+    let mut texts = vec![];
+    find(&back.doc, "text", &mut texts);
+    let marked = |kind: &str| -> String {
+        texts
+            .iter()
+            .filter(|n| {
+                n["marks"]
+                    .as_array()
+                    .is_some_and(|m| m.iter().any(|m| m["type"] == kind))
+            })
+            .map(|n| n["text"].as_str().unwrap())
+            .collect()
+    };
+    assert_eq!(marked("insertion"), "much ");
+    assert_eq!(marked("deletion"), "slightly the site");
+    let author = texts
+        .iter()
+        .find_map(|n| {
+            n["marks"]
+                .as_array()?
+                .iter()
+                .find(|m| m["type"] == "insertion")
+                .cloned()
+        })
+        .unwrap();
+    assert_eq!(author["attrs"]["author"], "Anna <B>");
+}

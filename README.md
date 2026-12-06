@@ -27,8 +27,8 @@ as in LaTeX, without writing any code.
 ## What it does
 
 **Writing.** A Word-style editor with a ribbon, styles (Title, Heading 1–4,
-Body text, Quote), fonts, lists, footnotes, comments, find and replace, and
-a navigation pane. Documents are single `.scrift` files that save
+Body text, Quote), fonts, lists, footnotes, comments, track changes, find
+and replace, and a navigation pane. Documents are single `.scrift` files that save
 automatically. The app has light and dark modes and a choice of colours.
 
 **Layout.** A design (Paper, Journal, Thesis or Report) sets fonts, headings,
@@ -78,7 +78,9 @@ Vancouver, APA, Harvard, Nature and IEEE, or any journal's `.csl` file.
 **Export.** Export PDF saves the PDF to Downloads. Export as can also make a
 PDF/A for archiving, which some universities require for theses, and an
 editable Word copy. Word files can be opened too; they are converted into
-a new document.
+a new document. Comments and tracked changes go both ways, so a
+supervisor's changes made in Word come in as suggestions to accept or
+reject.
 
 ![Two pages of the exported PDF](docs/images/pdf.png)
 
@@ -145,7 +147,8 @@ Scrift checks for new versions when it starts, on both Windows and Mac.
 ## Limitations
 
 - The Mac version is new and has had less testing than the Windows one.
-- No track changes yet (comments work).
+- Track changes covers text. Whole figures, tables and equations, and
+  splitting or joining paragraphs, are changed directly.
 - Equations are written in Typst's math notation, with a live preview.
 - The Word copy is one-way: changes made in Word come back by opening the
   Word file in Scrift, and equations and drawings become pictures in Word.

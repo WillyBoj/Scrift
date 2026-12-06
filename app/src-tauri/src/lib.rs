@@ -55,6 +55,9 @@ struct DocSettings {
     /// (Sections are left out at their heading, inside the document.)
     #[serde(default)]
     count_exclude: Vec<String>,
+    /// Review → Track changes is on: edits are kept as suggestions.
+    #[serde(default)]
+    track_changes: bool,
     /// The PDF that Export PDF last wrote to Downloads, so the next export
     /// replaces it instead of piling up copies.
     #[serde(default)]
@@ -1053,6 +1056,27 @@ fn set_count_exclude(
     })
 }
 
+/// Whether Review → Track changes is on for the document.
+#[tauri::command]
+fn get_track_changes(window: Window, state: State<AppState>) -> Result<bool, String> {
+    with_doc(&state, &window, |doc| {
+        Ok(DocSettings::load(&doc.folder).track_changes)
+    })
+}
+
+#[tauri::command]
+fn set_track_changes(window: Window, state: State<AppState>, on: bool) -> Result<(), String> {
+    with_doc(&state, &window, |doc| {
+        let mut settings = DocSettings::load(&doc.folder);
+        if settings.track_changes != on {
+            settings.track_changes = on;
+            settings.save(&doc.folder)?;
+            doc.dirty = true;
+        }
+        Ok(())
+    })
+}
+
 /// The full path of a file inside the document folder (for "Show in folder").
 #[tauri::command]
 fn document_path(
@@ -1616,6 +1640,8 @@ pub fn run() {
             set_own_references,
             list_fonts,
             set_count_exclude,
+            get_track_changes,
+            set_track_changes,
             save_document,
             bibliography_info,
             link_bibliography,

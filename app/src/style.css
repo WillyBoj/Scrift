@@ -992,3 +992,13 @@ svg.dz-canvas, svg.dz-picture { fill: none; stroke: none; stroke-width: 1; strok
 .tiptap .front-card img { width: 150px; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); }
 .tiptap .front-side { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; font: 13px "Segoe UI", system-ui, sans-serif; }
 .tiptap .front-sub { color: #777; }
+
+/* Track changes: each author has a colour (--tc) */
+.tiptap ins.tc-ins { color: var(--tc); text-decoration: underline; text-decoration-color: var(--tc); text-underline-offset: 2px; }
+.tiptap del.tc-del { color: var(--tc); text-decoration: line-through; text-decoration-color: var(--tc); }
+.tiptap ins.tc-ins *, .tiptap del.tc-del * { color: inherit; }
+/* "Show changes" off: the text as it reads with every change accepted. */
+.tiptap.tc-final del.tc-del { display: none; }
+.tiptap.tc-final ins.tc-ins { color: inherit; text-decoration: none; }
+.col-tight { display: flex; flex-direction: column; gap: 2px; }
+#track-status { color: var(--accent-text, var(--accent)); font-weight: 600; }
