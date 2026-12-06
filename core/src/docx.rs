@@ -784,13 +784,35 @@ impl<'a> Writer<'a> {
                 match node_type(part) {
                     "paragraph" => {
                         let c = self.inline(children(part));
+                        // Line spacing of the item (Home → line spacing) and
+                        // the space between items (Layout → Lists).
+                        let mut spacing = String::new();
+                        let gap = self.layout.lists.item_spacing;
+                        if gap > 0.0 {
+                            let _ = write!(spacing, r#" w:after="{}""#, twips(gap));
+                        }
+                        if let Some(m) = part["attrs"]["lineHeight"]
+                            .as_f64()
+                            .filter(|v| v.is_finite())
+                        {
+                            let _ = write!(
+                                spacing,
+                                r#" w:line="{}" w:lineRule="auto""#,
+                                (240.0 * m.clamp(0.8, 3.0) * 1.1).round() as i64
+                            );
+                        }
+                        let spacing = if spacing.is_empty() {
+                            String::new()
+                        } else {
+                            format!("<w:spacing{spacing}/>")
+                        };
                         let ppr = if first {
                             format!(
-                                r#"<w:numPr><w:ilvl w:val="{}"/><w:numId w:val="{num_id}"/></w:numPr>"#,
+                                r#"<w:numPr><w:ilvl w:val="{}"/><w:numId w:val="{num_id}"/></w:numPr>{spacing}"#,
                                 level.min(8)
                             )
                         } else {
-                            format!(r#"<w:ind w:left="{}"/>"#, 720 * (level + 1))
+                            format!(r#"{spacing}<w:ind w:left="{}"/>"#, 720 * (level + 1))
                         };
                         self.para(Some("ListParagraph"), &ppr, &c);
                     }
@@ -848,7 +870,11 @@ impl<'a> Writer<'a> {
                 crate::convert::string_literal(&self.layout.body_font)
             ),
             None => match attrs["src"].as_str().filter(|s| !s.is_empty()) {
-                Some(s) => s.to_string(),
+                // A cropped picture is drawn cropped (see Engine::rasterize).
+                Some(s) => match crate::convert::crop_of(attrs) {
+                    Some([l, t, r, b]) => format!("crop:{l},{t},{r},{b}:{s}"),
+                    None => s.to_string(),
+                },
                 None => return,
             },
         };

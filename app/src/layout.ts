@@ -34,6 +34,7 @@ export type Layout = {
   mirrorEven: boolean;
   contents: { title: string; dots: boolean; pageNumbers: string; indent: number; boldTopLevel: boolean };
   references: { title: string; fontSize: number; spacing: string; hangingIndent: boolean };
+  lists: { itemSpacing: number; around: number; indent: number; gap: number };
   styles: Styles;
 };
 
@@ -764,6 +765,28 @@ export function contentsDialog() {
       ),
     );
   });
+}
+
+export function listsDialog() {
+  formDialog(
+    "Lists",
+    "For every bullet and numbered list. Lines inside an item follow the line spacing of the text (Home → line spacing, or the Body text style).",
+    (body, d) => {
+      body.className = "lf-list";
+      d.lists ??= { itemSpacing: 0, around: 0, indent: 0, gap: 0 };
+      body.append(
+        ...fieldRow(
+          [
+            { kind: "number", key: "itemSpacing", label: "Extra space between items", min: 0, max: 30, step: 1, unit: "pt" },
+            { kind: "number", key: "around", label: "Extra space before and after a list", min: 0, max: 40, step: 1, unit: "pt" },
+            { kind: "number", key: "indent", label: "Indent from the margin", min: 0, max: 6, step: 0.5, unit: "em" },
+            { kind: "number", key: "gap", label: "Gap after the bullet or number (0 = normal)", min: 0, max: 4, step: 0.25, unit: "em" },
+          ],
+          d.lists as unknown as Record<string, unknown>,
+        ),
+      );
+    },
+  );
 }
 
 export function referencesDialog() {

@@ -764,3 +764,60 @@ fn the_pdf_shows_tracked_changes_accepted() {
     assert!(text.contains("Kept added end."), "{text}");
     assert!(!text.contains("removed"));
 }
+
+#[test]
+fn lists_follow_line_spacing_and_list_settings() {
+    let item = |t: &str| json!({"type": "listItem", "content": [{"type": "paragraph", "attrs": {"lineHeight": 1.5}, "content": [{"type": "text", "text": t}]}]});
+    let doc = json!({"type": "doc", "content": [{"type": "bulletList", "content": [item("One"), item("Two")]}]});
+    let mut layout = scrift_core::layout::Layout::default();
+    layout.lists.item_spacing = 6.0;
+    layout.lists.indent = 1.0;
+    let options = scrift_core::convert::Options {
+        lang: "en".into(),
+        bibliography: None,
+        layout: layout.clone(),
+        markers: false,
+    };
+    let body = scrift_core::convert::to_typst_with(&doc, &options);
+    assert!(body.contains("#set par(leading: 1.12em)"), "{body}");
+    let source = scrift_core::template::document(&body, &layout, "en");
+    assert!(source.contains("#set list(indent: 1em"), "{source}");
+    assert!(source.contains("+ 6pt)"), "{source}");
+    compile_in(&doc, "apa", "en", &layout).expect("compiles");
+}
+
+#[test]
+fn crops_reach_the_pdf_and_word_pictures() {
+    let dir = std::env::temp_dir().join(format!("scrift-crop-test-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("assets")).unwrap();
+    // A 300 × 200 picture (SVG, so no image library is needed to make it).
+    std::fs::write(dir.join("assets/pic.svg"), r##"<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="#6b8"/></svg>"##).unwrap();
+    scrift_core::assets::set_crop(&dir, "pic.svg", Some([0.25, 0.1, 0.0, 0.3])).unwrap();
+    let doc = json!({"type": "doc", "content": [{"type": "figure", "attrs": {"src": "assets/pic.svg", "width": "50%"}, "content": [{"type": "text", "text": "A picture"}]}]});
+    let cropped = scrift_core::assets::apply_crops(&doc, &dir);
+    assert_eq!(
+        cropped["content"][0]["attrs"]["crop"],
+        json!([0.25, 0.1, 0.0, 0.3])
+    );
+    let body = scrift_core::convert::to_typst(&cropped);
+    assert!(body.contains("clip: true"), "{body}");
+    let mut engine = Engine::new(&dir);
+    let (_, w, h) = engine
+        .rasterize("crop:0.25,0.1,0,0.3:assets/pic.svg", 6.0)
+        .unwrap();
+    let ratio = w as f64 / h as f64;
+    assert!(
+        (ratio - 225.0 / 120.0).abs() < 0.03,
+        "cropped picture is 225 × 120: {w} × {h}"
+    );
+    // Taking the crop away, and odd values, are safe.
+    scrift_core::assets::set_crop(&dir, "pic.svg", None).unwrap();
+    assert!(scrift_core::assets::apply_crops(&doc, &dir)["content"][0]["attrs"]["crop"].is_null());
+    assert_eq!(
+        scrift_core::assets::clean_crop([0.9, f64::NAN, 0.45, -1.0]),
+        Some([0.45, 0.0, 0.45, 0.0])
+    );
+    assert_eq!(scrift_core::assets::clean_crop([0.0; 4]), None);
+    assert!(scrift_core::assets::set_crop(&dir, "../x.svg", Some([0.1; 4])).is_err());
+    let _ = std::fs::remove_dir_all(&dir);
+}

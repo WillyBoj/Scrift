@@ -39,7 +39,7 @@ import { citationDialog, crossRefDialog, editCitationAt } from "./dialogs";
 import { MathBlock, MathInline, equationDialog } from "./math";
 import * as comments from "./comments";
 import { FILL_COLORS, Highlight, TextStyle, colorPicker, setupFormatting } from "./format";
-import { documentText, getFonts, clearLayout, contentsDialog, headerFooterDialog, headingStylesDialog, loadLayout, paragraphDefaults, referencesDialog, setupLayout, styleEditorDialog } from "./layout";
+import { documentText, getFonts, clearLayout, contentsDialog, headerFooterDialog, headingStylesDialog, listsDialog, loadLayout, paragraphDefaults, referencesDialog, setupLayout, styleEditorDialog } from "./layout";
 import { ParagraphFormatting, setupParagraph } from "./paragraph";
 import { setupSplitters, setupZoom } from "./panes";
 import type { CollabHooks } from "./collab";
@@ -609,6 +609,7 @@ const commands: Record<string, () => void> = {
   tableFitColumns: () => editor.chain().focus().setEqualColumns(false).run(),
   headerFooter: () => headerFooterDialog(),
   contentsStyle: () => contentsDialog(),
+  listsStyle: () => hasDoc && listsDialog(),
   referencesStyle: () => referencesDialog(),
   nav: () => toggleNav(),
   crossRef: () => crossRefDialog(editor),

@@ -17,6 +17,10 @@ pub const IMAGE_EXTENSIONS: &[&str] = &["pdf", "svg", "png", "jpg", "jpeg", "gif
 struct Manifest {
     #[serde(default)]
     files: BTreeMap<String, Origin>,
+    /// Crops (image library → Crop): left, top, right, bottom, each a
+    /// fraction of the picture's width or height. The file is not changed.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    crops: BTreeMap<String, [f64; 4]>,
 }
 
 /// Where an image came from.
@@ -45,6 +49,8 @@ pub struct AssetInfo {
     /// original has a newer version) or `missing` (original not found,
     /// e.g. on another computer).
     pub source_status: String,
+    /// The crop, if any: left, top, right, bottom as fractions.
+    pub crop: Option<[f64; 4]>,
 }
 
 fn secs(t: SystemTime) -> u64 {
@@ -209,6 +215,7 @@ pub fn list(root: &Path) -> Vec<AssetInfo> {
                 modified: meta.modified().map(secs).unwrap_or(0),
                 source: origin.map(|o| o.source.clone()),
                 source_status: source_status.into(),
+                crop: manifest.crops.get(&name).copied(),
                 name,
             })
         })
@@ -288,6 +295,9 @@ pub fn rename(root: &Path, name: &str, new_stem: &str) -> Result<String, String>
     if let Some(origin) = manifest.files.remove(name) {
         manifest.files.insert(new_name.clone(), origin);
     }
+    if let Some(crop) = manifest.crops.remove(name) {
+        manifest.crops.insert(new_name.clone(), crop);
+    }
     save(root, &manifest)?;
     Ok(new_name)
 }
@@ -299,7 +309,67 @@ pub fn delete(root: &Path, name: &str) -> Result<(), String> {
         .map_err(|e| format!("Could not delete {name}: {e}"))?;
     let mut manifest = load(root);
     manifest.files.remove(name);
+    manifest.crops.remove(name);
     save(root, &manifest)
+}
+
+/// A crop made safe: each side 0–45 %, and at least 10 % of the picture
+/// left each way. None if nothing is cut off.
+pub fn clean_crop(c: [f64; 4]) -> Option<[f64; 4]> {
+    let mut c = c.map(|v| {
+        if v.is_finite() {
+            v.clamp(0.0, 0.45)
+        } else {
+            0.0
+        }
+    });
+    for (a, b) in [(0, 2), (1, 3)] {
+        let over = c[a] + c[b] - 0.9;
+        if over > 0.0 {
+            c[a] -= over / 2.0;
+            c[b] -= over / 2.0;
+        }
+    }
+    let c = c.map(|v| (v * 10000.0).round() / 10000.0);
+    c.iter().any(|v| *v > 0.0).then_some(c)
+}
+
+/// Crops a picture (or takes the crop away with None).
+pub fn set_crop(root: &Path, name: &str, crop: Option<[f64; 4]>) -> Result<(), String> {
+    check_name(name)?;
+    let mut manifest = load(root);
+    match crop.and_then(clean_crop) {
+        Some(c) => manifest.crops.insert(name.to_string(), c),
+        None => manifest.crops.remove(name),
+    };
+    save(root, &manifest)
+}
+
+/// The document with each figure given the crop of its picture (as the
+/// figure's `crop` attribute), ready to be typeset or exported.
+pub fn apply_crops(doc: &serde_json::Value, root: &Path) -> serde_json::Value {
+    let crops = load(root).crops;
+    let mut doc = doc.clone();
+    if !crops.is_empty() {
+        add_crops(&mut doc, &crops);
+    }
+    doc
+}
+
+fn add_crops(node: &mut serde_json::Value, crops: &BTreeMap<String, [f64; 4]>) {
+    if node["type"] == "figure"
+        && let Some(name) = node["attrs"]["src"]
+            .as_str()
+            .and_then(|s| s.strip_prefix("assets/"))
+        && let Some(c) = crops.get(name)
+    {
+        node["attrs"]["crop"] = serde_json::json!(c);
+    }
+    if let Some(content) = node["content"].as_array_mut() {
+        for child in content {
+            add_crops(child, crops);
+        }
+    }
 }
 
 #[cfg(test)]

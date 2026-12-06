@@ -546,8 +546,10 @@ fn compile(
         layout: layout.clone(),
         markers: true,
     };
+    // Crops from the image library go onto the figures that use them.
+    let cropped = assets::apply_crops(&doc, &open.folder);
     let source = template::document(
-        &convert::to_typst_with(&doc, &options),
+        &convert::to_typst_with(&cropped, &options),
         &layout,
         &open.language,
     );
@@ -1077,10 +1079,31 @@ fn set_track_changes(window: Window, state: State<AppState>, on: bool) -> Result
     })
 }
 
+/// Crops a picture in the image library (None takes the crop away). The
+/// file itself is not changed.
+#[tauri::command]
+fn set_asset_crop(
+    window: Window,
+    state: State<AppState>,
+    name: String,
+    crop: Option<[f64; 4]>,
+) -> Result<(), String> {
+    with_doc(&state, &window, |doc| {
+        assets::set_crop(&doc.folder, &name, crop)?;
+        doc.dirty = true;
+        Ok(())
+    })
+}
+
 /// Saves a copy of a picture from the document's library where the person
 /// chose (when its original isn't on this computer).
 #[tauri::command]
-fn save_asset_copy(window: Window, state: State<AppState>, relative: String, dest: String) -> Result<(), String> {
+fn save_asset_copy(
+    window: Window,
+    state: State<AppState>,
+    relative: String,
+    dest: String,
+) -> Result<(), String> {
     let rel = Path::new(&relative);
     if rel.is_absolute()
         || !rel.starts_with("assets")
@@ -1414,7 +1437,8 @@ fn export_word(
             engine.rasterize(src, width)
         }
     };
-    let bytes = scrift_core::docx::export(&doc, &folder, &options, &mut raster)?;
+    let cropped = assets::apply_crops(&doc, &folder);
+    let bytes = scrift_core::docx::export(&cropped, &folder, &options, &mut raster)?;
     // The engine typeset a picture; the next preview typesets the document again.
     open.last = None;
     // Written beside the target first, so a failed save never leaves half a file.
@@ -1671,7 +1695,8 @@ pub fn run() {
             export_pdf,
             open_file,
             show_in_folder,
-            save_asset_copy
+            save_asset_copy,
+            set_asset_crop
         ])
         .build(tauri::generate_context!())
         .expect("error while starting Scrift")

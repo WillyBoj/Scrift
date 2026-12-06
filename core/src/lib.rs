@@ -115,6 +115,25 @@ impl Engine {
     /// (from [`drawing::to_typst`]), which is drawn at most `width_cm` wide.
     pub fn rasterize(&mut self, src: &str, width_cm: f64) -> Result<(Vec<u8>, u32, u32), String> {
         let width = width_cm.clamp(1.0, 40.0);
+        // `crop:l,t,r,b:path`: a picture cut down to its crop.
+        if let Some(rest) = src.strip_prefix("crop:")
+            && let Some((nums, path)) = rest.split_once(':')
+        {
+            let v: Vec<f64> = nums.split(',').filter_map(|n| n.parse().ok()).collect();
+            if v.len() == 4
+                && let Some(c) = assets::clean_crop([v[0], v[1], v[2], v[3]])
+            {
+                let source = format!(
+                    "#set page(width: auto, height: auto, margin: 0pt, fill: white)\n#{}",
+                    convert::cropped_image(
+                        &convert::string_literal(path),
+                        &format!("{width:.2}cm"),
+                        c
+                    )
+                );
+                return self.raster_of(&source);
+            }
+        }
         let source = if let Some(code) = src.strip_prefix("drawing:") {
             format!(
                 "#set page(width: auto, height: auto, margin: 4pt, fill: white)\n#context {{ let d = {code}; let s = measure(d); let r = calc.min(1.0, {width:.2}cm / s.width); scale(r * 100%, reflow: true, d) }}"
@@ -125,7 +144,12 @@ impl Engine {
                 convert::string_literal(src),
             )
         };
-        let compiled = self.compile(&source).map_err(|p| {
+        self.raster_of(&source)
+    }
+
+    /// The first page of a small Typst source as a PNG (about 220 dpi).
+    fn raster_of(&mut self, source: &str) -> Result<(Vec<u8>, u32, u32), String> {
+        let compiled = self.compile(source).map_err(|p| {
             p.into_iter()
                 .map(|p| p.message)
                 .collect::<Vec<_>>()

@@ -64,6 +64,8 @@ pub struct Layout {
     pub mirror_even: bool,
     pub contents: ContentsStyle,
     pub references: ReferencesStyle,
+    /// Bullet and numbered lists (Layout → Lists).
+    pub lists: ListsStyle,
     /// Changes made in the style editor, on top of the design.
     pub styles: Styles,
 }
@@ -257,6 +259,22 @@ pub struct ReferencesStyle {
     pub hanging_indent: bool,
     /// The title is a numbered Heading 1, like the document's own headings.
     pub numbered: bool,
+}
+
+/// Bullet and numbered lists. Lines inside items follow the body text's
+/// line spacing; these settings add to it.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default, rename_all = "camelCase")]
+pub struct ListsStyle {
+    /// Extra space between items, in pt (0: items as close as lines).
+    pub item_spacing: f64,
+    /// Extra space before and after a list, in pt.
+    pub around: f64,
+    /// Indent of the bullet or number from the margin, in em.
+    pub indent: f64,
+    /// Gap between the bullet or number and the text, in em (0: Typst's
+    /// own, 0.5 em).
+    pub gap: f64,
 }
 
 impl Default for HeadingStyle {
@@ -454,6 +472,7 @@ impl Layout {
             mirror_even: false,
             contents: ContentsStyle::default(),
             references: ReferencesStyle::default(),
+            lists: ListsStyle::default(),
             styles: Styles::default(),
         };
         match design {
@@ -607,6 +626,10 @@ impl Layout {
             "right",
         );
         l.contents.indent = clamp(l.contents.indent, 0.0, 5.0, 1.5);
+        l.lists.item_spacing = clamp(l.lists.item_spacing, 0.0, 30.0, 0.0);
+        l.lists.around = clamp(l.lists.around, 0.0, 40.0, 0.0);
+        l.lists.indent = clamp(l.lists.indent, 0.0, 6.0, 0.0);
+        l.lists.gap = clamp(l.lists.gap, 0.0, 4.0, 0.0);
         l.references.font_size = if l.references.font_size == 0.0 {
             0.0
         } else {
@@ -1026,6 +1049,35 @@ pub fn setup(layout: &Layout, lang: &str) -> String {
     );
     if body.align == "center" || body.align == "right" {
         let _ = writeln!(s, "#set align({})", body.align);
+    }
+
+    // Lists: lines follow the body's line spacing (Typst's default for tight
+    // lists); Layout → Lists adds space between items and around the list.
+    let ls = &l.lists;
+    let mut list_args = vec![];
+    if ls.indent > 0.0 {
+        list_args.push(format!("indent: {}em", num(ls.indent)));
+    }
+    if ls.gap > 0.0 {
+        list_args.push(format!("body-indent: {}em", num(ls.gap)));
+    }
+    if ls.item_spacing > 0.0 {
+        list_args.push(format!(
+            "spacing: {}em + {}pt",
+            num(leading),
+            num(ls.item_spacing)
+        ));
+    }
+    if !list_args.is_empty() {
+        for kind in ["list", "enum"] {
+            let _ = writeln!(s, "#set {kind}({})", list_args.join(", "));
+        }
+    }
+    if ls.around > 0.0 {
+        let gap = format!("{}em + {}pt", num(leading), num(body.below + ls.around));
+        for kind in ["list", "enum"] {
+            let _ = writeln!(s, "#show {kind}: set block(above: {gap}, below: {gap})");
+        }
     }
 
     // Headings

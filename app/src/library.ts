@@ -4,6 +4,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
+import { openCropDialog, type Crop } from "./crop";
 import type { Editor } from "@tiptap/core";
 
 export type AssetInfo = {
@@ -14,6 +15,8 @@ export type AssetInfo = {
   modified: number;
   source: string | null;
   source_status: "none" | "linked" | "changed" | "missing";
+  /** left, top, right, bottom as fractions; the file itself is uncut. */
+  crop: Crop | null;
 };
 type ImportedFigure = { src: string; label: string };
 
@@ -194,6 +197,7 @@ export class ImageLibrary {
         : figures.length === 1
           ? `Figure ${figures[0]}`
           : `Figures ${figures.join(", ")}`;
+    if (a.crop) meta.textContent += " · cropped";
     info.append(name, meta);
 
     if (a.source_status === "changed") {
@@ -225,6 +229,7 @@ export class ImageLibrary {
     btn("Insert", "Insert as a figure at the cursor", () => this.insert(a));
     btn("Replace", "Replace with another file; figures using it update", () => this.replace(a));
     btn("Rename", "Rename the image file", () => this.rename(a, name));
+    btn("Crop", a.crop ? "Change or take away the crop" : "Cut the picture down; the file is not changed", () => void this.crop(a));
     const original = !!a.source && (a.source_status === "linked" || a.source_status === "changed");
     btn(
       original ? "Show original" : "Save a copy",
@@ -270,6 +275,23 @@ export class ImageLibrary {
     this.setStatus(`Updated ${changed.length} image${changed.length > 1 ? "s" : ""}`);
     this.onFilesChanged();
     await this.refresh();
+  }
+
+  private async crop(a: AssetInfo) {
+    const url = await thumbnailUrl(a.name, a.modified);
+    if (!url) return this.setStatus(`${a.name} could not be shown`, true);
+    openCropDialog(a.name, url, a.crop, (crop) => {
+      void (async () => {
+        try {
+          await invoke("set_asset_crop", { name: a.name, crop });
+          this.setStatus(crop ? `Cropped ${a.name}` : `Took the crop away from ${a.name}`);
+          this.onFilesChanged();
+        } catch (e) {
+          this.setStatus(String(e), true);
+        }
+        await this.refresh();
+      })();
+    });
   }
 
   private async replace(a: AssetInfo) {

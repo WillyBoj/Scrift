@@ -129,7 +129,10 @@ A tour of everything Scrift does, tab by tab. For installing, see the
     (keys V, B, R, E, D, T, A, L). Click on the page for a shape of the
     usual size, or drag to draw one.
   - Double-click a shape (or press Enter) to write in it; Enter starts a new
-    line, Ctrl+Enter or a click elsewhere finishes.
+    line, Ctrl+Enter or a click elsewhere finishes. Parts of the text can be
+    formatted on their own: select them and use the bar by the box (bold,
+    italic, size, colour, highlight; ✕ takes the formatting off), or Ctrl+B
+    and Ctrl+I.
   - Arrows: drag from one shape to another. They stay attached and find
     their own path when shapes move; *Leaves from* and *Arrives at* choose
     the sides. Drag from the middle of an arrow to start a side branch, as
@@ -149,7 +152,12 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   unused ones. *Show original* opens the folder of the original file (an R
   or Stata figure, say); when the original isn't on this computer, *Save a
   copy* saves the document's own copy where you choose. The pictures
-  themselves are stored inside the `.scrift` file. Images brought in with *Import* or *Figure*
+  themselves are stored inside the `.scrift` file. **Crop** cuts a picture
+  down: drag the edges or corners of the frame (or type the percentages).
+  The file is not changed, so the crop can be changed or taken away later,
+  PDF figures stay sharp, and it stays when R or Stata writes a new
+  version. Every figure using the picture shows the crop, in the PDF and
+  the Word copy. Images brought in with *Import* or *Figure*
   remember their original file: when R or Stata writes a new version, the
   panel shows **Update available**, and one click (or *Update all*) brings it
   in. Images dragged in from Explorer don't know their original; use
@@ -293,7 +301,12 @@ A tour of everything Scrift does, tab by tab. For installing, see the
 - In two- or three-column layouts, set a figure or table to **Across all
   columns** to span the page.
 - **Home → Paragraph**: bullet shape (• – ◦ ▪ ‣) and numbering style
-  (1. 1) a) a. i. A. I.) for the list the cursor is in.
+  (1. 1) a) a. i. A. I.) for the list the cursor is in. Lists follow the
+  line spacing of their text (the line spacing button, or the Body text
+  style).
+- **Layout → Lists**: for every list, extra space between items and before
+  and after the list, the indent from the margin, and the gap after the
+  bullet or number.
 - The indicator next to the document name shows **Saving…**, **Saved**
   (with the time, and "to OneDrive" when the file is in a OneDrive folder),
   **Unsaved changes** or **Not saved**. Click it to save now.

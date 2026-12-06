@@ -62,6 +62,54 @@ fn markup(text: &str) -> String {
         .join(" \\ ")
 }
 
+/// Text formatted in parts (bold, italic, size, colour, highlight) as
+/// Typst markup. Each run: `{"text", "b", "i", "size", "color", "hl"}`.
+fn rich_markup(runs: &[Value]) -> String {
+    let mut out = String::new();
+    let mut total = 0;
+    for r in runs.iter().take(500) {
+        let raw = r["text"].as_str().unwrap_or("");
+        total += raw.len();
+        if total > 4000 {
+            break;
+        }
+        // Lines inside a run end with a line break (`\`), as in `markup`.
+        let text = raw.split('\n').map(escape).collect::<Vec<_>>().join(" \\ ");
+        if text.is_empty() {
+            continue;
+        }
+        let mut args = vec![];
+        // Set only where the part differs from the box: bold in a plain box,
+        // or plain in a bold one.
+        match r["b"].as_bool() {
+            Some(true) => args.push("weight: \"bold\"".to_string()),
+            Some(false) => args.push("weight: \"regular\"".to_string()),
+            None => {}
+        }
+        match r["i"].as_bool() {
+            Some(true) => args.push("style: \"italic\"".to_string()),
+            Some(false) => args.push("style: \"normal\"".to_string()),
+            None => {}
+        }
+        if let Some(size) = r["size"].as_f64().filter(|v| v.is_finite()) {
+            args.push(format!("size: {}", pt(size.clamp(5.0, 40.0))));
+        }
+        if let Some(c) = r["color"].as_str().and_then(css_color) {
+            args.push(format!("fill: {c}"));
+        }
+        let mut piece = if args.is_empty() {
+            text
+        } else {
+            format!("#text({})[{text}]", args.join(", "))
+        };
+        if let Some(h) = r["hl"].as_str().and_then(css_color) {
+            piece = format!("#highlight(fill: {h})[{piece}]");
+        }
+        out.push_str(&piece);
+    }
+    out
+}
+
 fn stroke(line: f64, paint: &Option<String>, dash: bool) -> String {
     match paint {
         Some(p) if line > 0.0 => format!(
@@ -131,7 +179,10 @@ fn write_shape(out: &mut String, s: &Value) {
     let ink = color(&s["color"], Some("#000000")).unwrap_or_else(|| "black".into());
     let stroke = stroke(line, &paint, dash);
     let fill = fill.unwrap_or_else(|| "none".into());
-    let text = markup(s["text"].as_str().unwrap_or(""));
+    let text = match s["rich"].as_array() {
+        Some(runs) if !runs.is_empty() => rich_markup(runs),
+        _ => markup(s["text"].as_str().unwrap_or("")),
+    };
     let mut text_args = format!("size: {}, fill: {ink}", pt(size));
     if bold {
         text_args.push_str(", weight: \"bold\"");
@@ -334,6 +385,24 @@ mod tests {
         assert!(code.contains("line(start: (70pt, 50pt)"));
         assert!(code.contains("[yes]"));
         assert!(code.contains("style: \"italic\""));
+    }
+
+    #[test]
+    fn parts_of_the_text_can_be_formatted() {
+        let d = json!({"w": 200, "h": 80, "shapes": [{"kind": "box", "x": 0, "y": 0, "w": 200, "h": 80, "text": "x",
+            "rich": [{"text": "Participants", "b": true, "size": 12}, {"text": "\nN = 16 685 #x", "hl": "#fff59d"},
+                     {"text": " data", "i": true, "color": "#901a1e"}, {"text": "bad", "color": "red); panic("}]}], "links": []});
+        let code = to_typst(&d).unwrap();
+        assert!(
+            code.contains("#text(weight: \"bold\", size: 12pt)[Participants]"),
+            "{code}"
+        );
+        assert!(
+            code.contains("#highlight(fill: rgb(\"#fff59d\"))[ \\ N = 16~685 \\#x]"),
+            "{code}"
+        );
+        assert!(code.contains("style: \"italic\", fill: rgb(\"#901a1e\"))[ data]"));
+        assert!(!code.contains("panic"));
     }
 
     #[test]

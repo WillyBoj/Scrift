@@ -12,6 +12,18 @@ export type Kind = "box" | "ellipse" | "diamond" | "text";
 export type Side = "top" | "bottom" | "left" | "right";
 type Pt = [number, number];
 
+/** A piece of a box's text with its own formatting (Shape.rich). */
+export interface Run {
+  text: string;
+  b?: boolean;
+  i?: boolean;
+  /** pt */
+  size?: number;
+  color?: string;
+  /** highlight colour */
+  hl?: string;
+}
+
 export interface Shape {
   id: string;
   kind: Kind;
@@ -20,6 +32,8 @@ export interface Shape {
   w: number;
   h: number;
   text: string;
+  /** The text formatted in parts; `text` then holds the same words, plain. */
+  rich?: Run[];
   size?: number;
   bold?: boolean;
   italic?: boolean;
@@ -237,7 +251,24 @@ function head(tip: Pt, from: Pt, line: number): { tri: Pt[]; inner: Pt } | null 
  */
 const TEXT_SCALE = 4;
 
-function textBlock(parent: Element, x: number, y: number, w: number, h: number, text: string, style: Partial<CSSStyleDeclaration>, cls = "dz-text") {
+/** Spans for formatted text, sizes multiplied by `k`. */
+export function runSpans(runs: Run[], k: number): HTMLElement[] {
+  return runs.map((r) => {
+    const span = document.createElement("span");
+    span.textContent = r.text;
+    if (r.b) span.style.fontWeight = "700";
+    if (r.i) span.style.fontStyle = "italic";
+    if (r.size) {
+      span.style.fontSize = `${r.size * k}px`;
+      span.dataset.size = String(r.size);
+    }
+    if (r.color) span.style.color = r.color;
+    if (r.hl) span.style.backgroundColor = r.hl;
+    return span;
+  });
+}
+
+function textBlock(parent: Element, x: number, y: number, w: number, h: number, text: string | Run[], style: Partial<CSSStyleDeclaration>, cls = "dz-text") {
   const k = TEXT_SCALE;
   const holder = el("g", { transform: `translate(${x} ${y}) scale(${1 / k})` }, parent);
   const fo = el("foreignObject", { x: 0, y: 0, width: Math.max(w, 1) * k, height: Math.max(h, 1) * k }, holder);
@@ -245,7 +276,13 @@ function textBlock(parent: Element, x: number, y: number, w: number, h: number, 
   const div = document.createElement("div");
   div.className = cls;
   Object.assign(div.style, style);
-  if (cls === "dz-label") div.append(Object.assign(document.createElement("span"), { textContent: text }));
+  if (Array.isArray(text)) {
+    // One block holding the pieces, so they flow as lines of text.
+    const lines = document.createElement("div");
+    lines.append(...runSpans(text, k));
+    div.append(lines);
+  }
+  else if (cls === "dz-label") div.append(Object.assign(document.createElement("span"), { textContent: text }));
   else div.textContent = text;
   fo.append(div);
   return holder;
@@ -292,7 +329,7 @@ export function drawInto(g: SVGGElement, d: Drawing, hit = false) {
     const inset = Math.min(Math.max(size * 0.5, 2), 10);
     const [tx, tw] = s.kind === "diamond" ? [s.x + s.w * 0.2, s.w * 0.6] : [s.x + inset, s.w - 2 * inset];
     const [ty, th] = s.kind === "diamond" ? [s.y, s.h] : [s.y + inset, s.h - 2 * inset];
-    textBlock(grp, tx, ty, tw, th, s.text, {
+    textBlock(grp, tx, ty, tw, th, s.rich?.length ? s.rich : s.text, {
       fontSize: `${size}px`,
       fontWeight: s.bold ? "700" : "400",
       fontStyle: s.italic ? "italic" : "normal",
@@ -664,7 +701,7 @@ export function openDrawingEditor(initial: string | null, onSave: (json: string)
     | { kind: "connect"; start: Pt; from?: string; now: Pt }
     | { kind: "end"; id: string; end: "a" | "b"; snapshot: string; moved: boolean };
   let drag: Drag | null = null;
-  let editing: HTMLTextAreaElement | null = null;
+  let editing: HTMLElement | null = null;
 
   svg.addEventListener("mousedown", (e) => {
     if (e.button !== 0) return;
@@ -851,21 +888,15 @@ export function openDrawingEditor(initial: string | null, onSave: (json: string)
     const s = shapeById(id);
     const l = linkById(id);
     if (!s && !l?.pts) return;
+    if (s) return startRichEditing(s);
     sel = new Set([id]);
     drawOverlay();
     const ta = document.createElement("textarea");
     ta.className = "dz-edit";
     let rect: [number, number, number, number];
     let size: number;
-    if (s) {
-      rect = [s.x, s.y, s.w, s.h];
-      size = s.size ?? 10;
-      ta.value = s.text;
-      ta.style.textAlign = s.align ?? "center";
-      ta.style.fontWeight = s.bold ? "700" : "400";
-      ta.style.fontStyle = s.italic ? "italic" : "normal";
-      ta.placeholder = "Write here";
-    } else {
+    // An arrow's label (shapes use startRichEditing).
+    {
       const [mx, my] = midpoint(l!.pts!);
       rect = [mx - 70, my - 14, 140, 28];
       size = l!.size ?? 9;
@@ -895,7 +926,6 @@ export function openDrawingEditor(initial: string | null, onSave: (json: string)
       editing = null;
       ta.remove();
       const text = ta.value.replace(/\s+$/, "");
-      if (s && text !== s.text) (undo.push(before), (redo.length = 0), (s.text = text));
       if (l && text !== (l.text ?? "")) (undo.push(before), (redo.length = 0), (l.text = text));
       changed();
       box.focus();
@@ -916,6 +946,172 @@ export function openDrawingEditor(initial: string | null, onSave: (json: string)
   }
   function finishEditing() {
     editing?.blur();
+  }
+
+  /**
+   * Writing in a shape: the text can be formatted in parts (Ctrl+B, Ctrl+I
+   * or the bar above the box: size, colour, highlight).
+   */
+  function startRichEditing(s: Shape) {
+    sel = new Set([s.id]);
+    drawOverlay();
+    const base = s.size ?? 10;
+    const ed = document.createElement("div");
+    ed.className = "dz-edit dz-rich";
+    ed.contentEditable = "true";
+    ed.spellcheck = true;
+    if (s.rich?.length) ed.append(...runSpans(s.rich, zoom));
+    else ed.textContent = s.text;
+    const rect = [s.x, s.y, Math.max(s.w, 60), Math.max(s.h, 22)];
+    Object.assign(ed.style, {
+      left: `${rect[0] * zoom}px`,
+      top: `${rect[1] * zoom}px`,
+      width: `${rect[2] * zoom}px`,
+      minHeight: `${rect[3] * zoom}px`,
+      fontSize: `${base * zoom}px`,
+      textAlign: s.align ?? "center",
+      fontWeight: s.bold ? "700" : "400",
+      fontStyle: s.italic ? "italic" : "normal",
+      color: s.color || "#000000",
+    });
+
+    // The bar above the box.
+    const bar = document.createElement("div");
+    bar.className = "dz-format";
+    // Above the box, or below it when the box is at the top of the page.
+    const above = rect[1] * zoom - 38;
+    Object.assign(bar.style, { left: `${rect[0] * zoom}px`, top: `${above >= 0 ? above : (rect[1] + rect[3]) * zoom + 6}px` });
+    let saved: Range | null = null;
+    const remember = () => {
+      const r = window.getSelection()?.rangeCount ? window.getSelection()!.getRangeAt(0) : null;
+      if (r && ed.contains(r.commonAncestorContainer)) saved = r.cloneRange();
+    };
+    const restore = () => {
+      ed.focus();
+      if (saved) {
+        const sel = window.getSelection()!;
+        sel.removeAllRanges();
+        sel.addRange(saved);
+      }
+    };
+    const exec = (cmd: string, value?: string) => {
+      restore();
+      document.execCommand("styleWithCSS", false, "true");
+      document.execCommand(cmd, false, value);
+      remember();
+      centre();
+    };
+    const button = (label: string, title: string, fn: () => void, cls = "") => {
+      const b = Object.assign(document.createElement("button"), { className: `small ${cls}`, innerHTML: label, title });
+      b.addEventListener("mousedown", (e) => e.preventDefault());
+      b.onclick = fn;
+      bar.append(b);
+    };
+    button("<b>B</b>", "Bold (Ctrl+B)", () => exec("bold"));
+    button("<i>I</i>", "Italic (Ctrl+I)", () => exec("italic"));
+    const sizeSel = document.createElement("select");
+    sizeSel.title = "Size of the selected text";
+    sizeSel.append(new Option("Size", ""));
+    for (const pt of [7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24]) sizeSel.append(new Option(`${pt} pt`, String(pt)));
+    sizeSel.addEventListener("change", () => {
+      const pt = Number(sizeSel.value);
+      sizeSel.value = "";
+      if (!pt) return;
+      restore();
+      // Mark the selection, then turn the marks into sized spans.
+      document.execCommand("styleWithCSS", false, "false");
+      document.execCommand("fontSize", false, "7");
+      ed.querySelectorAll('font[size="7"]').forEach((f) => {
+        const span = document.createElement("span");
+        span.dataset.size = String(pt);
+        span.style.fontSize = `${pt * zoom}px`;
+        span.append(...Array.from(f.childNodes));
+        span.querySelectorAll<HTMLElement>("[data-size]").forEach((inner) => {
+          delete inner.dataset.size;
+          inner.style.fontSize = "";
+        });
+        f.replaceWith(span);
+      });
+      remember();
+      centre();
+    });
+    bar.append(sizeSel);
+    const colour = Object.assign(document.createElement("input"), { type: "color", value: "#901a1e", title: "Colour of the selected text" });
+    colour.addEventListener("input", () => exec("foreColor", colour.value));
+    bar.append(colour);
+    for (const [c, name] of [
+      ["#fff59d", "yellow"],
+      ["#c8e6c9", "green"],
+      ["#bbdefb", "blue"],
+      ["#f8bbd0", "pink"],
+    ]) {
+      const b = document.createElement("button");
+      b.className = "small dz-hl";
+      b.style.background = c;
+      b.title = `Highlight the selected text ${name}`;
+      b.addEventListener("mousedown", (e) => e.preventDefault());
+      b.onclick = () => exec("hiliteColor", c);
+      bar.append(b);
+    }
+    button("✕", "Take the formatting off the selected text", () => {
+      exec("removeFormat");
+      exec("hiliteColor", "transparent");
+    });
+
+    const shown = layer.querySelector(`[data-id="${CSS.escape(s.id)}"] foreignObject`)?.parentElement as SVGElement | null | undefined;
+    if (shown) shown.style.opacity = "0";
+    const centre = () => {
+      ed.style.paddingTop = "2px";
+      const free = rect[3] * zoom - ed.scrollHeight;
+      ed.style.paddingTop = `${Math.max(2, free / 2)}px`;
+    };
+    const before = JSON.stringify(d);
+    const commit = () => {
+      if (editing !== ed) return;
+      editing = null;
+      ed.remove();
+      bar.remove();
+      const runs = domToRuns(ed, s, zoom);
+      const text = runs.map((r) => r.text).join("").replace(/\s+$/, "");
+      const plain = runs.every((r) => Object.keys(r).length === 1);
+      const next = plain || !text ? undefined : trimRuns(runs);
+      if (text !== s.text || JSON.stringify(next) !== JSON.stringify(s.rich)) {
+        undo.push(before);
+        redo.length = 0;
+        s.text = text;
+        if (next) s.rich = next;
+        else delete s.rich;
+      }
+      changed();
+      box.focus();
+    };
+    ed.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Escape" || (e.key === "Enter" && (e.ctrlKey || e.metaKey))) {
+        e.preventDefault();
+        commit();
+      }
+    });
+    ed.addEventListener("input", centre);
+    for (const ev of ["keyup", "mouseup"]) ed.addEventListener(ev, remember);
+    ed.addEventListener("blur", (e) => {
+      // Using the bar (a size or colour) is not leaving the box.
+      if (e.relatedTarget instanceof Node && bar.contains(e.relatedTarget)) return;
+      setTimeout(() => {
+        if (document.activeElement && bar.contains(document.activeElement)) return;
+        commit();
+      }, 0);
+    });
+    for (const c of [sizeSel, colour]) c.addEventListener("blur", () => setTimeout(() => !ed.contains(document.activeElement) && !bar.contains(document.activeElement) && commit(), 0));
+    paper.append(ed, bar);
+    centre();
+    editing = ed;
+    ed.focus();
+    const range = document.createRange();
+    range.selectNodeContents(ed);
+    window.getSelection()?.removeAllRanges();
+    window.getSelection()?.addRange(range);
+    remember();
   }
 
   // ---- Editing commands ----
@@ -1109,8 +1305,15 @@ export function openDrawingEditor(initial: string | null, onSave: (json: string)
       const g1 = section(ss.length > 1 ? `${ss.length} shapes` : s.kind === "text" ? "Text" : s.kind === "ellipse" ? "Ellipse" : s.kind === "diamond" ? "Diamond" : "Box");
       if (ss.length === 1) {
         const ta = Object.assign(document.createElement("textarea"), { className: "tdz-notes", rows: 3, value: s.text });
-        ta.onchange = () => setAll(ss, (x) => (x.text = ta.value.replace(/\s+$/, "")));
+        ta.onchange = () =>
+          setAll(ss, (x) => {
+            x.text = ta.value.replace(/\s+$/, "");
+            delete x.rich;
+          });
         field(g1, "Text", ta, true);
+        if (s.rich?.length) {
+          props.append(Object.assign(document.createElement("p"), { className: "dz-note", textContent: "Parts of this text are formatted. Double-click the box to change them; typing here makes the text plain again." }));
+        }
       }
       field(g1, "Kind", sel_([["box", "Box"], ["ellipse", "Ellipse"], ["diamond", "Diamond"], ["text", "Text only"]], s.kind, (v) => setAll(ss, (x) => (x.kind = v as Kind))));
       field(g1, "Text size", numIn(s.size ?? 10, 5, 40, 0.5, (v) => setAll(ss, (x) => (x.size = v))));
@@ -1257,6 +1460,84 @@ export function openDrawingEditor(initial: string | null, onSave: (json: string)
 function bodySize() {
   const v = Number(getComputedStyle(document.documentElement).getPropertyValue("--doc-size"));
   return v > 0 ? Math.round(v * 10) / 10 : 11;
+}
+
+/** A CSS colour as #rrggbb, or undefined for none/transparent. */
+function hexColour(c: string): string | undefined {
+  if (/^#[0-9a-f]{6}$/i.test(c)) return c.toLowerCase();
+  const m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/.exec(c);
+  if (!m || (m[4] !== undefined && Number(m[4]) === 0)) return undefined;
+  return "#" + [m[1], m[2], m[3]].map((v) => Math.round(Number(v)).toString(16).padStart(2, "0")).join("");
+}
+
+/** The text of the rich editor as runs, formatting relative to the shape's own. */
+function domToRuns(root: HTMLElement, s: Shape, zoom: number): Run[] {
+  const runs: Run[] = [];
+  type Style = Omit<Run, "text">;
+  const same = (a: Style, b: Style) => a.b === b.b && a.i === b.i && a.size === b.size && a.color === b.color && a.hl === b.hl;
+  const push = (text: string, st: Style) => {
+    if (!text) return;
+    const last = runs[runs.length - 1];
+    if (last && same(last, st)) last.text += text;
+    else runs.push({ text, ...st });
+  };
+  const ownColour = hexColour(s.color || "#000000");
+  const walk = (node: Node, st: Style) => {
+    node.childNodes.forEach((child) => {
+      if (child.nodeType === Node.TEXT_NODE) return push(child.nodeValue ?? "", st);
+      if (!(child instanceof HTMLElement)) return;
+      if (child.tagName === "BR") return push("\n", st);
+      const block = child.tagName === "DIV" || child.tagName === "P";
+      const all = runs.map((r) => r.text).join("");
+      if (block && all && !all.endsWith("\n")) push("\n", st);
+      const next: Style = { ...st };
+      const cs = child.style;
+      const tag = child.tagName;
+      if (tag === "B" || tag === "STRONG" || cs.fontWeight === "bold" || Number(cs.fontWeight) >= 600) next.b = true;
+      else if (cs.fontWeight === "normal" || cs.fontWeight === "400") next.b = false;
+      if (tag === "I" || tag === "EM" || cs.fontStyle === "italic") next.i = true;
+      else if (cs.fontStyle === "normal") next.i = false;
+      if (child.dataset.size) next.size = Number(child.dataset.size);
+      else if (cs.fontSize && zoom > 0 && child.tagName === "SPAN" && /px$/.test(cs.fontSize)) next.size = Math.round((parseFloat(cs.fontSize) / zoom) * 2) / 2;
+      const col = hexColour(cs.color || child.getAttribute("color") || "");
+      if (col) next.color = col;
+      const hl = cs.backgroundColor ? hexColour(cs.backgroundColor) : undefined;
+      if (hl) next.hl = hl;
+      else if (cs.backgroundColor === "transparent") delete next.hl;
+      walk(child, next);
+    });
+  };
+  walk(root, {});
+  // Only what differs from the shape's own look is kept.
+  return runs.map((r) => {
+    const out: Run = { text: r.text };
+    if (r.b !== undefined && r.b !== !!s.bold) out.b = r.b;
+    if (r.i !== undefined && r.i !== !!s.italic) out.i = r.i;
+    if (r.size && r.size !== (s.size ?? 10)) out.size = r.size;
+    if (r.color && r.color !== ownColour) out.color = r.color;
+    if (r.hl) out.hl = r.hl;
+    return out;
+  });
+}
+
+/** Without trailing blank lines, and neighbouring runs that look the same joined. */
+function trimRuns(runs: Run[]): Run[] {
+  const out: Run[] = [];
+  for (const r of runs) {
+    const last = out[out.length - 1];
+    const { text: _a, ...ka } = r;
+    if (last) {
+      const { text: _b, ...kb } = last;
+      if (JSON.stringify(ka) === JSON.stringify(kb)) {
+        last.text += r.text;
+        continue;
+      }
+    }
+    out.push({ ...r });
+  }
+  while (out.length && /^\s*$/.test(out[out.length - 1].text)) out.pop();
+  if (out.length) out[out.length - 1].text = out[out.length - 1].text.replace(/\s+$/, "");
+  return out;
 }
 
 function distToSeg(p: Pt, a: Pt, b: Pt) {

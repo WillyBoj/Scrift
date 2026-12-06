@@ -41,7 +41,7 @@ automatically, and the table of contents builds itself.
 **Figures.** Figures can be PDF, SVG or images. PDF figures from R, Stata
 or Python stay vector graphics in the output. An image library keeps track
 of where each figure came from, so a new version can be brought in when
-the analysis changes.
+the analysis changes, and can crop a picture without changing the file.
 
 <img src="docs/images/library.png" alt="The image library beside the document" width="640">
 

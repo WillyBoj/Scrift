@@ -417,12 +417,33 @@ fn write_block(out: &mut String, block: &Value, indent: usize) {
             let marker = if bullets { "-" } else { "+" };
             // A chosen bullet or numbering style applies to this list and
             // the lists inside it.
-            let rule = if bullets {
+            let marker_rule = if bullets {
                 list_marker(block["attrs"]["marker"].as_str())
                     .map(|m| format!("#set list(marker: [{m}])"))
             } else {
                 enum_numbering(block["attrs"]["numbering"].as_str())
                     .map(|n| format!("#set enum(numbering: \"{n}\")"))
+            };
+            // Line spacing set on the list's paragraphs (Home → line spacing)
+            // applies to the whole list: the lines in each item and the gaps
+            // between items.
+            let leading = children(block).iter().find_map(|item| {
+                children(item)
+                    .iter()
+                    .filter(|p| node_type(p) == "paragraph")
+                    .find_map(|p| p["attrs"]["lineHeight"].as_f64())
+                    .filter(|v| v.is_finite())
+                    .map(|v| v.clamp(0.8, 3.0))
+            });
+            let leading_rule = leading.map(|m| {
+                format!(
+                    "#set par(leading: {}em)",
+                    fmt_num(crate::layout::leading_em(m))
+                )
+            });
+            let rule = match (marker_rule, leading_rule) {
+                (Some(a), Some(b)) => Some(format!("{a}\n{pad}{b}")),
+                (a, b) => a.or(b),
             };
             if let Some(rule) = &rule {
                 let _ = writeln!(out, "{pad}#[\n{pad}{rule}");
@@ -539,7 +560,10 @@ fn write_figure(out: &mut String, block: &Value, pad: &str) {
         let Some(src) = attrs["src"].as_str().filter(|s| !s.is_empty()) else {
             return;
         };
-        format!("image({}, width: {width})", string_literal(src))
+        match crop_of(attrs) {
+            Some(c) => cropped_image(&string_literal(src), &width_expr(width), c),
+            None => format!("image({}, width: {width})", string_literal(src)),
+        }
     };
     let caption = inline(children(block));
     let label = attrs["label"].as_str().filter(|l| is_safe_label(l));
@@ -551,6 +575,38 @@ fn write_figure(out: &mut String, block: &Value, pad: &str) {
     }
     let _ = write!(out, "{pad}){}", label_suffix(label));
     out.push('\n');
+}
+
+/// The crop of a figure's picture (left, top, right, bottom fractions),
+/// put there from the image library before converting.
+pub fn crop_of(attrs: &Value) -> Option<[f64; 4]> {
+    let a = attrs["crop"].as_array()?;
+    if a.len() != 4 {
+        return None;
+    }
+    let mut c = [0.0; 4];
+    for (i, v) in a.iter().enumerate() {
+        c[i] = v.as_f64()?;
+    }
+    crate::assets::clean_crop(c)
+}
+
+/// A figure width as a length: a percentage of the space available.
+fn width_expr(width: &str) -> String {
+    match width.strip_suffix('%') {
+        Some(p) => format!("({p}% * size.width)"),
+        None => width.to_string(),
+    }
+}
+
+/// A picture cut down to its crop, `width` wide (a Typst length that may use
+/// `size`, the space available). The picture is drawn larger and clipped,
+/// so PDF and SVG figures stay vector.
+pub fn cropped_image(src: &str, width: &str, c: [f64; 4]) -> String {
+    let [l, t, r, b] = c.map(fmt_num);
+    format!(
+        "layout(size => {{ let w = {width}; let full = w / (1 - {l} - {r}); let h = measure(image({src}, width: full)).height; box(width: w, height: h * (1 - {t} - {b}), clip: true, place(top + left, dx: -full * {l}, dy: -h * {t}, image({src}, width: full, height: h))) }})"
+    )
 }
 
 /// The drawing on a figure, if it has one. It is stored as a JSON string
