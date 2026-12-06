@@ -23,11 +23,6 @@ Windows 10 and 11, and macOS 11 or newer · [Download](https://github.com/WillyB
 Scrift tries to combine the two: editing as in Word, and layout and output
 as in LaTeX, without writing any code.
 
-# Status
-Currently the exe installer is not signed and therefore you'll most likely get a "windows protected your pc from letting a unknown app start" first time you run the installer. 
-You should of course never trust anyhting that haven't been verified or that you are not confident is safe to run.
-
-If you trust the application you can for now, when the windows notifications pops up, press "more info" and then you get the possibility to press "run anyway" which will initialise the installation. 
 
 ## What it does
 
@@ -99,6 +94,25 @@ There is an example document with invented data in
 [docs/example](docs/example/Example%20paper.scrift).
 
 ## Install
+### Status
+Currently the exe installer is not signed and therefore you'll most likely get a "windows protected your pc from letting a unknown app start" first time you run the installer. 
+You should of course never trust anyhting that haven't been verified or that you are not confident is safe to run.
+
+If you trust the application you can for now, when the windows notifications pops up, press "more info" and then you get the possibility to press "run anyway" which will initialise the installation. 
+
+For mac applications, it runs on both Apple Silicon and Intel Macs (macOS 11 or newer). tbh i have no idea if it works i don't have a mac...
+upon launching the installe for the first time macOS will probably say it can't check the app and won't open it: click Done, then go to System Settings → Privacy & Security, scroll down to the message about Scrift and click Open Anyway. After that it opens normally.
+
+### Why the warnings?
+
+Scrift is a hobby project. It isn't signed with a Microsoft or Apple
+developer certificate, because that costs money every year and takes time
+and paperwork that I don't want to spend on a free spare-time project. That
+is why Windows and macOS warn you the first time you open it. The source
+code is all here, so you can see what it does, or build it yourself.
+
+Scrift is provided as it is, without any warranty. You use it on your own
+responsibility, so keep backups of work that matters.
 
 ### Windows
 
@@ -127,16 +141,6 @@ There is an example document with invented data in
 
 Scrift checks for new versions when it starts, on both Windows and Mac.
 
-### Why the warnings?
-
-Scrift is a hobby project. It isn't signed with a Microsoft or Apple
-developer certificate, because that costs money every year and takes time
-and paperwork that I don't want to spend on a free spare-time project. That
-is why Windows and macOS warn you the first time you open it. The source
-code is all here, so you can see what it does, or build it yourself.
-
-Scrift is provided as it is, without any warranty. You use it on your own
-responsibility, so keep backups of work that matters.
 
 ## Limitations
 
