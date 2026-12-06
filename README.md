@@ -183,7 +183,7 @@ Linux AppImage.
 - Drawings have boxes, ellipses, diamonds, text and straight or bent
   arrows; there are no curved lines or freehand drawing.
 - Front page templates are fixed layouts with fields; there is no free
-  placement of elements on the page. No university logos are included.
+  placement of elements on the page.
 
 ## Made with Claude
 
