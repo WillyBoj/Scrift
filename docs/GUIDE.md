@@ -178,7 +178,8 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   hyphenation and words like "Figure"/"Figur"; spell check on or off.
   Spell checking uses the system's own spell checker. On Windows, add
   Danish under *Windows Settings → Time & language → Language & region*
-  once; on a Mac, under *System Settings → General → Language & Region*.
+  once; on a Mac, under *System Settings → General → Language & Region*;
+  on Linux, install the hunspell dictionary (`hunspell-da`).
 - **Word count**: click the word count in the status bar (or Review → Word
   count). It shows words, characters with and without spaces, and
   paragraphs. Untick the parts that should not count (the title/front

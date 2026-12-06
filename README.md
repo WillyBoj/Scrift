@@ -10,7 +10,7 @@ typeset pages are shown next to the editor while you write.
 
 ![The editor on the left and the typeset pages on the right](docs/images/editor.png)
 
-Windows 10 and 11, and macOS 11 or newer · [Download](https://github.com/WillyBoj/Scrift/releases/latest) · [User guide](docs/GUIDE.md) · [GPL-3.0](LICENSE)
+Windows 10 and 11, macOS 11 or newer, and Linux · [Download](https://github.com/WillyBoj/Scrift/releases/latest) · [User guide](docs/GUIDE.md) · [GPL-3.0](LICENSE)
 
 ## The problem
 
@@ -141,12 +141,38 @@ responsibility, so keep backups of work that matters.
    ```
    then open Scrift again.
 
-Scrift checks for new versions when it starts, on both Windows and Mac.
+### Linux
+
+Two choices, both in the
+[latest release](https://github.com/WillyBoj/Scrift/releases/latest), for
+64-bit PCs (x86-64):
+
+- **Scrift_…_amd64.AppImage** runs on most distributions and updates
+  itself. Make it executable and run it:
+  ```
+  chmod +x Scrift_*_amd64.AppImage
+  ./Scrift_*_amd64.AppImage
+  ```
+  If it says FUSE is missing, install `libfuse2` (on Ubuntu 22.04 and
+  newer: `sudo apt install libfuse2t64` or `libfuse2`).
+- **Scrift_…_amd64.deb** installs Scrift on Ubuntu, Debian and the like,
+  with a menu entry and `.scrift` files opening in it:
+  ```
+  sudo apt install ./Scrift_*_amd64.deb
+  ```
+  A new version is installed the same way.
+
+Spell checking on Linux uses the system's dictionaries (hunspell); install
+`hunspell-da` for Danish.
+
+Scrift checks for new versions when it starts, on Windows, Mac and the
+Linux AppImage.
 
 
 ## Limitations
 
-- The Mac version is new and has had less testing than the Windows one.
+- The Mac and Linux versions are new and have had less testing than the
+  Windows one.
 - Track changes covers text. Whole figures, tables and equations, and
   splitting or joining paragraphs, are changed directly.
 - Equations are written in Typst's math notation, with a live preview.

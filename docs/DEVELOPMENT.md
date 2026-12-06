@@ -73,12 +73,13 @@ Releases are built on GitHub's machines (free for a public repository).
    release* ticked. (Pushing a tag with the same version, such as
    `v0.10.0`, does the same.)
 
-GitHub then builds the Windows installer and the Mac app (one `.dmg` for
-Apple Silicon and Intel), signs the updates, writes `latest.json` and
-publishes them as one release (about 40 minutes; the Mac build starts when
-the Windows one is done). Installed copies offer the update the next time
+GitHub then builds the Windows installer, the Mac app (one `.dmg` for
+Apple Silicon and Intel) and the Linux AppImage and `.deb`, signs the
+updates, writes `latest.json` and publishes them as one release (about an
+hour: the builds run one after the other, so each adds its files to the
+same release). Installed copies offer the update the next time
 they start. Left unticked, the run only builds: the installer and the
-`.dmg` are on the run's page under Artifacts.
+`.dmg` and the Linux files are on the run's page under Artifacts.
 
 The Mac app is signed ad hoc only, not by Apple, so macOS asks people to
 allow it once (see the README). Signing it properly would need an Apple
