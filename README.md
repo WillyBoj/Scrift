@@ -102,8 +102,8 @@ You should of course never trust anyhting that haven't been verified or that you
 
 If you trust the application you can for now, when the windows notifications pops up, press "more info" and then you get the possibility to press "run anyway" which will initialise the installation. 
 
-For mac applications, it runs on both Apple Silicon and Intel Macs (macOS 11 or newer). tbh i have no idea if it works i don't have a mac...
-upon launching the installe for the first time macOS will probably say it can't check the app and won't open it: click Done, then go to System Settings → Privacy & Security, scroll down to the message about Scrift and click Open Anyway. After that it opens normally.
+For mac applications, it runs on both Apple Silicon and Intel Macs (macOS 11 or newer). Tbh i have no idea if it works i don't have a mac...
+Upon launching the install for the first time macOS will probably say it can't check the app and won't open it: click Done, then go to System Settings → Privacy & Security, scroll down to the message about Scrift and click Open Anyway. After that it opens normally.
 
 ### Why the warnings?
 
