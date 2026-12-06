@@ -176,8 +176,9 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   preview again or exporting typesets everything first.
 - **Review** tab: document language (English or Dansk) for spell checking,
   hyphenation and words like "Figure"/"Figur"; spell check on or off.
-  Spell checking uses Windows' own spell checker, so add Danish under
-  *Windows Settings → Time & language → Language & region* once.
+  Spell checking uses the system's own spell checker. On Windows, add
+  Danish under *Windows Settings → Time & language → Language & region*
+  once; on a Mac, under *System Settings → General → Language & Region*.
 - **Word count**: click the word count in the status bar (or Review → Word
   count). It shows words, characters with and without spaces, and
   paragraphs. Untick the parts that should not count (the title/front
@@ -185,7 +186,7 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   out is marked "not counted" at its heading; the choice is saved in the
   document, and the status bar then says "(selected parts)".
 - **Appearance**: the button at the top right. *Mode* is System (follows
-  Windows), Light or Dark. *Colour* sets the colour of the ribbon, buttons,
+  Windows or macOS), Light or Dark. *Colour* sets the colour of the ribbon, buttons,
   tabs and highlights: Scrift's warm grey-brown, blue, teal, green, purple,
   red, grey, or any colour you pick. It is kept on this PC. The page itself
   stays white, like paper, and the PDF never changes.

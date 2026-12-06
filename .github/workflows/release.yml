@@ -1,6 +1,8 @@
-# Builds the Windows installer on GitHub's machines and publishes it as a
+# Builds Scrift for Windows (installer) and macOS (one app for Apple Silicon
+# and Intel Macs, as a .dmg) on GitHub's machines and publishes them as one
 # release, with the signed update file (latest.json) that installed copies
-# look for. Free for a public repository.
+# look for. Free for a public repository. The Mac app is not signed by Apple
+# (see the README).
 #
 # Publish: push a version tag, e.g. git tag v0.10.0 && git push origin v0.10.0
 # (the version in app/src-tauri/tauri.conf.json must match the tag). Needs
@@ -8,8 +10,8 @@
 # password (Settings → Secrets and variables → Actions).
 #
 # Or without git: Actions → Release → Run workflow, tick "Publish a
-# release". Left unticked it only builds: the installer is then on the
-# run's page under "Artifacts" (Scrift-installer).
+# release". Left unticked it only builds: the installer and the .dmg are
+# then on the run's page under "Artifacts".
 
 name: Release
 
@@ -67,9 +69,11 @@ jobs:
           tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.publish && 'v__VERSION__' || '') }}
           releaseName: Scrift v__VERSION__
           releaseBody: |
-            Download **Scrift_*_x64-setup.exe** below and run it. It installs for your user only (no administrator rights needed).
-            Windows may say "Windows protected your PC" the first time: click **More info → Run anyway**.
-            Installed copies update themselves; Scrift offers new versions when it starts.
+            **Windows:** download **Scrift_*_x64-setup.exe** below and run it. It installs for your user only (no administrator rights needed). Windows may say "Windows protected your PC" the first time: click **More info → Run anyway**.
+
+            **Mac:** download **Scrift_*_universal.dmg**, open it and drag Scrift to Applications. The first time, macOS says it can't check the app: open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. See the README for details.
+
+            Scrift isn't signed by Microsoft or Apple: it is a hobby project. Installed copies update themselves; Scrift offers new versions when it starts.
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true
@@ -79,4 +83,55 @@ jobs:
         with:
           name: Scrift-installer
           path: target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+
+  macos:
+    # After Windows, so the release exists and its latest.json gets the
+    # Mac entries added rather than two jobs racing to make it.
+    needs: windows
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+
+      - name: Install frontend packages
+        working-directory: app
+        run: npm ci
+
+      - name: Build (and publish with the Windows build)
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        with:
+          projectPath: app
+          # One app for Apple Silicon and Intel Macs, as a .dmg. Signed
+          # ad hoc only (no Apple Developer account).
+          args: --target universal-apple-darwin --bundles app,dmg
+          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.publish && 'v__VERSION__' || '') }}
+          releaseName: Scrift v__VERSION__
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
+
+      - name: Keep the .dmg on the run's page
+        uses: actions/upload-artifact@v5
+        with:
+          name: Scrift-mac
+          path: target/universal-apple-darwin/release/bundle/dmg/*.dmg
           if-no-files-found: error

@@ -3,6 +3,7 @@
 // the comments themselves live in comments.json inside the document. They
 // are never printed in the PDF; the Word copy gets real Word comments.
 
+import { mod } from "./platform";
 import { Mark, mergeAttributes, type Editor } from "@tiptap/core";
 import { invoke } from "@tauri-apps/api/core";
 
@@ -257,7 +258,7 @@ function card(c: Comment): HTMLElement {
     cancel.onclick = () => finish(false);
     post.onclick = () => finish(true);
     area.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && (e.ctrlKey || !e.shiftKey)) {
+      if (e.key === "Enter" && (mod(e) || !e.shiftKey)) {
         e.preventDefault();
         finish(true);
       }

@@ -1,3 +1,4 @@
+import { keyText, macShortcutLabels, mod } from "./platform";
 import { currentPaper, setPaper } from "./layout";
 import { openDrawingEditor } from "./drawing";
 import { FrontPage, openFrontPageEditor, parseFields, setFrontContext } from "./frontpage";
@@ -85,11 +86,11 @@ const STARTER_DOC: JSONContent = {
         { type: "text", text: "Write here as you would in Word. Pick styles from the " },
         { type: "text", text: "Home", marks: [{ type: "bold" }] },
         { type: "text", text: " ribbon or use " },
-        { type: "text", text: "Ctrl+1", marks: [{ type: "italic" }] },
+        { type: "text", text: keyText("Ctrl+1"), marks: [{ type: "italic" }] },
         { type: "text", text: " to " },
-        { type: "text", text: "Ctrl+4", marks: [{ type: "italic" }] },
+        { type: "text", text: keyText("Ctrl+4"), marks: [{ type: "italic" }] },
         { type: "text", text: " for headings and " },
-        { type: "text", text: "Ctrl+0", marks: [{ type: "italic" }] },
+        { type: "text", text: keyText("Ctrl+0"), marks: [{ type: "italic" }] },
         { type: "text", text: " for body text. The typeset pages update on the right." },
       ],
     },
@@ -1193,6 +1194,7 @@ window.addEventListener("storage", (e) => {
   if (e.key === "scrift-nav") toggleNav(e.newValue !== "0");
 });
 applyAppearance();
+macShortcutLabels();
 
 // ---- Review: language and spell check ----
 
@@ -1868,49 +1870,49 @@ $("#btn-export-as").addEventListener("click", exportAsMenu);
 
 window.addEventListener("keydown", (e) => {
   const key = e.key.toLowerCase();
-  if (e.ctrlKey && e.shiftKey && key === "e") {
+  if (mod(e) && e.shiftKey && key === "e") {
     e.preventDefault();
     void exportPdf(false);
-  } else if (e.altKey && !e.ctrlKey && (e.key === "=" || e.code === "Equal")) {
+  } else if (e.altKey && !mod(e) && (e.key === "=" || e.code === "Equal")) {
     // Word's shortcut for a new equation.
     e.preventDefault();
     if (hasDoc) equationDialog(editor);
-  } else if (e.ctrlKey && e.altKey && !e.shiftKey && e.code === "KeyM") {
+  } else if (mod(e) && e.altKey && !e.shiftKey && e.code === "KeyM") {
     // Word's shortcut for a new comment.
     e.preventDefault();
     if (hasDoc) comments.newComment();
-  } else if (e.ctrlKey && e.altKey && !e.shiftKey && e.code === "KeyF") {
+  } else if (mod(e) && e.altKey && !e.shiftKey && e.code === "KeyF") {
     // Word's footnote shortcut.
     e.preventDefault();
     footnoteDialog();
   } else if (e.key === "F12") {
     e.preventDefault();
     exportAsMenu();
-  } else if (e.ctrlKey && e.shiftKey && key === "f") {
+  } else if (mod(e) && e.shiftKey && key === "f") {
     e.preventDefault();
     void pickFigure();
-  } else if (e.ctrlKey && e.shiftKey && key === "c") {
+  } else if (mod(e) && e.shiftKey && key === "c") {
     e.preventDefault();
     void openCitationDialog();
-  } else if (e.ctrlKey && e.shiftKey && key === "r") {
+  } else if (mod(e) && e.shiftKey && key === "r") {
     e.preventDefault();
     crossRefDialog(editor);
-  } else if (e.ctrlKey && (e.key === "\\" || e.code === "Backslash")) {
+  } else if (mod(e) && (e.key === "\\" || e.code === "Backslash")) {
     e.preventDefault();
     setView(previewVisible ? "editor" : "split");
-  } else if (e.ctrlKey && !e.shiftKey && key === "f") {
+  } else if (mod(e) && !e.shiftKey && key === "f") {
     e.preventDefault();
     openFind(false);
-  } else if (e.ctrlKey && !e.shiftKey && key === "h") {
+  } else if (mod(e) && !e.shiftKey && key === "h") {
     e.preventDefault();
     openFind(true);
-  } else if (e.ctrlKey && !e.shiftKey && key === "o") {
+  } else if (mod(e) && !e.shiftKey && key === "o") {
     e.preventDefault();
     void openDialog();
-  } else if (e.ctrlKey && !e.shiftKey && key === "n") {
+  } else if (mod(e) && !e.shiftKey && key === "n") {
     e.preventDefault();
     void newDialog();
-  } else if (e.ctrlKey && !e.shiftKey && key === "s") {
+  } else if (mod(e) && !e.shiftKey && key === "s") {
     e.preventDefault();
     void syncText().then(flush);
   } else if (e.key === "Escape" && !backstage.hidden) {

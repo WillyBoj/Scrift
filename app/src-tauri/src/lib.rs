@@ -116,6 +116,8 @@ struct AppState {
     docs: Mutex<HashMap<String, OpenDoc>>,
     pending: Mutex<HashMap<String, PathBuf>>,
     next_window: AtomicUsize,
+    /// The first window has asked which file to open (see `open_system_file`).
+    started: std::sync::atomic::AtomicBool,
 }
 
 #[derive(Serialize)]
@@ -277,6 +279,9 @@ fn open_here(
 /// if any. Asked once by each window when it starts.
 #[tauri::command]
 fn startup_file(window: Window, state: State<AppState>) -> Option<String> {
+    if window.label() == "main" {
+        state.started.store(true, Ordering::SeqCst);
+    }
     if let Some(p) = state.pending.lock().unwrap().remove(window.label()) {
         return Some(p.display().to_string());
     }
@@ -1486,6 +1491,21 @@ fn show_in_folder(app: AppHandle, path: String) -> Result<(), String> {
         .map_err(|e| format!("Could not show the file: {e}"))
 }
 
+/// Opens a file the system asked Scrift to open: a second launch on
+/// Windows, or a double-click in Finder on a Mac. Before the first window
+/// has started it opens there; after that in its own window (or the window
+/// that already has it).
+fn open_system_file(app: &AppHandle, file: PathBuf) {
+    let state = app.state::<AppState>();
+    if !state.started.load(Ordering::SeqCst) {
+        state.pending.lock().unwrap().insert("main".into(), file);
+        return;
+    }
+    if !focus_if_open(app, &state, &file, "") {
+        let _ = new_window(app, &state, Some((file, false)));
+    }
+}
+
 /// A .scrift file named on the command line (double-click in Explorer).
 fn file_argument(args: &[String], cwd: Option<&str>) -> Option<PathBuf> {
     args.iter().skip(1).find_map(|a| {
@@ -1504,20 +1524,16 @@ pub fn run() {
     tauri::Builder::default()
         // A second launch (double-clicking another file) opens it in this
         // running Scrift, in a new window, as Word does.
-        .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
-            let state = app.state::<AppState>();
-            match file_argument(&args, Some(&cwd)) {
-                Some(file) if focus_if_open(app, &state, &file, "") => {}
-                Some(file) => {
-                    let _ = new_window(app, &state, Some((file, false)));
-                }
+        .plugin(tauri_plugin_single_instance::init(
+            |app, args, cwd| match file_argument(&args, Some(&cwd)) {
+                Some(file) => open_system_file(app, file),
                 None => {
                     if let Some(w) = app.webview_windows().values().next() {
                         let _ = w.set_focus();
                     }
                 }
-            }
-        }))
+            },
+        ))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
@@ -1610,8 +1626,22 @@ pub fn run() {
             open_file,
             show_in_folder
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Scrift");
+        .build(tauri::generate_context!())
+        .expect("error while starting Scrift")
+        .run(|_app, _event| {
+            // On a Mac, files double-clicked in Finder arrive as an event,
+            // not on the command line.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = _event {
+                for url in urls {
+                    if let Ok(path) = url.to_file_path()
+                        && path.extension().is_some_and(is_document_ending)
+                    {
+                        open_system_file(_app, path);
+                    }
+                }
+            }
+        });
 }
 
 #[cfg(test)]

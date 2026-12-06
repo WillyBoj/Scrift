@@ -1,6 +1,6 @@
 [package]
 name = "scrift"
-version = "0.10.0"
+version = "0.11.0"
 description = "Write like in Word, publish like in LaTeX"
 edition = "2024"
 license = "GPL-3.0-only"

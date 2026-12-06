@@ -3,6 +3,7 @@
 // zooms with Ctrl+wheel, Ctrl+plus/minus or the slider in the status bar.
 // Both are remembered for the user, not saved in documents.
 
+import { mod } from "./platform";
 const store = {
   get(key: string) {
     try {
@@ -122,7 +123,7 @@ export function setupZoom(onChange?: () => void) {
   pane.addEventListener(
     "wheel",
     (e) => {
-      if (!e.ctrlKey) return;
+      if (!mod(e)) return;
       e.preventDefault();
       step(e.deltaY < 0 ? 1 : -1);
     },

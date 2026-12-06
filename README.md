@@ -10,7 +10,7 @@ typeset pages are shown next to the editor while you write.
 
 ![The editor on the left and the typeset pages on the right](docs/images/editor.png)
 
-Windows 10 and 11 · [Download](https://github.com/WillyBoj/Scrift/releases/latest) · [User guide](docs/GUIDE.md) · [GPL-3.0](LICENSE)
+Windows 10 and 11, and macOS 11 or newer · [Download](https://github.com/WillyBoj/Scrift/releases/latest) · [User guide](docs/GUIDE.md) · [GPL-3.0](LICENSE)
 
 ## The problem
 
@@ -100,18 +100,47 @@ There is an example document with invented data in
 
 ## Install
 
+### Windows
+
 1. Download **Scrift_…_x64-setup.exe** from the
    [latest release](https://github.com/WillyBoj/Scrift/releases/latest).
-2. Run it. It installs for your user only. The installer isn't signed yet,
-   so Windows may show "Windows protected your PC": click **More info →
-   Run anyway**.
+2. Run it. It installs for your user only. Windows may show "Windows
+   protected your PC": click **More info → Run anyway**.
 3. Start Scrift from the Start menu, or double-click a `.scrift` file.
 
-Scrift checks for new versions when it starts.
+### Mac
+
+1. Download **Scrift_…_universal.dmg** from the
+   [latest release](https://github.com/WillyBoj/Scrift/releases/latest).
+   It runs on both Apple Silicon and Intel Macs (macOS 11 or newer).
+2. Open it and drag **Scrift** into **Applications**.
+3. Open Scrift. The first time, macOS says it can't check the app and
+   won't open it: click **Done**, then go to **System Settings → Privacy &
+   Security**, scroll down to the message about Scrift and click **Open
+   Anyway**. After that it opens normally.
+4. If macOS instead says that Scrift "is damaged and can't be opened",
+   open Terminal and run:
+   ```
+   xattr -dr com.apple.quarantine /Applications/Scrift.app
+   ```
+   then open Scrift again.
+
+Scrift checks for new versions when it starts, on both Windows and Mac.
+
+### Why the warnings?
+
+Scrift is a hobby project. It isn't signed with a Microsoft or Apple
+developer certificate, because that costs money every year and takes time
+and paperwork that I don't want to spend on a free spare-time project. That
+is why Windows and macOS warn you the first time you open it. The source
+code is all here, so you can see what it does, or build it yourself.
+
+Scrift is provided as it is, without any warranty. You use it on your own
+responsibility, so keep backups of work that matters.
 
 ## Limitations
 
-- Windows only for now. A Mac version is planned.
+- The Mac version is new and has had less testing than the Windows one.
 - No track changes yet (comments work).
 - Equations are written in Typst's math notation, with a live preview.
 - The Word copy is one-way: changes made in Word come back by opening the

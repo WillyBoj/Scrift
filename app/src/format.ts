@@ -3,6 +3,7 @@
 // set in the styles (Layout → Styles…). In the PDF they become Typst's
 // #text(font:, size:, fill:) and #highlight(fill:).
 
+import { mod } from "./platform";
 import { Mark, mergeAttributes, type Editor } from "@tiptap/core";
 
 declare module "@tiptap/core" {
@@ -329,7 +330,7 @@ export function setupFormatting(editor: Editor, opts: { fonts: () => string[]; d
 
   // Ctrl+Shift+> and Ctrl+Shift+< step through the sizes, as in Word.
   document.addEventListener("keydown", (e) => {
-    if (!(e.ctrlKey && e.shiftKey) || !(e.key === ">" || e.key === "<" || e.code === "Period" || e.code === "Comma")) return;
+    if (!(mod(e) && e.shiftKey) || !(e.key === ">" || e.key === "<" || e.code === "Period" || e.code === "Comma")) return;
     if (!editor.isFocused) return;
     e.preventDefault();
     const now = current().size;

@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Scrift",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "identifier": "dk.scrift.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -46,6 +46,7 @@
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.ico",
+      "icons/icon.icns",
       "icons/icon.png"
     ],
     "createUpdaterArtifacts": true,
@@ -54,6 +55,10 @@
     "category": "Productivity",
     "shortDescription": "Word-like editor with LaTeX-quality PDF output",
     "longDescription": "Write like in Word and get LaTeX-quality PDFs, with references, figures, equations and editing together through OneDrive.",
+    "macOS": {
+      "signingIdentity": "-",
+      "minimumSystemVersion": "11.0"
+    },
     "windows": {
       "nsis": {
         "installMode": "currentUser",
