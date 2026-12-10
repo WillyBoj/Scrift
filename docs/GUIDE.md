@@ -191,6 +191,11 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   Danish under *Windows Settings → Time & language → Language & region*
   once; on a Mac, under *System Settings → General → Language & Region*;
   on Linux, install the hunspell dictionary (`hunspell-da`).
+  Scrift tells the spell checker the document's language, so an English
+  document is checked in English on a Danish PC too, also after spell
+  check is turned off and on. Right-click an underlined word for
+  suggestions or **Ignore all**. If the system has no dictionary for the
+  language, Scrift falls back to the webview's own checking.
 - **Word count**: click the word count in the status bar (or Review → Word
   count). It shows words, characters with and without spaces, and
   paragraphs. Untick the parts that should not count (the title/front
@@ -297,16 +302,18 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   or the slider in the status bar (click the percentage for 100 %). It is
   remembered; the PDF is not affected.
 - **Right-click** a citation to edit or delete it, or a table cell for
-  table actions. On text you get the usual menu with spelling suggestions.
+  table actions. On a misspelled word you get suggestions; on other text
+  the usual menu.
 - In two- or three-column layouts, set a figure or table to **Across all
   columns** to span the page.
-- **Home → Paragraph**: bullet shape (• – ◦ ▪ ‣) and numbering style
+- **Home → Paragraph**: the arrow next to the bullet and numbering buttons
+  picks the bullet shape (• – ◦ ▪ ‣) or numbering style
   (1. 1) a) a. i. A. I.) for the list the cursor is in. Lists follow the
   line spacing of their text (the line spacing button, or the Body text
   style).
-- **Layout → Lists**: for every list, extra space between items and before
-  and after the list, the indent from the margin, and the gap after the
-  bullet or number.
+- **List settings…** at the bottom of either menu: for every list, extra
+  space between items and before and after the list, the indent from the
+  margin, and the gap after the bullet or number.
 - The indicator next to the document name shows **Saving…**, **Saved**
   (with the time, and "to OneDrive" when the file is in a OneDrive folder),
   **Unsaved changes** or **Not saved**. Click it to save now.
@@ -330,6 +337,7 @@ A tour of everything Scrift does, tab by tab. For installing, see the
 | Ctrl+Z / Ctrl+Y | Undo / redo |
 | Ctrl+Shift+F | Insert figure |
 | Ctrl+F / Ctrl+H | Find / find and replace |
+| Enter or F3 / Shift+Enter or Shift+F3 | Next / previous match (the editor scrolls to it) |
 | Ctrl+Shift+C | Insert citation |
 | Ctrl+Shift+R | Insert cross-reference |
 | Ctrl+\\ | Show or hide the preview |

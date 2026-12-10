@@ -98,27 +98,57 @@ export function setSearch(editor: Editor, opts: Partial<Pick<FindState, "query" 
   editor.view.dispatch(editor.state.tr.setMeta(key, opts));
 }
 
+/** Scrolls the editor so the current match is in view, centred if it was off screen or under the find bar. */
+export function scrollToCurrent(editor: Editor) {
+  const el = editor.view.dom.querySelector<HTMLElement>(".find-match.current");
+  if (!el) return;
+  const pane = el.closest<HTMLElement>(".editor-pane");
+  const r = el.getBoundingClientRect();
+  if (pane) {
+    const p = pane.getBoundingClientRect();
+    const bar = pane.querySelector<HTMLElement>(".find-bar");
+    const top = p.top + (bar && !bar.hidden ? bar.getBoundingClientRect().height + 16 : 0);
+    if (r.top >= top && r.bottom <= p.bottom - 8 && r.left >= p.left && r.right <= p.right) return;
+  }
+  el.scrollIntoView({ block: "center", inline: "nearest" });
+}
+
 function select(editor: Editor, index: number) {
   const s = findState(editor.state);
   const m = s.matches[index];
   if (!m) return;
   const tr = editor.state.tr
     .setMeta(key, { current: index } as Partial<FindState>)
-    .setSelection(TextSelection.create(editor.state.doc, m.from, m.to))
-    .scrollIntoView();
+    .setSelection(TextSelection.create(editor.state.doc, m.from, m.to));
   // recompute() would reset `current` from the cursor, which is the match start: same index.
+  // No tr.scrollIntoView(): ProseMirror would scroll the match just to the edge, under the find bar.
   editor.view.dispatch(tr);
+  scrollToCurrent(editor);
 }
 
+/** Next (or previous) match: selects it, scrolls to it and marks it as the current one. */
 export function findNext(editor: Editor, backwards = false) {
   const s = findState(editor.state);
   if (!s.matches.length) return;
   const n = s.matches.length;
-  const next = backwards ? (s.current - 1 + n) % n : s.current < 0 ? 0 : (s.current + 1) % n;
+  const { from, to } = editor.state.selection;
+  const cur = s.matches[s.current];
+  // The current match only counts as visited once it is selected; until then
+  // (just after typing, or after a replace) Next goes to it first.
+  const onCurrent = !!cur && cur.from === from && cur.to === to;
+  let next: number;
+  if (!backwards) next = s.current < 0 ? 0 : onCurrent ? (s.current + 1) % n : s.current;
+  else if (onCurrent) next = (s.current - 1 + n) % n;
+  else {
+    // The last match before the cursor, or the last one in the document.
+    let i = n - 1;
+    while (i >= 0 && s.matches[i].from >= from) i--;
+    next = i >= 0 ? i : n - 1;
+  }
   select(editor, next);
 }
 
-/** Replaces the current match (keeping its formatting) and moves on. */
+/** Replaces the current match (keeping its formatting) and moves on to the next one. */
 export function replaceCurrent(editor: Editor, replacement: string) {
   const s = findState(editor.state);
   const m = s.matches[s.current];
@@ -128,7 +158,10 @@ export function replaceCurrent(editor: Editor, replacement: string) {
   else tr.delete(m.from, m.to);
   tr.setSelection(TextSelection.create(tr.doc, m.from + replacement.length));
   editor.view.dispatch(tr);
-  findNext(editor);
+  // The search ran again on the changed text and `current` is now the first
+  // match after the replaced one: go there (wrapping round at the end).
+  const after = findState(editor.state);
+  if (after.matches.length) select(editor, after.current);
 }
 
 /** Replaces every match as one undoable step. Returns how many. */

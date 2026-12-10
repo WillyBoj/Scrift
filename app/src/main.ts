@@ -26,7 +26,8 @@ import {
   setThumbnailLoader,
 } from "./extensions";
 import { rowLine, tableExtensions, tableFigureAttrs } from "./tables";
-import { FindReplace, findNext, findState, replaceAll, replaceCurrent, setSearch } from "./find";
+import { SpellCheck, configureSpelling, ignoreWord, misspellingAt, onNativeSpelling, suggestions, usingNativeSpelling } from "./spell";
+import { FindReplace, findNext, findState, replaceAll, replaceCurrent, scrollToCurrent, setSearch } from "./find";
 import { DRAG_TYPE, ImageLibrary, IMAGE_TYPES, importFile, isImageFile } from "./library";
 import {
   referenceExtensions,
@@ -38,7 +39,7 @@ import {
 import { citationDialog, crossRefDialog, editCitationAt } from "./dialogs";
 import { MathBlock, MathInline, equationDialog } from "./math";
 import * as comments from "./comments";
-import { FILL_COLORS, Highlight, TextStyle, colorPicker, setupFormatting } from "./format";
+import { FILL_COLORS, Highlight, TextStyle, colorPicker, popover, setupFormatting } from "./format";
 import { documentText, getFonts, clearLayout, contentsDialog, headerFooterDialog, headingStylesDialog, listsDialog, loadLayout, paragraphDefaults, referencesDialog, setupLayout, styleEditorDialog } from "./layout";
 import { ParagraphFormatting, setupParagraph } from "./paragraph";
 import { setupSplitters, setupZoom } from "./panes";
@@ -209,6 +210,7 @@ const editor = new Editor({
     ...tableExtensions,
     ...referenceExtensions,
     FindReplace,
+    SpellCheck,
     WordShortcuts,
     ListStyles,
     Footnote,
@@ -220,7 +222,8 @@ const editor = new Editor({
     ParagraphFormatting,
   ],
   editorProps: {
-    attributes: { spellcheck: "true", lang: "en" },
+    // Scrift checks spelling itself, in the document's language (spell.ts).
+    attributes: { spellcheck: "false", lang: "en" },
     // Images dropped from Explorer, or dragged in from the image library.
     handleDrop(view, event) {
       const e = event as DragEvent;
@@ -282,10 +285,13 @@ const library = new ImageLibrary($("#library"), editor, setStatus, () => {
 });
 
 function applyEditorAttributes(lang: string) {
+  // The webview's own spell checking only where Scrift's has no dictionary.
+  const native = spellcheck && usingNativeSpelling();
   editor.setOptions({
-    editorProps: { ...editor.options.editorProps, attributes: { spellcheck: String(spellcheck), lang } },
+    editorProps: { ...editor.options.editorProps, attributes: { spellcheck: String(native), lang } },
   });
 }
+onNativeSpelling(() => applyEditorAttributes(languageSelect.value || "en"));
 
 // ---- Preview and compile ----
 
@@ -499,6 +505,8 @@ function runSearch() {
     caseSensitive: caseBtn.classList.contains("active"),
     wholeWord: wordBtn.classList.contains("active"),
   });
+  // Show the first match from the cursor while typing, without moving the cursor.
+  scrollToCurrent(editor);
 }
 
 function updateFindCount() {
@@ -682,8 +690,6 @@ function updateRibbon() {
   $<HTMLButtonElement>('[data-cmd="outdent"]').disabled = !inList;
   const style = currentStyle();
   document.querySelectorAll<HTMLElement>("[data-style]").forEach((b) => b.classList.toggle("active", b.dataset.style === style));
-  $<HTMLSelectElement>("#list-marker").value = (editor.isActive("bulletList") && editor.getAttributes("bulletList").marker) || "";
-  $<HTMLSelectElement>("#list-numbering").value = (editor.isActive("orderedList") && editor.getAttributes("orderedList").numbering) || "";
 
   // The Table tab appears while the cursor is in a table, as in Word.
   const attrs = tableFigureAttrs(editor);
@@ -927,7 +933,8 @@ editor.view.dom.addEventListener("dblclick", (e) => {
 });
 
 // ---- Right-click ----
-// Ordinary text keeps the system menu, for its spelling suggestions (in the
+// Misspelled words get Scrift's spelling menu. Other text keeps the system
+// menu (only it has spelling suggestions when the webview checks spelling; in the
 // installed app it has no "Inspect"). Citations and tables get Scrift's
 // own menu, and the ribbon, panes and preview get none.
 
@@ -989,6 +996,33 @@ document.addEventListener("contextmenu", (e) => {
   if (target.closest("input, textarea, [contenteditable='true']:not(.tiptap)")) return;
   if (!target.closest(".tiptap")) {
     e.preventDefault();
+    return;
+  }
+  // A misspelled word: suggestions in the document's language.
+  const miss = target.closest(".spell-error") ? misspellingAt(editor, editor.view.posAtCoords({ left: e.clientX, top: e.clientY })?.pos ?? -1) : null;
+  if (miss) {
+    e.preventDefault();
+    const { from, to, word } = miss;
+    void suggestions(word).then((list) => {
+      const fix = (s: string) => () =>
+        editor
+          .chain()
+          .focus()
+          .command(({ tr }) => {
+            tr.insertText(s, from, to);
+            return true;
+          })
+          .run();
+      contextMenu(e.clientX, e.clientY, [
+        ...(list.length ? list.map((s): [string, () => void] => [s, fix(s)]) : [["No suggestions", () => {}, true] as [string, () => void, boolean]]),
+        "-",
+        ["Ignore all", () => ignoreWord(word)],
+        "-",
+        ["Cut", clip.cut, editor.state.selection.empty],
+        ["Copy", clip.copy, editor.state.selection.empty],
+        ["Paste", () => void clip.paste()],
+      ]);
+    });
     return;
   }
   const chip = target.closest(".citation") as HTMLElement | null;
@@ -1063,8 +1097,22 @@ editor.view.dom.addEventListener("click", (e) => {
 
 // ---- List styles and the Layout tab ----
 
-const listMarkerSel = $<HTMLSelectElement>("#list-marker");
-const listNumberingSel = $<HTMLSelectElement>("#list-numbering");
+const BULLETS: [string, string][] = [
+  ["", "•  Bullet"],
+  ["dash", "–  Dash"],
+  ["circle", "◦  Circle"],
+  ["square", "▪  Square"],
+  ["arrow", "‣  Arrow"],
+];
+const NUMBER_STYLES: [string, string][] = [
+  ["", "1.  2.  3."],
+  ["1)", "1)  2)  3)"],
+  ["a)", "a)  b)  c)"],
+  ["a.", "a.  b.  c."],
+  ["i.", "i.  ii.  iii."],
+  ["A.", "A.  B.  C."],
+  ["I.", "I.  II.  III."],
+];
 
 /** Picking a bullet or number style makes the paragraph a list if needed. */
 function setListStyle(kind: "bulletList" | "orderedList", attr: string, value: string) {
@@ -1072,8 +1120,42 @@ function setListStyle(kind: "bulletList" | "orderedList", attr: string, value: s
   if (!editor.isActive(kind)) (kind === "bulletList" ? chain.toggleBulletList() : chain.toggleOrderedList());
   chain.updateAttributes(kind, { [attr]: value || null }).run();
 }
-listMarkerSel.addEventListener("change", () => setListStyle("bulletList", "marker", listMarkerSel.value));
-listNumberingSel.addEventListener("change", () => setListStyle("orderedList", "numbering", listNumberingSel.value));
+
+/** Home → the arrow next to the bullet or numbering button: the styles, then List settings at the bottom (as in Word). */
+function listMenu(anchor: HTMLButtonElement, kind: "bulletList" | "orderedList", attr: string, head: string, items: [string, string][]) {
+  anchor.addEventListener("mousedown", (e) => e.preventDefault());
+  anchor.addEventListener("click", () => {
+    if (!hasDoc) return;
+    const current = (editor.isActive(kind) && editor.getAttributes(kind)[attr]) || "";
+    const { pop, close } = popover(anchor, "fmt-menu list-menu");
+    pop.append(Object.assign(document.createElement("div"), { className: "fmt-head", textContent: head }));
+    for (const [v, label] of items) {
+      const b = Object.assign(document.createElement("button"), {
+        className: "fmt-size menu-item" + (editor.isActive(kind) && v === current ? " on" : ""),
+        textContent: label,
+      });
+      b.onmousedown = (e) => e.preventDefault();
+      b.onclick = () => {
+        close();
+        setListStyle(kind, attr, v);
+      };
+      pop.append(b);
+    }
+    pop.append(Object.assign(document.createElement("div"), { className: "menu-sep" }));
+    const settings = Object.assign(document.createElement("button"), {
+      className: "fmt-size menu-item",
+      textContent: "List settings…",
+      title: "Space between list items, around lists, indent and the gap after the bullet",
+    });
+    settings.onclick = () => {
+      close();
+      listsDialog();
+    };
+    pop.append(settings);
+  });
+}
+listMenu($<HTMLButtonElement>("#btn-list-marker"), "bulletList", "marker", "Bullet shape", BULLETS);
+listMenu($<HTMLButtonElement>("#btn-list-numbering"), "orderedList", "numbering", "Numbering style", NUMBER_STYLES);
 
 setupLayout({
   changed: async () => {
@@ -1262,6 +1344,7 @@ languageSelect.addEventListener("change", async () => {
   const language = languageSelect.value;
   try {
     await invoke("set_language", { language });
+    configureSpelling({ language });
     applyEditorAttributes(language);
     setReferenceLanguage(language);
     showLanguage(language);
@@ -1276,6 +1359,8 @@ languageSelect.addEventListener("change", async () => {
 $("#btn-spell").addEventListener("click", () => {
   spellcheck = !spellcheck;
   $("#btn-spell").classList.toggle("active", spellcheck);
+  // Only on or off: the language stays the document's.
+  configureSpelling({ enabled: spellcheck });
   applyEditorAttributes(languageSelect.value);
 });
 
@@ -1549,6 +1634,7 @@ function loadDoc(info: DocInfo) {
   showName(info.name);
   setSaveState("saved");
   languageSelect.value = info.language;
+  configureSpelling({ language: info.language });
   applyEditorAttributes(info.language);
   setReferenceLanguage(info.language);
   showLanguage(info.language);
@@ -1963,6 +2049,11 @@ window.addEventListener("keydown", (e) => {
   } else if (mod(e) && (e.key === "\\" || e.code === "Backslash")) {
     e.preventDefault();
     setView(previewVisible ? "editor" : "split");
+  } else if (e.key === "F3" && !mod(e) && !e.altKey) {
+    // F3 / Shift+F3: next / previous match, as in Word.
+    e.preventDefault();
+    if (findBar.hidden || !findInput.value) openFind(false);
+    else findNext(editor, e.shiftKey);
   } else if (mod(e) && !e.shiftKey && key === "f") {
     e.preventDefault();
     openFind(false);
