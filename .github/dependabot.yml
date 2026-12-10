@@ -1,45 +1,49 @@
-# Dependabot: weekly update pull requests for the Rust crates, the npm
-# packages and the GitHub Actions the workflows use. Security updates
-# (for packages with a known vulnerability) come as soon as one is known,
-# once "Dependabot security updates" is turned on in the repository's
-# Settings → Code security.
+# Dependabot: security updates only.
 #
-# Minor and patch updates are grouped into one pull request per ecosystem,
-# so there are few to review. Checks (ci.yml and dependencies.yml) run on
-# each, and nothing is merged automatically.
+# Scrift does not take routine version updates. Packages are updated on
+# purpose, before a release, when an update is useful and safe (see
+# CONTRIBUTING.md, "Before a release"). So:
+#
+# - Version updates are off: open-pull-requests-limit: 0 stops Dependabot
+#   from opening a pull request just because a newer version exists. The
+#   schedule below is only there because the file format requires one.
+# - Security updates stay on: when a package Scrift uses has a known
+#   vulnerability, Dependabot opens one pull request for it, with all such
+#   fixes for that ecosystem grouped together. This needs "Dependabot
+#   security updates" turned on in Settings → Code security.
+# - Typst is never bumped here: it is pinned to one version per release and
+#   upgraded by hand, because documents can typeset differently.
 
 version: 2
 updates:
   - package-ecosystem: cargo
     directory: /
     schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
+      interval: monthly
+    open-pull-requests-limit: 0
     groups:
-      rust-minor-and-patch:
-        update-types: [minor, patch]
+      rust-security:
+        applies-to: security-updates
+        patterns: ["*"]
     ignore:
-      # Typst is pinned to one version per release and upgraded on purpose
-      # (documents can typeset differently between versions).
       - dependency-name: "typst*"
-        update-types: [version-update:semver-minor, version-update:semver-major]
 
   - package-ecosystem: npm
     directory: /app
     schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
+      interval: monthly
+    open-pull-requests-limit: 0
     groups:
-      npm-minor-and-patch:
-        update-types: [minor, patch]
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
+    open-pull-requests-limit: 0
     groups:
-      actions:
+      actions-security:
+        applies-to: security-updates
         patterns: ["*"]

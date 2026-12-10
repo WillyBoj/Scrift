@@ -54,9 +54,23 @@ On every pull request and once a week the *Dependencies* workflow checks
 the Rust crates with `cargo deny check` (known vulnerabilities, licences,
 crates only from crates.io) and the npm packages with `npm audit`, and
 GitHub's dependency review lists what a pull request adds. Dependabot
-opens a weekly pull request with updates, and one at once for a security
-fix. Typst is the exception: it is upgraded by hand, one version per
-release, because documents can typeset differently after an upgrade.
+opens a pull request only for a security fix (grouped per ecosystem), never
+just because a newer version exists.
+
+### Before a release
+
+Packages are updated on purpose, once per release, and only when the
+update is useful and safe:
+
+1. Run *Actions → Dependencies → Run workflow*. The run's summary lists
+   the crates and npm packages that have newer versions.
+2. Take patch and minor updates that fix something or that a feature
+   needs. Leave major versions (and 0.x minor jumps in Rust) for a
+   release of their own, after reading the changelog.
+3. Build, run the tests and open a few documents before tagging.
+
+Typst is the exception: it is upgraded by hand, one version per release,
+because documents can typeset differently after an upgrade.
 
 ## Licence
 

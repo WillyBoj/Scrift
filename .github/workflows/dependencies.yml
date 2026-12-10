@@ -5,6 +5,10 @@
 # changed. A pull request that adds or changes packages also gets GitHub's
 # dependency review, which lists what is new and stops known-vulnerable
 # ones.
+#
+# Run by hand (Actions → Dependencies → Run workflow), it also lists the
+# packages that have newer versions, for the update round before a
+# release. Nothing is changed or opened automatically.
 
 name: Dependencies
 
@@ -55,3 +59,31 @@ jobs:
       - uses: actions/dependency-review-action@v4
         with:
           fail-on-severity: moderate
+
+  outdated:
+    name: Newer versions available (before a release)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Rust crates
+        run: |
+          {
+            echo "## Rust crates"
+            echo '```'
+            cargo update --dry-run --verbose 2>&1 | grep -E 'Updating|Unchanged|available' || echo "All up to date."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: npm packages
+        working-directory: app
+        run: |
+          npm ci --ignore-scripts
+          {
+            echo "## npm packages"
+            echo '```'
+            npm outdated || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
