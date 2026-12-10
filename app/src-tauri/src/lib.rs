@@ -19,6 +19,8 @@ use tauri_plugin_opener::OpenerExt;
 mod collab;
 mod documents;
 mod references;
+mod spell;
+mod spell_backend;
 
 use documents::OpenDoc;
 
@@ -1653,6 +1655,8 @@ pub fn run() {
             rename_asset,
             delete_asset,
             set_language,
+            spell::spell_check,
+            spell::spell_suggest,
             get_count_exclude,
             get_layout,
             export_word,

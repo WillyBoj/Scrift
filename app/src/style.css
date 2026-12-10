@@ -43,7 +43,8 @@
   --p-missing-bg: #fbe9e7;
   --p-missing-text: #b3261e;
   --p-find: #fff0a8;
-  --p-find-current: #ffc94a;
+  --p-find-current: #ffb21e;
+  --p-find-ring: #d97800;
   --p-selected: rgba(107, 94, 85, 0.2);
   --p-accent: #6b5e55;
   --p-placeholder: #a8a19a;
@@ -395,8 +396,9 @@ button.small { padding: 2px 8px; font-size: 12px; min-width: 0; }
 .tiptap .outline-head select { font: 12px "Segoe UI", sans-serif; padding: 1px 4px; }
 .tiptap .outline-row { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+.tiptap .spell-error { text-decoration: underline wavy #d93025; text-decoration-skip-ink: none; text-underline-offset: 2px; }
 .tiptap .find-match { background: var(--p-find); border-radius: 2px; }
-.tiptap .find-match.current { background: var(--p-find-current); }
+.tiptap .find-match.current { background: var(--p-find-current); color: #1a1a1a; box-shadow: 0 0 0 2px var(--p-find-ring); }
 
 /* ---- Find bar ---- */
 .find-bar {
@@ -807,6 +809,8 @@ body.resizing iframe, body.resizing .preview-pane img { pointer-events: none; }
 .styles-side .sb { justify-content: flex-start; }
 .fmt-menu { width: 250px; max-height: 70vh; overflow: auto; }
 .menu-item { text-align: left !important; font-size: 13px !important; }
+.list-menu { width: 190px; }
+.menu-sep { height: 1px; background: var(--border); margin: 4px 2px; }
 .page-places { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 2px 4px 6px; }
 .page-place { display: flex; flex-direction: column; align-items: center; gap: 3px; border: 1px solid transparent; background: none; border-radius: 6px; padding: 5px 2px; font-size: 10.5px; color: var(--muted); }
 .page-place:hover { background: var(--hover); }

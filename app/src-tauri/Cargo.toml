@@ -26,3 +26,15 @@ tauri-plugin-single-instance = "2"
 ureq = "3"
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
+
+# Spell checking in the document's language (src/spell_backend.rs).
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Globalization", "Win32_System_Com"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSString", "NSArray", "NSRange"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSSpellChecker"] }
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+spellbook = "0.4"

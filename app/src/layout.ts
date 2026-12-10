@@ -769,7 +769,7 @@ export function contentsDialog() {
 
 export function listsDialog() {
   formDialog(
-    "Lists",
+    "List settings",
     "For every bullet and numbered list. Lines inside an item follow the line spacing of the text (Home → line spacing, or the Body text style).",
     (body, d) => {
       body.className = "lf-list";
