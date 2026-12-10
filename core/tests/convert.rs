@@ -231,8 +231,10 @@ fn text_of(compiled: &scrift_core::Compiled) -> String {
         .arg(&pdf)
         .arg("-")
         .output();
-    out.map(|o| String::from_utf8_lossy(&o.stdout).to_string())
-        .unwrap_or_default()
+    let out = out.expect(
+        "pdftotext is needed to read the PDFs these tests make (poppler-utils on Linux, poppler on a Mac)",
+    );
+    String::from_utf8_lossy(&out.stdout).to_string()
 }
 
 #[test]

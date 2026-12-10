@@ -663,6 +663,7 @@ button.small { padding: 2px 8px; font-size: 12px; min-width: 0; }
 .rm-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
 .rm-field { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: var(--muted); }
 .rm-field.wide { grid-column: 1 / -1; }
+.rm-field[hidden] { display: none; }
 .rm-field input, .rm-field textarea, .rm-field select { padding: 5px 8px; font: 13px inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; resize: vertical; }
 .rm-field input:read-only, .rm-field textarea:read-only { background: transparent; border-style: dashed; }
 .rm-actions { display: flex; gap: 6px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
@@ -1034,3 +1035,13 @@ svg.dz-canvas, svg.dz-picture { fill: none; stroke: none; stroke-width: 1; strok
 .dz-format select { height: 24px; font-size: 12px; padding: 0 4px; line-height: 1.2; }
 .dz-format input[type="color"] { width: 28px; height: 24px; padding: 0 2px; }
 .dz-format .dz-hl { min-width: 18px; width: 18px; height: 18px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.25); }
+
+/* Quick buttons on items in the text: Table design, Image library, Manage references. */
+.tiptap .quick-btn { flex: none; min-width: max-content; font: 12px "Segoe UI", sans-serif; padding: 2px 8px; border-radius: 5px; cursor: pointer; white-space: nowrap; }
+.tiptap .quick-btn:hover { border-color: var(--p-accent); }
+.tiptap .outline-head .quick-btn { font-weight: 400; margin-left: auto; }
+.tiptap .table-figure { position: relative; }
+/* On a table the button sits on the card's top edge and shows fully on hover. */
+.tiptap .table-figure > .table-quick { position: absolute; top: -11px; right: 12px; z-index: 1; opacity: 0.55; font-size: 11.5px; padding: 1px 8px; }
+.tiptap .table-figure:hover > .table-quick, .tiptap .table-figure:focus-within > .table-quick, .tiptap .table-figure > .table-quick:focus-visible { opacity: 1; }
+.asset.picked { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }

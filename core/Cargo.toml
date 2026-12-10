@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Scrift's engine: editor documents to Typst, preview, PDF and Word"
 edition = "2024"
 license = "GPL-3.0-only"
+publish = false
 repository = "https://github.com/WillyBoj/Scrift"
 
 [dependencies]

@@ -26,3 +26,7 @@ Only the latest release gets fixes. Installed copies update themselves.
 - The app window has a strict content security policy and only the
   permissions it needs.
 - Updates are accepted only when signed with the project's update key.
+- The packages Scrift is built from are locked to exact versions and
+  checked for known vulnerabilities and licences on every pull request
+  and weekly (`cargo deny`, `npm audit`, Dependabot); see
+  [CONTRIBUTING.md](CONTRIBUTING.md#adding-or-updating-a-package).

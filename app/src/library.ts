@@ -87,6 +87,8 @@ export class ImageLibrary {
   private updateAllBtn: HTMLButtonElement;
   private assets: AssetInfo[] = [];
   private timer: number | undefined;
+  /** The picture picked out with a figure's Image library button. */
+  private picked: string | null = null;
 
   constructor(
     private root: HTMLElement,
@@ -135,6 +137,7 @@ export class ImageLibrary {
     this.root.hidden = !show;
     document.body.classList.toggle("library-open", show);
     window.clearInterval(this.timer);
+    if (!show) this.picked = null;
     if (show) {
       void this.refresh();
       this.timer = window.setInterval(() => void this.refresh(), 10_000);
@@ -148,6 +151,19 @@ export class ImageLibrary {
       this.assets = [];
     }
     this.render();
+  }
+
+  /** Opens the library with one picture picked out (from a figure's quick button). */
+  async reveal(src: string) {
+    this.picked = src;
+    if (!this.visible) this.toggle(true);
+    await this.refresh();
+    const el = [...this.list.querySelectorAll<HTMLElement>(".asset")].find((a) => a.dataset.src === src);
+    if (!el) {
+      this.setStatus(`${src.split("/").pop()} is not in the image library`, true);
+      return;
+    }
+    el.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
 
   private render() {
@@ -166,6 +182,8 @@ export class ImageLibrary {
   private item(a: AssetInfo, figures: number[]): HTMLElement {
     const el = document.createElement("div");
     el.className = "asset";
+    el.dataset.src = a.src;
+    el.classList.toggle("picked", a.src === this.picked);
     el.draggable = true;
     el.addEventListener("dragstart", (e) => {
       e.dataTransfer?.setData(DRAG_TYPE, a.src);

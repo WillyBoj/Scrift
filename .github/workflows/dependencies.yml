@@ -1,0 +1,57 @@
+# Dependency safety: checks the Rust crates (cargo-deny: known
+# vulnerabilities, licences, where crates come from) and the npm packages
+# (npm audit) on every push to main, every pull request and once a week, so a newly reported
+# problem in a package Scrift already uses shows up even when nothing
+# changed. A pull request that adds or changes packages also gets GitHub's
+# dependency review, which lists what is new and stops known-vulnerable
+# ones.
+
+name: Dependencies
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1" # Mondays, 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    name: Rust crates (cargo-deny)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check advisories bans licenses sources
+
+  npm:
+    name: npm packages (npm audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Known vulnerabilities
+        working-directory: app
+        run: npm audit --package-lock-only --audit-level=moderate
+      - name: Signatures of the installed packages
+        working-directory: app
+        run: |
+          npm ci --ignore-scripts
+          npm audit signatures
+
+  review:
+    name: New packages (dependency review)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: moderate

@@ -1,4 +1,4 @@
-//! References managed in Scrift: added by DOI or PubMed ID, from a .bib
+//! References managed in Scrift: added by DOI, PubMed ID or ISBN, from a .bib
 //! or .ris file, or typed in. They are kept as simple records in
 //! `references.json` and written out as BibTeX, merged with the linked
 //! Zotero export (which stays the master for its own entries) into the one
@@ -31,6 +31,8 @@ pub struct Reference {
     pub edition: String,
     pub doi: String,
     pub pmid: String,
+    /// Books: the ISBN as printed (digits, maybe with hyphens).
+    pub isbn: String,
     pub url: String,
     pub note: String,
 }
@@ -183,6 +185,7 @@ impl Reference {
             ("edition", &self.edition),
             ("address", &self.place),
             ("doi", &self.doi),
+            ("isbn", &self.isbn),
             ("url", &self.url),
             ("note", &self.note),
         ];
@@ -378,6 +381,10 @@ pub fn from_entry(e: &hayagriva::Entry) -> Reference {
         .serial_number()
         .and_then(|s| s.0.get("pmid"))
         .map(|s| s.to_string());
+    let isbn = e
+        .serial_number()
+        .and_then(|s| s.0.get("isbn"))
+        .map(|s| s.to_string());
     let pages = e.page_range().map(|p| p.to_string().replace('–', "-"));
     Reference {
         key: e.key().to_string(),
@@ -395,6 +402,7 @@ pub fn from_entry(e: &hayagriva::Entry) -> Reference {
         edition: field(e.edition().map(|x| x.to_string())),
         doi: field(doi),
         pmid: field(pmid),
+        isbn: field(isbn),
         url: field(e.url().map(|u| u.value.to_string())),
         note: field(e.note().map(|n| n.to_string())),
     }
@@ -467,6 +475,10 @@ pub fn from_ris(text: &str) -> Vec<Reference> {
             "CY" => r.place = value.into(),
             "ET" => r.edition = value.into(),
             "DO" => r.doi = clean_doi(value),
+            // SN is an ISBN for books, an ISSN for journals.
+            "SN" if r.isbn.is_empty() && clean_isbn(value).is_some() => {
+                r.isbn = value.split_whitespace().next().unwrap_or(value).into()
+            }
             "UR" | "L2" if r.url.is_empty() => r.url = value.into(),
             "AN" | "C1" if value.chars().all(|c| c.is_ascii_digit()) && r.pmid.is_empty() => {
                 r.pmid = value.into()
@@ -497,16 +509,21 @@ pub fn clean_doi(s: &str) -> String {
         .to_string()
 }
 
-/// What the user typed in "Add by DOI or PubMed ID".
+/// What the user typed in "Add by DOI or PubMed ID" or "Add by ISBN".
 pub enum Identifier {
     Doi(String),
     Pmid(String),
+    /// Ten or thirteen characters, digits (and a final X), no hyphens.
+    Isbn(String),
 }
 
 pub fn identify(input: &str) -> Option<Identifier> {
     let t = input.trim();
     if t.to_lowercase().contains("10.") && t.contains('/') {
         return Some(Identifier::Doi(clean_doi(t)));
+    }
+    if let Some(isbn) = clean_isbn(t) {
+        return Some(Identifier::Isbn(isbn));
     }
     let digits: String = t
         .trim_start_matches(|c: char| !c.is_ascii_digit())
@@ -524,6 +541,186 @@ pub fn identify(input: &str) -> Option<Identifier> {
         return Some(Identifier::Pmid(digits));
     }
     None
+}
+
+/// "ISBN 978-0-19-..." or "0-19-..." -> the bare ISBN, if its check digit
+/// is right. Ten-digit ISBNs may end in X.
+pub fn clean_isbn(input: &str) -> Option<String> {
+    let t = input.trim();
+    let lower = t.to_lowercase();
+    let t = lower
+        .strip_prefix("isbn-13")
+        .or_else(|| lower.strip_prefix("isbn-10"))
+        .or_else(|| lower.strip_prefix("isbn13"))
+        .or_else(|| lower.strip_prefix("isbn10"))
+        .or_else(|| lower.strip_prefix("isbn"))
+        .unwrap_or(&lower)
+        .trim_start_matches([':', ' '])
+        .trim();
+    if !t
+        .chars()
+        .all(|c| c.is_ascii_digit() || matches!(c, '-' | ' ' | 'x'))
+    {
+        return None;
+    }
+    let bare: String = t
+        .chars()
+        .filter(|c| c.is_ascii_digit() || *c == 'x')
+        .collect::<String>()
+        .to_uppercase();
+    let digit = |c: char| c.to_digit(10);
+    match bare.len() {
+        10 => {
+            let mut sum = 0;
+            for (i, c) in bare.chars().enumerate() {
+                let v = match (i, c) {
+                    (9, 'X') => 10,
+                    _ => digit(c)?,
+                };
+                sum += v * (10 - i as u32);
+            }
+            (sum % 11 == 0).then_some(bare)
+        }
+        13 => {
+            if !(bare.starts_with("978") || bare.starts_with("979")) {
+                return None;
+            }
+            let mut sum = 0;
+            for (i, c) in bare.chars().enumerate() {
+                sum += digit(c)? * if i % 2 == 0 { 1 } else { 3 };
+            }
+            (sum % 10 == 0).then_some(bare)
+        }
+        _ => None,
+    }
+}
+
+/// "Kenneth J. Rothman" -> "Rothman, Kenneth J."; "Ludwig van Beethoven"
+/// -> "van Beethoven, Ludwig". Names that already have a comma are kept.
+pub fn last_first(name: &str) -> String {
+    let name = name.split_whitespace().collect::<Vec<_>>().join(" ");
+    if name.contains(',') || !name.contains(' ') {
+        return name;
+    }
+    let words: Vec<&str> = name.split(' ').collect();
+    // The family name starts at a lower-case particle (van, de, von, da…)
+    // or else is the last word.
+    let mut start = words.len() - 1;
+    while start > 1
+        && words[start - 1]
+            .chars()
+            .next()
+            .is_some_and(char::is_lowercase)
+    {
+        start -= 1;
+    }
+    format!("{}, {}", words[start..].join(" "), words[..start].join(" "))
+}
+
+/// "3rd ed.", "Third edition", "3" -> "3". Other texts ("Revised ed.")
+/// are kept as they are.
+pub fn clean_edition(s: &str) -> String {
+    let s = s.trim();
+    let digits: String = s.chars().take_while(char::is_ascii_digit).collect();
+    if !digits.is_empty() {
+        return digits;
+    }
+    const WORDS: [&str; 10] = [
+        "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth",
+        "tenth",
+    ];
+    let first = s.split_whitespace().next().unwrap_or("").to_lowercase();
+    match WORDS.iter().position(|w| *w == first) {
+        Some(i) => (i + 1).to_string(),
+        None => s.to_string(),
+    }
+}
+
+/// A book from Open Library's books API (`jscmd=data`), with the
+/// edition name from its edition record if there is one.
+pub fn from_open_library(json: &Value, isbn: &str, edition: Option<&Value>) -> Option<Reference> {
+    let rec = json.get(format!("ISBN:{isbn}"))?;
+    let s = |v: &Value| v.as_str().unwrap_or("").trim().to_string();
+    let names = |v: &Value| -> Vec<String> {
+        v.as_array()
+            .map(|a| {
+                a.iter()
+                    .map(|x| s(&x["name"]))
+                    .filter(|n| !n.is_empty())
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let mut title = s(&rec["title"]);
+    let subtitle = s(&rec["subtitle"]);
+    if !subtitle.is_empty() {
+        title = format!("{title}: {subtitle}");
+    }
+    if title.is_empty() {
+        return None;
+    }
+    let edition = edition
+        .map(|e| clean_edition(&s(&e["edition_name"])))
+        .unwrap_or_default();
+    Some(Reference {
+        kind: "book".into(),
+        title,
+        authors: names(&rec["authors"])
+            .iter()
+            .map(|n| last_first(n))
+            .collect(),
+        year: year_in(&s(&rec["publish_date"])),
+        publisher: names(&rec["publishers"]).join("; "),
+        place: names(&rec["publish_places"])
+            .first()
+            .cloned()
+            .unwrap_or_default(),
+        edition,
+        isbn: isbn.into(),
+        ..Default::default()
+    })
+}
+
+/// A book from the Google Books volumes API (the first match).
+pub fn from_google_books(json: &Value, isbn: &str) -> Option<Reference> {
+    let info = &json["items"].as_array()?.first()?["volumeInfo"];
+    let s = |v: &Value| v.as_str().unwrap_or("").trim().to_string();
+    let mut title = s(&info["title"]);
+    let subtitle = s(&info["subtitle"]);
+    if !subtitle.is_empty() {
+        title = format!("{title}: {subtitle}");
+    }
+    if title.is_empty() {
+        return None;
+    }
+    let authors = info["authors"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .map(|x| last_first(&s(x)))
+                .filter(|n| !n.is_empty())
+                .collect()
+        })
+        .unwrap_or_default();
+    Some(Reference {
+        kind: "book".into(),
+        title,
+        authors,
+        year: year_in(&s(&info["publishedDate"])),
+        publisher: s(&info["publisher"]),
+        isbn: isbn.into(),
+        ..Default::default()
+    })
+}
+
+/// The first four-digit year in a date such as "March 2012" or "2012-03-01".
+fn year_in(date: &str) -> String {
+    let chars: Vec<char> = date.chars().collect();
+    chars
+        .windows(4)
+        .find(|w| w.iter().all(char::is_ascii_digit))
+        .map(|w| w.iter().collect())
+        .unwrap_or_default()
 }
 
 /// A PubMed record from NCBI's esummary JSON.
@@ -667,5 +864,59 @@ mod tests {
         assert_eq!(k, "smith2019diabetes");
         taken.insert(k);
         assert_eq!(make_key(&p, &taken), "smith2019diabetesa");
+    }
+
+    #[test]
+    fn reads_isbns_and_books() {
+        assert!(
+            matches!(identify("ISBN 978-0-306-40615-7"), Some(Identifier::Isbn(i)) if i == "9780306406157")
+        );
+        assert!(
+            matches!(identify("0-306-40615-2"), Some(Identifier::Isbn(i)) if i == "0306406152")
+        );
+        assert_eq!(clean_isbn("080442957X").as_deref(), Some("080442957X"));
+        assert!(clean_isbn("978-0-306-40615-8").is_none()); // wrong check digit
+        // A PubMed ID is still a PubMed ID.
+        assert!(matches!(identify("31234567"), Some(Identifier::Pmid(_))));
+
+        assert_eq!(last_first("Kenneth J. Rothman"), "Rothman, Kenneth J.");
+        assert_eq!(last_first("Ludwig van Beethoven"), "van Beethoven, Ludwig");
+        assert_eq!(last_first("Rothman, K."), "Rothman, K.");
+        assert_eq!(clean_edition("3rd ed."), "3");
+        assert_eq!(clean_edition("Second edition"), "2");
+        assert_eq!(clean_edition("Revised"), "Revised");
+
+        let ol: Value = serde_json::from_str(r#"{"ISBN:9780306406157":{"title":"Modern epidemiology","subtitle":"a primer","authors":[{"name":"Kenneth J. Rothman"},{"name":"Sander Greenland"}],"publishers":[{"name":"Lippincott"}],"publish_places":[{"name":"Philadelphia"}],"publish_date":"2008"}}"#).unwrap();
+        let ed: Value = serde_json::from_str(r#"{"edition_name":"3rd ed."}"#).unwrap();
+        let b = from_open_library(&ol, "9780306406157", Some(&ed)).unwrap();
+        assert_eq!(b.kind, "book");
+        assert_eq!(b.title, "Modern epidemiology: a primer");
+        assert_eq!(b.authors, vec!["Rothman, Kenneth J.", "Greenland, Sander"]);
+        assert_eq!((b.year.as_str(), b.edition.as_str()), ("2008", "3"));
+        assert_eq!(
+            (b.publisher.as_str(), b.place.as_str()),
+            ("Lippincott", "Philadelphia")
+        );
+        assert!(from_open_library(&serde_json::json!({}), "9780306406157", None).is_none());
+
+        let gb: Value = serde_json::from_str(r#"{"items":[{"volumeInfo":{"title":"Epidemiology","authors":["Leon Gordis"],"publisher":"Elsevier","publishedDate":"2013-11-01"}}]}"#).unwrap();
+        let g = from_google_books(&gb, "0306406152").unwrap();
+        assert_eq!(g.authors, vec!["Gordis, Leon"]);
+        assert_eq!(g.year, "2013");
+        assert!(from_google_books(&serde_json::json!({"totalItems":0}), "x").is_none());
+
+        // The ISBN goes into BibTeX and comes back.
+        let back = &from_bibtex(
+            &Reference {
+                key: "r08".into(),
+                ..b
+            }
+            .to_bibtex(),
+        )
+        .unwrap()[0];
+        assert_eq!(back.isbn, "9780306406157");
+        assert_eq!(back.edition, "3");
+        let ris = &from_ris("TY  - BOOK\nTI  - A book\nSN  - 978-0-306-40615-7\nER  - \n")[0];
+        assert_eq!(ris.isbn, "978-0-306-40615-7");
     }
 }

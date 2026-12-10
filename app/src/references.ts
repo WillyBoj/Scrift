@@ -7,6 +7,7 @@
 
 import { Extension, Node, mergeAttributes, type Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
+import { openQuickTool, quickButton } from "./quick";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -379,6 +380,9 @@ function outlineNode(name: string, title: () => string, body: (editor: Editor, d
             });
             head.append(sel);
           }
+          if (name === "bibliography") {
+            head.append(quickButton("Manage references", "Open the reference library: see, add and edit the references", () => openQuickTool({ tool: "manageRefs" })));
+          }
           body(editor, list);
           if (name === "tableOfContents") {
             list.querySelectorAll<HTMLElement>("[data-level]").forEach((el) => {
@@ -403,7 +407,7 @@ function outlineNode(name: string, title: () => string, body: (editor: Editor, d
             draw();
             return true;
           },
-          stopEvent: (e) => e.target instanceof HTMLSelectElement,
+          stopEvent: (e) => e.target instanceof HTMLSelectElement || e.target instanceof HTMLButtonElement,
           ignoreMutation: () => true,
           destroy: () => {
             editor.off("update", onUpdate);

@@ -1,6 +1,6 @@
 // The reference manager (References → Manage references): every source
 // in the document's library, which are cited and how often, with adding
-// (by DOI or PubMed ID, from a .bib/.ris file, or by hand), editing,
+// (by DOI, PubMed ID or ISBN, from a .bib/.ris file, or by hand), editing,
 // duplicates and removing unused ones. References from the linked Zotero
 // library are read-only here: Zotero stays their master, unless one is
 // detached to edit it in Scrift.
@@ -25,6 +25,7 @@ export type Ref = {
   edition: string;
   doi: string;
   pmid: string;
+  isbn: string;
   url: string;
   note: string;
 };
@@ -56,6 +57,7 @@ const blank = (): Ref => ({
   edition: "",
   doi: "",
   pmid: "",
+  isbn: "",
   url: "",
   note: "",
 });
@@ -126,6 +128,7 @@ export function referenceManager(editor: Editor, hooks: { changed: () => Promise
     <div class="modal-head"><strong>Reference library</strong>
       <div class="row-tight">
         <button class="small rm-add-id" title="Look up an article by its DOI or PubMed ID">Add by DOI / PubMed ID</button>
+        <button class="small rm-add-isbn" title="Look up a book by its ISBN (in Open Library, or else Google Books)">Add by ISBN</button>
         <button class="small rm-add-file" title="Add the references in a .bib or .ris file (from EndNote, Mendeley, PubMed or a journal)">Add from file</button>
         <button class="small rm-add-hand">Add by hand</button>
         <button class="small rm-close" title="Close (Esc)">×</button>
@@ -184,14 +187,17 @@ export function referenceManager(editor: Editor, hooks: { changed: () => Promise
     selected = null;
     drawDetail();
   };
-  box.querySelector<HTMLButtonElement>(".rm-add-id")!.onclick = () => {
+  /** A box to paste an identifier in, looked up online. */
+  const lookupBox = (heading: string, hint: string, placeholder: string) => {
     selected = null;
     draft = null;
-    detail.innerHTML = `<div class="rm-lookup"><b>Add by DOI or PubMed ID</b>
-      <p class="modal-note">Paste a DOI (10.1016/…, or a doi.org link) or a PubMed ID. Scrift looks it up online.</p>
-      <div class="row-tight"><input class="rm-id" placeholder="10.1001/jama.2020.1585  or  31978945" /><button class="primary rm-go">Look up</button></div>
+    detail.innerHTML = `<div class="rm-lookup"><b></b><p class="modal-note"></p>
+      <div class="row-tight"><input class="rm-id" /><button class="primary rm-go">Look up</button></div>
       <p class="rm-msg"></p></div>`;
+    detail.querySelector("b")!.textContent = heading;
+    detail.querySelector("p")!.textContent = hint;
     const input = detail.querySelector<HTMLInputElement>(".rm-id")!;
+    input.placeholder = placeholder;
     const msg = detail.querySelector<HTMLElement>(".rm-msg")!;
     const go = async () => {
       if (!input.value.trim()) return;
@@ -199,14 +205,20 @@ export function referenceManager(editor: Editor, hooks: { changed: () => Promise
       msg.textContent = "Looking up…";
       try {
         const r = await invoke<Ref>("lookup_reference", { input: input.value });
-        const dupe = entries.find((e) => (r.doi && e.reference.doi.toLowerCase() === r.doi.toLowerCase()) || (r.pmid && e.reference.pmid === r.pmid));
+        const digits = (s: string) => s.replace(/[^0-9X]/gi, "").toUpperCase();
+        const dupe = entries.find(
+          (e) =>
+            (r.doi && e.reference.doi.toLowerCase() === r.doi.toLowerCase()) ||
+            (r.pmid && e.reference.pmid === r.pmid) ||
+            (r.isbn && digits(e.reference.isbn ?? "") === digits(r.isbn)),
+        );
         if (dupe) {
           selected = dupe.reference.key;
           draw();
           note.textContent = "That reference is already in the library.";
           return;
         }
-        draft = r;
+        draft = { ...blank(), ...r };
         draftOriginal = null;
         drawDetail();
         note.textContent = "Check the details, then Save.";
@@ -219,6 +231,14 @@ export function referenceManager(editor: Editor, hooks: { changed: () => Promise
     input.addEventListener("keydown", (e) => e.key === "Enter" && void go());
     input.focus();
   };
+  box.querySelector<HTMLButtonElement>(".rm-add-id")!.onclick = () =>
+    lookupBox("Add by DOI or PubMed ID", "Paste a DOI (10.1016/…, or a doi.org link) or a PubMed ID. Scrift looks it up online.", "10.1001/jama.2020.1585  or  31978945");
+  box.querySelector<HTMLButtonElement>(".rm-add-isbn")!.onclick = () =>
+    lookupBox(
+      "Add a book by ISBN",
+      "Type or paste the ISBN from the back of the book or its copyright page (10 or 13 digits, hyphens are fine). Scrift looks it up in Open Library, or else in Google Books.",
+      "978-0-7817-5564-1",
+    );
   box.querySelector<HTMLButtonElement>(".rm-add-file")!.onclick = async () => {
     const path = await openDialog({ multiple: false, title: "Add references from a file", filters: [{ name: "References", extensions: ["bib", "ris", "txt"] }] });
     if (typeof path !== "string") return;
@@ -306,7 +326,7 @@ export function referenceManager(editor: Editor, hooks: { changed: () => Promise
     const match = (e: Entry) => {
       if (!query) return true;
       const r = e.reference;
-      return [r.title, r.authors.join(" "), r.year, r.container, r.key, r.doi].join(" ").toLowerCase().includes(query);
+      return [r.title, r.authors.join(" "), r.year, r.container, r.key, r.doi, r.isbn ?? ""].join(" ").toLowerCase().includes(query);
     };
     if (tab === "dups") {
       const groups = duplicates(entries);
@@ -386,9 +406,17 @@ export function referenceManager(editor: Editor, hooks: { changed: () => Promise
     kind.append(sel);
     const containerField = field("Journal", r.container, (v) => (r.container = v));
     const publisherField = field("Publisher", r.publisher, (v) => (r.publisher = v));
+    const editionField = field("Edition", r.edition, (v) => (r.edition = v), { placeholder: "2" });
+    const placeField = field("Place", r.place, (v) => (r.place = v), { placeholder: "City of the publisher" });
+    const isbnField = field("ISBN", r.isbn ?? "", (v) => (r.isbn = v));
     const relabel = () => {
       containerField.querySelector("span")!.textContent = r.kind === "chapter" ? "Book title" : r.kind === "web" ? "Website" : "Journal";
       publisherField.querySelector("span")!.textContent = r.kind === "thesis" ? "University" : r.kind === "report" ? "Institution" : "Publisher";
+      // Books have an edition, a place and an ISBN; articles hide them unless filled in.
+      const bookish = ["book", "chapter", "report", "thesis"].includes(r.kind);
+      editionField.hidden = !bookish && !r.edition;
+      placeField.hidden = !bookish && !r.place;
+      isbnField.hidden = !bookish && !r.isbn;
     };
     relabel();
     form.append(
@@ -402,6 +430,9 @@ export function referenceManager(editor: Editor, hooks: { changed: () => Promise
       field("Issue", r.issue, (v) => (r.issue = v)),
       field("Pages", r.pages, (v) => (r.pages = v), { placeholder: "101-110" }),
       publisherField,
+      placeField,
+      editionField,
+      isbnField,
       field("DOI", r.doi, (v) => (r.doi = v), { placeholder: "10.xxxx/…" }),
       field("PubMed ID", r.pmid, (v) => (r.pmid = v)),
       field("Web address", r.url, (v) => (r.url = v), { wide: true }),

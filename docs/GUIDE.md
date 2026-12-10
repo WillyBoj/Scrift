@@ -64,8 +64,8 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   click it again to take it away. Drag a column edge, or type the column's
   share of the table in **Col %**; the two buttons beside it make all
   columns equal or fit them to their contents.
-- **Table → Design** is the one place for everything about how a table
-  looks. The middle shows the table typeset exactly as it will be in the
+- **Table → Design** (or the *Table design* button on the table's top
+  edge) is the one place for everything about how a table looks. The middle shows the table typeset exactly as it will be in the
   PDF (**Fit** shows all of it, **100 %** and **150 %** the real size).
   Left: ready-made looks (Academic, Academic with a bold header, Light
   grid, Open grid, Row lines, Banded blue, Dark header, Report, Minimal…)
@@ -149,7 +149,8 @@ A tour of everything Scrift does, tab by tab. For installing, see the
 - **Image library** (Insert or View tab): every image in the document with a
   thumbnail and where it is used (Figure 1, Not used). Import images without
   inserting them, insert or drag them into the text, rename, replace, delete
-  unused ones. *Show original* opens the folder of the original file (an R
+  unused ones. A figure's *Image library* button opens the library with
+  that picture picked out. *Show original* opens the folder of the original file (an R
   or Stata figure, say); when the original isn't on this computer, *Save a
   copy* saves the document's own copy where you choose. The pictures
   themselves are stored inside the `.scrift` file. **Crop** cuts a picture
@@ -233,11 +234,13 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   in the text. Click an equation to edit it. One with an error shows in red
   and never stops the rest of the document. Word equations are converted
   when importing; the Word copy shows equations as pictures.
-- **Reference manager** (References → Manage references): every source in
+- **Reference manager** (References → Manage references, or the *Manage
+  references* button on the reference list in the text): every source in
   the document's library, which are cited and how often (with "Show in
-  text"). Add references by DOI or PubMed ID (looked up online), from a
-  .bib or .ris file (EndNote, Mendeley, PubMed, journal sites), or by
-  hand; edit any field; find and merge duplicates; remove unused ones.
+  text"). Add references by DOI or PubMed ID (looked up online), books by
+  ISBN (looked up in Open Library, or else Google Books: authors, title,
+  edition, publisher, place, year and ISBN), from a .bib or .ris file
+  (EndNote, Mendeley, PubMed, journal sites), or by hand; edit any field; find and merge duplicates; remove unused ones.
   References from the linked Zotero library stay read-only here, as Zotero
   is their master; "Detach to edit" makes an editable copy. Your own
   references are saved in the document (`references.json`).

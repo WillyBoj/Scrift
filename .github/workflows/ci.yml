@@ -1,11 +1,12 @@
-# Checks pull requests: formatting, lints, the engine's tests and the
-# TypeScript types. It can also be started by hand (Actions → Checks → Run
-# workflow). Pushes to main don't start it, so it uses no Actions minutes
-# while the repository is private; on a public repository it is free.
+# Checks every push to main and every pull request: formatting, lints, the
+# engine's tests and the TypeScript types. It can also be started by hand
+# (Actions → Checks → Run workflow). Free on a public repository.
 
 name: Checks
 
 on:
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -28,10 +29,14 @@ jobs:
         run: cargo fmt --all --check
 
       - name: Lints (engine)
-        run: cargo clippy -p scrift-core --all-targets -- -D warnings
+        run: cargo clippy --locked -p scrift-core --all-targets -- -D warnings
+
+      # The engine tests read the text of the PDFs they make with pdftotext.
+      - name: Install pdftotext
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
 
       - name: Tests (engine)
-        run: cargo test --release -p scrift-core
+        run: cargo test --locked --release -p scrift-core
 
       - uses: actions/setup-node@v5
         with:

@@ -4,7 +4,9 @@
 
 import { Node, mergeAttributes, type Editor } from "@tiptap/core";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
-import { TextSelection, type EditorState } from "@tiptap/pm/state";
+import { Plugin, PluginKey, TextSelection, type EditorState } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { openQuickTool, quickButton } from "./quick";
 import { TableMap, selectedRect } from "@tiptap/pm/tables";
 
 declare module "@tiptap/core" {
@@ -119,6 +121,63 @@ export function findTableFigure(state: EditorState) {
   return null;
 }
 
+/**
+ * The quick "Table design" button on each table: a widget at the start of
+ * the table figure (not part of the document). Pressing it puts the cursor
+ * in the table and opens the designer for it.
+ */
+function tableQuickButtons() {
+  const build = (doc: EditorState["doc"]) => {
+    const widgets: Decoration[] = [];
+    doc.descendants((node, pos) => {
+      if (node.type.name !== "tableFigure") return true;
+      widgets.push(
+        Decoration.widget(
+          pos + 1,
+          (view, getPos) =>
+            quickButton(
+              "Table design",
+              "Open the table designer for this table",
+              () => {
+                const at = getPos();
+                if (at === undefined) return;
+                const $at = view.state.doc.resolve(at);
+                let figurePos = -1;
+                for (let d = $at.depth; d > 0; d--) if ($at.node(d).type.name === "tableFigure") figurePos = $at.before(d);
+                const figure = figurePos >= 0 ? view.state.doc.nodeAt(figurePos) : null;
+                if (!figure) return;
+                // The cursor goes into the first cell, unless it is in this table already.
+                const { from } = view.state.selection;
+                if (from <= figurePos || from >= figurePos + figure.nodeSize) {
+                  let cell = -1;
+                  figure.descendants((n, p) => {
+                    if (cell < 0 && n.isTextblock) cell = figurePos + 1 + p + 1;
+                    return cell < 0;
+                  });
+                  if (cell >= 0) view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, cell)));
+                }
+                openQuickTool({ tool: "tableDesign" });
+              },
+              "table-quick",
+            ),
+          { side: -1, ignoreSelection: true, stopEvent: () => true, key: "table-quick" },
+        ),
+      );
+      return false;
+    });
+    return DecorationSet.create(doc, widgets);
+  };
+  const key = new PluginKey<DecorationSet>("tableQuickButtons");
+  return new Plugin<DecorationSet>({
+    key,
+    state: {
+      init: (_, state) => build(state.doc),
+      apply: (tr, old) => (tr.docChanged ? build(tr.doc) : old),
+    },
+    props: { decorations: (state) => key.getState(state) },
+  });
+}
+
 export const TableFigure = Node.create({
   name: "tableFigure",
   group: "block",
@@ -169,6 +228,7 @@ export const TableFigure = Node.create({
       shrink: attr("shrink", ""),
     };
   },
+  addProseMirrorPlugins: () => [tableQuickButtons()],
   parseHTML: () => [{ tag: "div.table-figure" }],
   renderHTML: ({ node, HTMLAttributes }) => {
     // The table's own colours, as CSS variables for the editor's page.

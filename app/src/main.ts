@@ -29,6 +29,7 @@ import { rowLine, tableExtensions, tableFigureAttrs } from "./tables";
 import { SpellCheck, configureSpelling, ignoreWord, misspellingAt, onNativeSpelling, suggestions, usingNativeSpelling } from "./spell";
 import { FindReplace, findNext, findState, replaceAll, replaceCurrent, scrollToCurrent, setSearch } from "./find";
 import { DRAG_TYPE, ImageLibrary, IMAGE_TYPES, importFile, isImageFile } from "./library";
+import { QUICK_EVENT, type QuickTool } from "./quick";
 import {
   referenceExtensions,
   setReferenceEntries,
@@ -282,6 +283,14 @@ const editor = new Editor({
 const library = new ImageLibrary($("#library"), editor, setStatus, () => {
   refreshFigureThumbnails();
   void compileNow();
+});
+
+// Quick buttons on items in the text (a table's Table design, a picture's
+// Image library, the reference list's Manage references) open their tool.
+document.addEventListener(QUICK_EVENT, (e) => {
+  const q = (e as CustomEvent<QuickTool>).detail;
+  if (q.tool === "imageLibrary") void library.reveal(q.src);
+  else void commands[q.tool]();
 });
 
 function applyEditorAttributes(lang: string) {

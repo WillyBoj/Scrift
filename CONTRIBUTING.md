@@ -27,6 +27,37 @@ Text from documents always reaches Typst through the escaping in
 *Typst code* block). Please keep it that way. The converter tests in
 `core/tests/convert.rs` check this.
 
+## Adding or updating a package
+
+Every package is code that runs on the user's computer, so new ones are
+looked at before they are added:
+
+- **Is it needed?** A few lines of our own code beat a package for a small
+  job.
+- **Is it alive and trusted?** Recent releases, more than one maintainer
+  or a known organisation, many users (downloads on crates.io or npm), and
+  a public repository that matches the package.
+- **Is the name right?** Check the spelling against the package's own
+  page; look-alike names are a known trick.
+- **Licence:** it must fit GPL-3.0 (`deny.toml` lists the allowed ones).
+- **What it pulls in:** `cargo tree -p <crate>` or `npm ls <package>`
+  after adding it; prefer packages with few dependencies of their own.
+- **Install scripts (npm):** a package that runs a script when installed
+  needs a good reason.
+
+Say in the pull request which packages you added and why. Versions are
+locked (`Cargo.lock`, `app/package-lock.json`), and both lock files are
+committed: CI builds with `--locked` and `npm ci`, so a version only
+changes in a commit someone can see.
+
+On every pull request and once a week the *Dependencies* workflow checks
+the Rust crates with `cargo deny check` (known vulnerabilities, licences,
+crates only from crates.io) and the npm packages with `npm audit`, and
+GitHub's dependency review lists what a pull request adds. Dependabot
+opens a weekly pull request with updates, and one at once for a security
+fix. Typst is the exception: it is upgraded by hand, one version per
+release, because documents can typeset differently after an upgrade.
+
 ## Licence
 
 By contributing, you agree that your contribution is released under the

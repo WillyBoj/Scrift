@@ -301,7 +301,8 @@ pub fn detach(folder: &Path, key: &str) -> Result<Reference, String> {
     Ok(r)
 }
 
-/// Looks up a DOI (doi.org) or PubMed ID (NCBI) online.
+/// Looks up a DOI (doi.org), PubMed ID (NCBI) or ISBN (Open Library, then
+/// Google Books) online.
 pub fn lookup(input: &str) -> Result<Reference, String> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(std::time::Duration::from_secs(15)))
@@ -346,7 +347,38 @@ pub fn lookup(input: &str) -> Result<Reference, String> {
             refs::from_pubmed(&json, &pmid)
                 .ok_or_else(|| format!("PubMed has no article with ID {pmid}"))
         }
-        None => Err("That does not look like a DOI (10.xxxx/…) or a PubMed ID (a number)".into()),
+        Some(refs::Identifier::Isbn(isbn)) => lookup_isbn(&agent, &isbn),
+        None => Err(
+            "That does not look like a DOI (10.xxxx/…), a PubMed ID (a number) or an ISBN (10 or 13 digits)"
+                .into(),
+        ),
+    }
+}
+
+/// A book by its ISBN: Open Library first (free, no key), then Google Books.
+fn lookup_isbn(agent: &ureq::Agent, isbn: &str) -> Result<Reference, String> {
+    let get_json = |url: &str| -> Result<serde_json::Value, ureq::Error> {
+        let text = agent.get(url).call()?.body_mut().read_to_string()?;
+        Ok(serde_json::from_str(&text).unwrap_or(serde_json::Value::Null))
+    };
+    let open_library = get_json(&format!(
+        "https://openlibrary.org/api/books?bibkeys=ISBN:{isbn}&format=json&jscmd=data"
+    ));
+    if let Ok(json) = &open_library {
+        // The edition ("3rd ed.") is only in the edition record.
+        let edition = get_json(&format!("https://openlibrary.org/isbn/{isbn}.json")).ok();
+        if let Some(r) = refs::from_open_library(json, isbn, edition.as_ref()) {
+            return Ok(r);
+        }
+    }
+    let google = get_json(&format!(
+        "https://www.googleapis.com/books/v1/volumes?q=isbn:{isbn}"
+    ));
+    match google {
+        Ok(json) => refs::from_google_books(&json, isbn).ok_or_else(|| {
+            format!("No book with ISBN {isbn} was found in Open Library or Google Books")
+        }),
+        Err(e) => Err(lookup_error(&e, "ISBN")),
     }
 }
 

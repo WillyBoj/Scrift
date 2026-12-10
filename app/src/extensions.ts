@@ -6,6 +6,7 @@
 import { Extension, Node, mergeAttributes } from "@tiptap/core";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { drawingPicture, openDrawingEditor, parseDrawing } from "./drawing";
+import { openQuickTool, quickButton } from "./quick";
 // Brings the heading and paragraph commands into the type definitions.
 import type {} from "@tiptap/extension-heading";
 import type {} from "@tiptap/extension-paragraph";
@@ -161,7 +162,11 @@ export const Figure = Node.create({
       const width = selectBox(WIDTHS, node.attrs.width, "Figure width");
       const placement = selectBox(PLACEMENTS, node.attrs.placement, "Where the figure goes on the page");
       const edit = Object.assign(document.createElement("button"), { className: "small figure-edit", textContent: "Edit drawing", title: "Open the drawing to change it (or double-click it)" });
-      header.append(thumb, title, edit, width, placement);
+      // A picture's quick button: the image library, with this picture picked out.
+      const inLibrary = quickButton("Image library", "Show this picture in the image library (update, replace, crop, rename)", () =>
+        openQuickTool({ tool: "imageLibrary", src: current.attrs.src }),
+      );
+      header.append(thumb, title, edit, inLibrary, width, placement);
       // A drawing is shown in the text as it is drawn.
       const picture = document.createElement("div");
       picture.className = "figure-drawing";
@@ -215,6 +220,7 @@ export const Figure = Node.create({
       const show = (n: typeof node) => {
         const drawn = !!n.attrs.drawing;
         edit.hidden = !drawn;
+        inLibrary.hidden = drawn || !n.attrs.src;
         thumb.hidden = drawn;
         picture.hidden = !drawn;
         dom.classList.toggle("is-drawing", drawn);
