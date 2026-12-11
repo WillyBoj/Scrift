@@ -1041,9 +1041,14 @@ svg.dz-canvas, svg.dz-picture { fill: none; stroke: none; stroke-width: 1; strok
 .tiptap .quick-btn:hover { border-color: var(--p-accent); }
 .tiptap .outline-head .quick-btn { font-weight: 400; margin-left: auto; }
 .tiptap .table-figure { position: relative; }
-/* On a table the button sits on the card's top edge and shows fully on hover. */
-.tiptap .table-figure > .table-quick { position: absolute; top: -11px; right: 12px; z-index: 1; opacity: 0.55; font-size: 11.5px; padding: 1px 8px; }
-.tiptap .table-figure:hover > .table-quick, .tiptap .table-figure:focus-within > .table-quick, .tiptap .table-figure > .table-quick:focus-visible { opacity: 1; }
+/* On a table the buttons are a small row at the top of the card (the card
+   is a reversed column when the caption is above, so the row's order moves
+   it to the top either way). They are quiet until the table is hovered. */
+.tiptap .table-figure > .table-tools { display: flex; justify-content: flex-end; gap: 6px; margin: -4px -6px 2px; order: 1; user-select: none; }
+.tiptap .table-figure[data-captionPosition="below"] > .table-tools { order: -1; margin: -4px -6px 4px; }
+.tiptap .table-tools .quick-btn { font-size: 11.5px; padding: 1px 8px; line-height: 1.5; color: var(--p-muted); background: var(--p-bg); border: 1px solid var(--p-border); opacity: 0.7; }
+.tiptap .table-figure:hover > .table-tools .quick-btn, .tiptap .table-figure:focus-within > .table-tools .quick-btn, .tiptap .table-tools .quick-btn:focus-visible { opacity: 1; }
+.tiptap .table-tools .quick-btn:hover { color: var(--p-text); border-color: var(--p-accent); }
 .asset.picked { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
 
 /* ---- CVs: the form replaces the page ---- */
@@ -1131,6 +1136,9 @@ body.cv-mode #words, body.cv-mode #lang-status { display: none !important; }
 .panel-pick img, .panel-pick svg { width: 52px; height: 38px; object-fit: contain; background: #fff; border: 1px solid var(--border); border-radius: 3px; flex: none; }
 .panel-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .panels-main { display: flex; flex-direction: column; gap: 10px; overflow: auto; max-height: 70vh; min-width: 0; }
+/* The column scrolls instead of squeezing its parts: a squeezed preview box
+   left the typeset figure spilling out under it. */
+.panels-main > * { flex-shrink: 0; }
 .panels-settings { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
 .panels-settings .lf { grid-template-columns: auto auto; }
 .panels-grid { display: grid; gap: 8px; }
@@ -1142,7 +1150,7 @@ body.cv-mode #words, body.cv-mode #lang-status { display: none !important; }
 .panel-card-pic img, .panel-card-pic svg { max-width: 100%; max-height: 108px; }
 .panel-card input { padding: 3px 6px; font-size: 12px; }
 .panels-preview { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: grid; place-items: center; min-height: 80px; }
-.panels-preview img { max-width: 100%; max-height: 36vh; }
+.panels-preview img { display: block; max-width: 100%; max-height: 36vh; object-fit: contain; }
 
 /* Text boxes in the text */
 .tiptap .text-box-wrap { margin: 1em 0; position: relative; }
@@ -1179,8 +1187,6 @@ body.cv-mode #words, body.cv-mode #lang-status { display: none !important; }
 .link-where { color: var(--accent-text); max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; }
 .link-dialog .link-places { max-height: 36vh; }
 
-/* Tables: Save table as next to Table design */
-.tiptap .table-figure > .table-quick.table-save { right: 118px; }
 
 /* File → Info */
 .bs-main[hidden] { display: none; }

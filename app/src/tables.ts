@@ -131,55 +131,57 @@ function tableQuickButtons() {
     const widgets: Decoration[] = [];
     doc.descendants((node, pos) => {
       if (node.type.name !== "tableFigure") return true;
+      // One small toolbar row at the top of the table's card, in the
+      // card's own flow, so the buttons never sit on its border.
       widgets.push(
         Decoration.widget(
           pos + 1,
-          (view, getPos) =>
-            quickButton(
-              "Table design",
-              "Open the table designer for this table",
-              () => {
-                const at = getPos();
-                if (at === undefined) return;
-                const $at = view.state.doc.resolve(at);
-                let figurePos = -1;
-                for (let d = $at.depth; d > 0; d--) if ($at.node(d).type.name === "tableFigure") figurePos = $at.before(d);
-                const figure = figurePos >= 0 ? view.state.doc.nodeAt(figurePos) : null;
-                if (!figure) return;
-                // The cursor goes into the first cell, unless it is in this table already.
-                const { from } = view.state.selection;
-                if (from <= figurePos || from >= figurePos + figure.nodeSize) {
-                  let cell = -1;
-                  figure.descendants((n, p) => {
-                    if (cell < 0 && n.isTextblock) cell = figurePos + 1 + p + 1;
-                    return cell < 0;
-                  });
-                  if (cell >= 0) view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, cell)));
-                }
-                openQuickTool({ tool: "tableDesign" });
-              },
-              "table-quick",
-            ),
-          { side: -1, ignoreSelection: true, stopEvent: () => true, key: "table-quick" },
-        ),
-        // Save table as: a Word file or a PDF of this table.
-        Decoration.widget(
-          pos + 1,
-          (view, getPos) =>
-            quickButton(
-              "Save table as",
-              "Save this table with its caption and notes as a Word file or a PDF",
-              () => {
-                const at = getPos();
-                if (at === undefined) return;
-                const $at = view.state.doc.resolve(at);
-                for (let d = $at.depth; d > 0; d--) {
-                  if ($at.node(d).type.name === "tableFigure") return openQuickTool({ tool: "saveTable", pos: $at.before(d) });
-                }
-              },
-              "table-quick table-save",
-            ),
-          { side: -1, ignoreSelection: true, stopEvent: () => true, key: "table-save" },
+          (view, getPos) => {
+            const bar = document.createElement("div");
+            bar.className = "table-tools";
+            bar.contentEditable = "false";
+            bar.append(
+              // Save table as: a Word file or a PDF of this table.
+              quickButton(
+                "Save table as",
+                "Save this table with its caption and notes as a Word file or a PDF",
+                () => {
+                  const at = getPos();
+                  if (at === undefined) return;
+                  const $at = view.state.doc.resolve(at);
+                  for (let d = $at.depth; d > 0; d--) {
+                    if ($at.node(d).type.name === "tableFigure") return openQuickTool({ tool: "saveTable", pos: $at.before(d) });
+                  }
+                },
+              ),
+              quickButton(
+                "Table design",
+                "Open the table designer for this table",
+                () => {
+                  const at = getPos();
+                  if (at === undefined) return;
+                  const $at = view.state.doc.resolve(at);
+                  let figurePos = -1;
+                  for (let d = $at.depth; d > 0; d--) if ($at.node(d).type.name === "tableFigure") figurePos = $at.before(d);
+                  const figure = figurePos >= 0 ? view.state.doc.nodeAt(figurePos) : null;
+                  if (!figure) return;
+                  // The cursor goes into the first cell, unless it is in this table already.
+                  const { from } = view.state.selection;
+                  if (from <= figurePos || from >= figurePos + figure.nodeSize) {
+                    let cell = -1;
+                    figure.descendants((n, p) => {
+                      if (cell < 0 && n.isTextblock) cell = figurePos + 1 + p + 1;
+                      return cell < 0;
+                    });
+                    if (cell >= 0) view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, cell)));
+                  }
+                  openQuickTool({ tool: "tableDesign" });
+                },
+              ),
+            );
+            return bar;
+          },
+          { side: -1, ignoreSelection: true, stopEvent: () => true, key: "table-tools" },
         ),
       );
       return false;

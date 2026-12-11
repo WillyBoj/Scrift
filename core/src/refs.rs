@@ -696,6 +696,42 @@ pub fn identify(input: &str) -> Option<Identifier> {
     None
 }
 
+/// The same book's ISBN in the other form: a ten-digit ISBN as thirteen
+/// digits (978 prefix) and a 978 thirteen-digit ISBN as ten. Catalogues
+/// often file a book under only one of them. Takes a bare ISBN.
+pub fn isbn_other_form(isbn: &str) -> Option<String> {
+    let digits = |s: &str| -> Option<Vec<u32>> { s.chars().map(|c| c.to_digit(10)).collect() };
+    match isbn.len() {
+        10 => {
+            let mut d = digits(&format!("978{}", &isbn[..9]))?;
+            let sum: u32 = d
+                .iter()
+                .enumerate()
+                .map(|(i, v)| if i % 2 == 0 { *v } else { v * 3 })
+                .sum();
+            d.push((10 - sum % 10) % 10);
+            Some(
+                d.iter()
+                    .map(|v| char::from_digit(*v, 10).unwrap())
+                    .collect(),
+            )
+        }
+        13 if isbn.starts_with("978") => {
+            let d = digits(&isbn[3..12])?;
+            let sum: u32 = d.iter().enumerate().map(|(i, v)| (10 - i as u32) * v).sum();
+            let check = (11 - sum % 11) % 11;
+            let mut out: String = isbn[3..12].into();
+            out.push(if check == 10 {
+                'X'
+            } else {
+                char::from_digit(check, 10)?
+            });
+            Some(out)
+        }
+        _ => None,
+    }
+}
+
 /// "ISBN 978-0-19-..." or "0-19-..." -> the bare ISBN, if its check digit
 /// is right. Ten-digit ISBNs may end in X.
 pub fn clean_isbn(input: &str) -> Option<String> {
@@ -1029,6 +1065,19 @@ mod tests {
         );
         assert_eq!(clean_isbn("080442957X").as_deref(), Some("080442957X"));
         assert!(clean_isbn("978-0-306-40615-8").is_none()); // wrong check digit
+        assert_eq!(
+            isbn_other_form("0306406152").as_deref(),
+            Some("9780306406157")
+        );
+        assert_eq!(
+            isbn_other_form("9780306406157").as_deref(),
+            Some("0306406152")
+        );
+        assert_eq!(
+            isbn_other_form("9780804429573").as_deref(),
+            Some("080442957X")
+        );
+        assert_eq!(isbn_other_form("9791234567896"), None); // 979 has no ten-digit form
         // A PubMed ID is still a PubMed ID.
         assert!(matches!(identify("31234567"), Some(Identifier::Pmid(_))));
 

@@ -306,7 +306,13 @@ pub fn detach(folder: &Path, key: &str) -> Result<Reference, String> {
 pub fn lookup(input: &str) -> Result<Reference, String> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(std::time::Duration::from_secs(15)))
-        .user_agent("Scrift (reference manager)")
+        // Open Library asks clients to name themselves and a contact, and
+        // gives named clients a higher rate limit than anonymous ones.
+        .user_agent(concat!(
+            "Scrift/",
+            env!("CARGO_PKG_VERSION"),
+            " (reference lookup; https://github.com/WillyBoj/Scrift)"
+        ))
         .build()
         .into();
     match refs::identify(input) {
@@ -356,35 +362,81 @@ pub fn lookup(input: &str) -> Result<Reference, String> {
 }
 
 /// A book by its ISBN: Open Library first (free, no key), then Google Books.
+/// Google Books without an API key is often over its shared daily quota
+/// (error 429), so its failure never hides what Open Library said.
 fn lookup_isbn(agent: &ureq::Agent, isbn: &str) -> Result<Reference, String> {
     let get_json = |url: &str| -> Result<serde_json::Value, ureq::Error> {
-        let text = agent.get(url).call()?.body_mut().read_to_string()?;
+        let text = call_with_retry(|| agent.get(url).call())?
+            .body_mut()
+            .read_to_string()?;
         Ok(serde_json::from_str(&text).unwrap_or(serde_json::Value::Null))
     };
+    // Ask for both forms of the ISBN in one request: a book is often filed
+    // under only its ten- or only its thirteen-digit number.
+    let other = refs::isbn_other_form(isbn);
+    let bibkeys = match &other {
+        Some(o) => format!("ISBN:{isbn},ISBN:{o}"),
+        None => format!("ISBN:{isbn}"),
+    };
     let open_library = get_json(&format!(
-        "https://openlibrary.org/api/books?bibkeys=ISBN:{isbn}&format=json&jscmd=data"
+        "https://openlibrary.org/api/books?bibkeys={bibkeys}&format=json&jscmd=data"
     ));
     if let Ok(json) = &open_library {
-        // The edition ("3rd ed.") is only in the edition record.
-        let edition = get_json(&format!("https://openlibrary.org/isbn/{isbn}.json")).ok();
-        if let Some(r) = refs::from_open_library(json, isbn, edition.as_ref()) {
-            return Ok(r);
+        let found = std::iter::once(isbn.to_string())
+            .chain(other.clone())
+            .find(|k| json.get(format!("ISBN:{k}")).is_some());
+        if let Some(key) = found {
+            // The edition ("3rd ed.") is only in the edition record.
+            let edition = get_json(&format!("https://openlibrary.org/isbn/{key}.json")).ok();
+            if let Some(mut r) = refs::from_open_library(json, &key, edition.as_ref()) {
+                r.isbn = isbn.into();
+                return Ok(r);
+            }
         }
     }
-    let google = get_json(&format!(
+    match get_json(&format!(
         "https://www.googleapis.com/books/v1/volumes?q=isbn:{isbn}"
-    ));
-    match google {
+    )) {
         Ok(json) => refs::from_google_books(&json, isbn).ok_or_else(|| {
             format!("No book with ISBN {isbn} was found in Open Library or Google Books")
         }),
-        Err(e) => Err(lookup_error(&e, "ISBN")),
+        Err(google) => Err(match &open_library {
+            // Open Library answered but does not have the book; Google
+            // Books could not be asked.
+            Ok(_) => format!(
+                "Open Library has no book with ISBN {isbn}, and Google Books {}. \
+                 Try again later, or enter the book by hand.",
+                match google {
+                    ureq::Error::StatusCode(429) => "is over its daily limit".to_string(),
+                    ureq::Error::StatusCode(code) => format!("answered with error {code}"),
+                    _ => "could not be reached".to_string(),
+                }
+            ),
+            Err(e) => lookup_error(e, "ISBN"),
+        }),
+    }
+}
+
+/// Runs a request, and once more after a short wait if the service says it
+/// is busy (429 or 503).
+fn call_with_retry(
+    call: impl Fn() -> Result<ureq::http::Response<ureq::Body>, ureq::Error>,
+) -> Result<ureq::http::Response<ureq::Body>, ureq::Error> {
+    match call() {
+        Err(ureq::Error::StatusCode(429 | 503)) => {
+            std::thread::sleep(std::time::Duration::from_secs(2));
+            call()
+        }
+        other => other,
     }
 }
 
 fn lookup_error(e: &ureq::Error, what: &str) -> String {
     match e {
         ureq::Error::StatusCode(404) => format!("No reference was found for that {what}"),
+        ureq::Error::StatusCode(429) => {
+            "The lookup service is getting too many requests; try again in a minute".into()
+        }
         ureq::Error::StatusCode(code) => {
             format!("The lookup service answered with error {code}; try again later")
         }
