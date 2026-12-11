@@ -507,6 +507,8 @@ enum Piece {
         math: String,
         valid: bool,
     },
+    /// A finished block, such as a text box.
+    Block(Value),
 }
 
 struct Ctx<'a> {
@@ -1171,7 +1173,7 @@ impl<'a> Ctx<'a> {
                         let id = id.to_string();
                         self.picture(&id, None, pending);
                     } else if e.find("v:textbox").is_some() {
-                        self.text_boxes += 1;
+                        self.text_box(e, pending);
                     }
                 }
                 "mc:AlternateContent" => {
@@ -1199,7 +1201,7 @@ impl<'a> Ctx<'a> {
 
     fn drawing(&mut self, d: &El, pending: &mut Vec<Piece>) {
         if d.find("wps:txbx").is_some() || d.find("w:txbxContent").is_some() {
-            self.text_boxes += 1;
+            self.text_box(d, pending);
             return;
         }
         let Some(blip) = d.find("a:blip") else {
@@ -1218,6 +1220,59 @@ impl<'a> Ctx<'a> {
             .and_then(|x| x.attr("cx"))
             .and_then(|v| v.parse::<f64>().ok());
         self.picture(&id, width, pending);
+    }
+
+    /// A Word text box becomes a Scrift text box with its paragraphs and
+    /// lists, its fill and its line colour.
+    fn text_box(&mut self, d: &El, pending: &mut Vec<Piece>) {
+        let Some(content) = d.find("w:txbxContent") else {
+            return;
+        };
+        let mut pieces = vec![];
+        for e in content.els() {
+            self.block_el(e, &mut pieces);
+        }
+        let mut blocks = vec![];
+        for p in pieces {
+            match p {
+                Piece::Para { inline, .. } if !inline.is_empty() => {
+                    blocks.push(json!({"type": "paragraph", "content": inline}))
+                }
+                Piece::Table { node, .. } => blocks.push(json!({
+                    "type": "tableFigure", "attrs": {"style": "grid", "placement": "here"},
+                    "content": [node, {"type": "tableCaption"}]
+                })),
+                _ => {}
+            }
+        }
+        if blocks.is_empty() {
+            return;
+        }
+        let color = |path: &[&str]| -> Option<String> {
+            let mut el = d.find("wps:spPr")?;
+            for name in path {
+                el = el.child(name)?;
+            }
+            el.child("a:srgbClr")
+                .and_then(|c| c.attr("val"))
+                .filter(|v| v.len() == 6 && v.chars().all(|c| c.is_ascii_hexdigit()))
+                .map(|v| format!("#{}", v.to_lowercase()))
+        };
+        let mut attrs = json!({"layout": "full"});
+        if let Some(f) = color(&["a:solidFill"]) {
+            attrs["fill"] = json!(f);
+        }
+        if let Some(c) = color(&["a:ln", "a:solidFill"]) {
+            attrs["border"] = json!(c);
+        }
+        if d.find("wps:spPr")
+            .and_then(|p| p.child("a:ln"))
+            .is_some_and(|ln| ln.child("a:noFill").is_some())
+        {
+            attrs["borderWidth"] = json!(0);
+        }
+        self.text_boxes += 1;
+        pending.push(Piece::Block(json!({"type": "textBox", "attrs": attrs, "content": blocks})));
     }
 
     fn picture(&mut self, rel: &str, width_emu: Option<f64>, pending: &mut Vec<Piece>) {
@@ -1799,7 +1854,7 @@ pub fn import<'a>(
     }
     if ctx.text_boxes > 0 {
         notes.push(format!(
-            "{} text box{} could not be brought along.",
+            "{} text box{} came across as Scrift text boxes, in the text where they were anchored.",
             ctx.text_boxes,
             if ctx.text_boxes == 1 { "" } else { "es" }
         ));
@@ -1917,6 +1972,7 @@ fn assemble(pieces: Vec<Piece>, numbering: &Numbering, strip_numbers: bool) -> V
                 blocks.push(json!({"type": "tableOfContents", "attrs": {"depth": depth}}))
             }
             Piece::Bibliography => blocks.push(json!({"type": "bibliography"})),
+            Piece::Block(node) => blocks.push(node),
             Piece::Math { math, valid } => {
                 blocks.push(json!({"type": "mathBlock", "attrs": {"math": math, "valid": valid, "numbered": false, "label": format!("eq-w{}", blocks.len())}}));
             }

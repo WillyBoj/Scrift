@@ -5,7 +5,7 @@ import { Deletion, Insertion, TrackChanges, changesAt } from "./trackchanges";
 import { FrontPage, openFrontPageEditor, parseFields, setFrontContext } from "./frontpage";
 import { CV_DESIGNS, CvBlock, CvPane, isCv } from "./cv";
 import { appearanceMenu, applyAppearance } from "./appearance";
-import { EditorState } from "@tiptap/pm/state";
+import { EditorState, NodeSelection } from "@tiptap/pm/state";
 import { invoke } from "@tauri-apps/api/core";
 import { open, save, ask } from "@tauri-apps/plugin-dialog";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -49,6 +49,13 @@ import type { CollabHooks } from "./collab";
 import { aboutDialog, setupUpdates } from "./updates";
 import { countDialog, countDocument, loadExcluded, saveExcluded, statusLabel, type Kind } from "./count";
 import { refName, targets } from "./references";
+import { TextBox, textBoxAt, textBoxDialog } from "./textbox";
+import { Signature, signatureAt, signatureDialog } from "./signature";
+import { linkDialog, setupLinkBar } from "./links";
+import { panelComposer } from "./panels";
+import { saveFigureDialog, saveTableDialog } from "./saveas";
+import { findTableFigure } from "./tables";
+import { showInfo } from "./info";
 
 type Problem = { error: boolean; message: string; line: number | null; hints: string[] };
 type CompileResult = { ok: boolean; pages: (string | null)[]; hashes: string[]; problems: Problem[]; millis: number; words: number; blocks: [number, number, number][] };
@@ -210,6 +217,8 @@ const editor = new Editor({
     PageBreak,
     TypstBlock,
     Figure,
+    TextBox,
+    Signature,
     ...tableExtensions,
     ...referenceExtensions,
     FindReplace,
@@ -249,6 +258,12 @@ const editor = new Editor({
     },
     // Enter on a selected citation edits it (double-click: see below).
     handleKeyDown(view, event) {
+      // Ctrl+K: Insert → Link, as in Word.
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        if (hasDoc) linkDialog(editor, setStatus);
+        return true;
+      }
       const sel = view.state.selection as { node?: { type: { name: string } }; from: number };
       if (event.key === "Enter" && sel.node?.type.name === "citation") {
         editCitationAt(editor, referenceEntries, sel.from);
@@ -296,6 +311,9 @@ const library = new ImageLibrary($("#library"), editor, setStatus, () => {
 document.addEventListener(QUICK_EVENT, (e) => {
   const q = (e as CustomEvent<QuickTool>).detail;
   if (q.tool === "imageLibrary") void library.reveal(q.src);
+  else if (q.tool === "panels") void panelComposer(editor, { status: setStatus, pos: q.pos });
+  else if (q.tool === "saveFigure") saveFigureDialog(editor, q.pos, { file: currentFile, status: setStatus });
+  else if (q.tool === "saveTable") saveTableDialog(editor, q.pos, { file: currentFile, status: setStatus });
   else void commands[q.tool]();
 });
 
@@ -586,6 +604,10 @@ const commands: Record<string, () => void> = {
   pageBreak: () => editor.chain().focus().insertPageBreak().run(),
   typst: () => editor.chain().focus().insertTypstBlock().run(),
   figure: () => void pickFigure(),
+  figurePanels: () => hasDoc && void panelComposer(editor, { status: setStatus }),
+  link: () => hasDoc && linkDialog(editor, setStatus),
+  textBox: () => hasDoc && editor.chain().focus().insertTextBox().run(),
+  signature: () => hasDoc && void signatureDialog(editor, { lang: languageSelect.value, status: setStatus }),
   drawing: () => insertDrawing(),
   frontPage: () => insertFrontPage(),
   library: () => library.toggle(),
@@ -934,6 +956,16 @@ function footnoteDialog(pos?: number) {
   area.focus();
 }
 
+// Double-click a signature to change it.
+editor.view.dom.addEventListener("dblclick", (e) => {
+  const at = signatureAt(editor, e.target as HTMLElement);
+  if (at === null) return;
+  e.preventDefault();
+  void signatureDialog(editor, { lang: languageSelect.value, status: setStatus, pos: at });
+});
+
+setupLinkBar(editor, setStatus);
+
 // Double-click a citation to edit it. Listened for on the chip itself:
 // the first click selects the chip and redraws it, and on Windows the
 // editor's own double-click detection then misses the second click.
@@ -1052,6 +1084,75 @@ document.addEventListener("contextmenu", (e) => {
     ]);
     return;
   }
+  // A figure (picture, drawing or panels): its tools and Save figure as.
+  const card = target.closest(".figure-card") as HTMLElement | null;
+  if (card && !target.closest("figcaption")) {
+    e.preventDefault();
+    const pos = editor.view.posAtDOM(card, 0);
+    const at = [pos, pos - 1].find((p) => editor.state.doc.nodeAt(p)?.type.name === "figure");
+    if (at === undefined) return;
+    const fig = editor.state.doc.nodeAt(at)!;
+    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, at)));
+    const items: ([string, () => void, boolean?] | "-")[] = [["Save figure as…", () => saveFigureDialog(editor, at, { file: currentFile, status: setStatus })], "-"];
+    if (fig.attrs.panels) items.push(["Edit panels", () => void panelComposer(editor, { status: setStatus, pos: at })]);
+    else if (fig.attrs.drawing) items.push(["Edit drawing", () => openDrawingEditor(fig.attrs.drawing, (json) => {
+      const now = editor.state.doc.nodeAt(at);
+      if (now?.type.name === "figure") editor.view.dispatch(editor.state.tr.setNodeMarkup(at, undefined, { ...now.attrs, drawing: json }));
+    })]);
+    else if (fig.attrs.src) items.push(["Show in image library", () => void library.reveal(fig.attrs.src)]);
+    items.push(["Cross-reference to it…", () => crossRefDialog(editor)], "-", ["Cut", clip.cut], ["Copy", clip.copy], ["Delete figure", () => editor.chain().focus().deleteRange({ from: at, to: at + fig.nodeSize }).run()]);
+    contextMenu(e.clientX, e.clientY, items);
+    return;
+  }
+  // A signature: change or delete it.
+  const sig = target.closest(".signature-card") as HTMLElement | null;
+  if (sig) {
+    e.preventDefault();
+    const at = signatureAt(editor, target);
+    if (at === null) return;
+    contextMenu(e.clientX, e.clientY, [
+      ["Change signature…", () => void signatureDialog(editor, { lang: languageSelect.value, status: setStatus, pos: at })],
+      ["Delete signature", () => editor.chain().focus().deleteRange({ from: at, to: at + 1 }).run()],
+    ]);
+    return;
+  }
+  // A link: edit, open or remove it.
+  if (target.closest("a[href]") && !target.closest("td, th")) {
+    e.preventDefault();
+    const hit = editor.view.posAtCoords({ left: e.clientX, top: e.clientY });
+    if (hit && editor.state.selection.empty) editor.chain().setTextSelection(hit.pos).run();
+    contextMenu(e.clientX, e.clientY, [
+      ["Edit link…", () => linkDialog(editor, setStatus)],
+      ["Remove link", () => editor.chain().focus().extendMarkRange("link").unsetLink().run()],
+      "-",
+      ["Cut", clip.cut, editor.state.selection.empty],
+      ["Copy", clip.copy, editor.state.selection.empty],
+      ["Paste", () => void clip.paste()],
+    ]);
+    return;
+  }
+  // Inside a text box (not on a misspelling or a table): its style.
+  const boxAt = target.closest(".text-box-wrap") ? textBoxAt(editor) : null;
+  if (boxAt !== null && !target.closest("td, th, ins[data-change], del[data-change]")) {
+    e.preventDefault();
+    const hit = editor.view.posAtCoords({ left: e.clientX, top: e.clientY });
+    if (hit && editor.state.selection.empty) editor.chain().setTextSelection(hit.pos).run();
+    const pos = textBoxAt(editor) ?? boxAt;
+    const has = !editor.state.selection.empty;
+    contextMenu(e.clientX, e.clientY, [
+      ["Cut", clip.cut, !has],
+      ["Copy", clip.copy, !has],
+      ["Paste", () => void clip.paste()],
+      "-",
+      ["Link…", () => linkDialog(editor, setStatus)],
+      ["Box style…", () => textBoxDialog(editor, pos)],
+      ["Delete text box", () => {
+        const n = editor.state.doc.nodeAt(pos);
+        if (n) editor.chain().focus().deleteRange({ from: pos, to: pos + n.nodeSize }).run();
+      }],
+    ]);
+    return;
+  }
   // Inside a tracked change: accept or reject it.
   const change = target.closest("ins[data-change], del[data-change]") as HTMLElement | null;
   if (change && !target.closest("td, th")) {
@@ -1090,6 +1191,10 @@ document.addEventListener("contextmenu", (e) => {
       [rowLine(editor.state) ? "Remove line below row" : "Line below row", commands.rowLine],
       "-",
       ["Table design", commands.tableDesign],
+      ["Save table as…", () => {
+        const t = findTableFigure(editor.state);
+        if (t) saveTableDialog(editor, t.pos, { file: currentFile, status: setStatus });
+      }],
       ["Delete table", commands.deleteTable],
     ]);
   }
@@ -1769,7 +1874,15 @@ function loadDoc(info: DocInfo) {
 }
 
 /** Shows the start screen (no document) or the File menu (with one). */
+/** The backstage's start page (new, open, recent) or File → Info. */
+function backstagePage(which: "start" | "info") {
+  $("#bs-start").hidden = which !== "start";
+  $("#bs-info-page").hidden = which !== "info";
+  $("#bs-info").classList.toggle("active", which === "info");
+}
+
 async function showBackstage() {
+  backstagePage("start");
   backstage.hidden = false;
   $("#bs-back").hidden = !hasDoc;
   document.querySelectorAll<HTMLButtonElement>(".needs-doc").forEach((b) => (b.disabled = !hasDoc));
@@ -1989,6 +2102,23 @@ setupUpdates({
   status: (t, err) => setStatus(t, err),
 });
 $("#bs-about").addEventListener("click", () => void aboutDialog());
+$("#bs-info").addEventListener("click", () => {
+  if (!hasDoc) return;
+  backstagePage("info");
+  void showInfo($("#bs-info-page"), {
+    editor,
+    pages: () => pagesEl.textContent ?? "",
+    words: () => countDocument(editor.state.doc, new Set(), refName).total.words,
+    language: () => languageSelect.value,
+    setLanguage: (lang) => {
+      languageSelect.value = lang;
+      languageSelect.dispatchEvent(new Event("change"));
+    },
+    myName: () => myName,
+    status: setStatus,
+    showInFolder: (path) => void invoke("show_in_folder", { path }).catch((e) => setStatus(String(e), true)),
+  });
+});
 
 // Save before the window closes; the working copy is then removed.
 void getCurrentWindow().onCloseRequested(async () => {

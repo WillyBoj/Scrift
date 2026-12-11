@@ -2,7 +2,15 @@
 // table, a picture and the reference list each carry a small button that
 // opens their tool. The buttons only ask; main.ts opens the tool.
 
-export type QuickTool = { tool: "tableDesign" } | { tool: "imageLibrary"; src: string } | { tool: "manageRefs" };
+export type QuickTool =
+  | { tool: "tableDesign" }
+  | { tool: "imageLibrary"; src: string }
+  | { tool: "manageRefs" }
+  // A figure made of panels: open the composer for it.
+  | { tool: "panels"; pos: number }
+  // Save figure as / Save table as, for the figure or table at `pos`.
+  | { tool: "saveFigure"; pos: number }
+  | { tool: "saveTable"; pos: number };
 
 export const QUICK_EVENT = "scrift:quick";
 

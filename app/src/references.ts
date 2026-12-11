@@ -13,7 +13,7 @@ declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     references: {
       insertCitation: (attrs: CitationAttrs) => ReturnType;
-      insertCrossRef: (target: string) => ReturnType;
+      insertCrossRef: (target: string, panel?: string) => ReturnType;
       insertOutline: (type: "tableOfContents" | "listOfFigures" | "listOfTables" | "bibliography") => ReturnType;
     };
   }
@@ -87,7 +87,47 @@ const words = () =>
     : { figure: "Figure", table: "Table", section: "Section", contents: "Contents", figures: "List of Figures", tables: "List of Tables", refs: "References" };
 
 /** Something a cross-reference can point to, in document order. */
-export type Target = { label: string | null; pos: number; kind: "heading" | "figure" | "table" | "equation"; number: string; text: string };
+export type Target = {
+  label: string | null;
+  pos: number;
+  kind: "heading" | "figure" | "table" | "equation" | "box";
+  number: string;
+  text: string;
+  /** A figure made of panels: their letters (A, B, …), for "Figure 2B". */
+  panels?: string[];
+};
+
+/** The letter of panel `i` (0 → A), as the PDF writes it. */
+export function panelLetter(i: number, lower = false) {
+  let n = i;
+  let s = "";
+  for (;;) {
+    s = String.fromCharCode(65 + (n % 26)) + s;
+    if (n < 26) break;
+    n = Math.floor(n / 26) - 1;
+  }
+  return lower ? s.toLowerCase() : s;
+}
+
+/** The panels of a figure made in the figure panel composer, if any. */
+export function panelsOf(attrs: Record<string, unknown>): Panels | null {
+  const raw = attrs.panels;
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  try {
+    const p = JSON.parse(raw) as Panels;
+    return Array.isArray(p.panels) && p.panels.length ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+export type Panel = { src: string; drawing?: string; caption?: string; span?: number };
+export type Panels = {
+  columns: number;
+  gap: "tight" | "normal" | "wide";
+  labels: { position: "inside" | "outside" | "none"; bold: boolean; case: "upper" | "lower" };
+  panels: Panel[];
+};
 
 /**
  * Numbers headings (1, 1.1, …), figures and captioned tables exactly as the
@@ -99,6 +139,7 @@ export function targets(doc: PMNode): Target[] {
   let fig = 0;
   let tab = 0;
   let eq = 0;
+  let box = 0;
   doc.descendants((node, pos) => {
     const name = node.type.name;
     if (name === "heading") {
@@ -130,8 +171,24 @@ export function targets(doc: PMNode): Target[] {
     }
     if (name === "figure") {
       fig++;
-      out.push({ label: node.attrs.label || null, pos, kind: "figure", number: String(fig), text: node.textContent || (node.attrs.drawing ? "Drawing" : node.attrs.src) });
+      const p = panelsOf(node.attrs);
+      out.push({
+        label: node.attrs.label || null,
+        pos,
+        kind: "figure",
+        number: String(fig),
+        text: node.textContent || (p ? `${p.panels.length} panels` : node.attrs.drawing ? "Drawing" : node.attrs.src),
+        panels: p && p.labels.position !== "none" ? p.panels.map((_, i) => panelLetter(i, p.labels.case === "lower")) : undefined,
+      });
       return false;
+    }
+    if (name === "textBox") {
+      const caption = String(node.attrs.caption ?? "").trim();
+      if (caption) {
+        box++;
+        out.push({ label: node.attrs.label || null, pos, kind: "box", number: String(box), text: caption });
+      }
+      return true;
     }
     if (name === "tableFigure") {
       let caption = "";
@@ -154,7 +211,7 @@ export function targets(doc: PMNode): Target[] {
 export function targetName(t: Pick<Target, "kind" | "number"> & { text?: string }) {
   const w = words();
   if (t.kind === "heading" && !t.number) return `“${(t.text ?? "").trim()}”`;
-  const word = { figure: w.figure, table: w.table, equation: language === "da" ? "Ligning" : "Equation", heading: w.section }[t.kind];
+  const word = { figure: w.figure, table: w.table, equation: language === "da" ? "Ligning" : "Equation", heading: w.section, box: language === "da" ? "Boks" : "Box" }[t.kind];
   return `${word} ${t.number}`;
 }
 
@@ -167,6 +224,14 @@ export function updateNumbering(editor: Editor) {
   const changed = next.size !== numbers.size || [...next].some(([k, v]) => numbers.get(k) !== v);
   numbers = next;
   if (changed) document.dispatchEvent(new Event("scrift:numbers"));
+}
+
+/** What a cross-reference chip shows: "Figure 2", or "Figure 2B" for a panel. */
+function refText(attrs: Record<string, unknown>) {
+  const name = numbers.get(String(attrs.target));
+  if (!name) return "??";
+  const panel = typeof attrs.panel === "string" && /^[A-Za-z]{1,3}$/.test(attrs.panel) ? attrs.panel : "";
+  return name + panel;
 }
 
 /** "Figure 2" etc. for a cross-reference label, as shown in the text. */
@@ -266,21 +331,22 @@ export const CrossRef = Node.create({
   atom: true,
   selectable: true,
   addAttributes() {
-    return { target: { default: "" } };
+    // `panel`: a panel of a figure made of panels, as its letter ("B").
+    return { target: { default: "" }, panel: { default: "" } };
   },
   parseHTML: () => [{ tag: "span[data-crossref]" }],
   renderHTML: ({ node, HTMLAttributes }) => [
     "span",
     mergeAttributes(HTMLAttributes, { "data-crossref": node.attrs.target, class: "crossref" }),
-    numbers.get(node.attrs.target) ?? "??",
+    refText(node.attrs),
   ],
-  renderText: ({ node }) => numbers.get(node.attrs.target) ?? "??",
+  renderText: ({ node }) => refText(node.attrs),
   addNodeView() {
     return ({ node }) => {
       let current = node;
       const view = chipView(
         "crossref",
-        () => numbers.get(current.attrs.target) ?? "??",
+        () => refText(current.attrs),
         () =>
           numbers.has(current.attrs.target)
             ? "Cross-reference: updates when things move"
@@ -308,9 +374,9 @@ export const CrossRef = Node.create({
   addCommands() {
     return {
       insertCrossRef:
-        (target) =>
+        (target, panel = "") =>
         ({ chain }) =>
-          chain().insertContent({ type: this.name, attrs: { target } }).run(),
+          chain().insertContent({ type: this.name, attrs: { target, panel } }).run(),
     };
   },
 });
@@ -488,7 +554,7 @@ export const referenceExtensions = [
 export function ensureLabel(editor: Editor, t: Target): string {
   if (t.label) return t.label;
   const slug = t.text.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "x";
-  const prefix = t.kind === "heading" ? "sec" : t.kind === "figure" ? "fig" : "tab";
+  const prefix = t.kind === "heading" ? "sec" : t.kind === "figure" ? "fig" : t.kind === "box" ? "box" : "tab";
   const label = `${prefix}:${slug}-${Date.now().toString(36).slice(-4)}`;
   const node = editor.state.doc.nodeAt(t.pos);
   if (node) editor.view.dispatch(editor.state.tr.setNodeMarkup(t.pos, undefined, { ...node.attrs, label }));

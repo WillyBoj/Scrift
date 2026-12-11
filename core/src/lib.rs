@@ -11,6 +11,7 @@ pub mod cv;
 pub mod docx;
 pub mod docx_import;
 pub mod drawing;
+pub mod export;
 pub mod frontpage;
 pub mod layout;
 pub mod package;
@@ -32,6 +33,13 @@ use typst::utils::LazyHash;
 use typst::{Library, LibraryExt, World, WorldExt};
 use typst_kit::fonts::{self as kit_fonts, FontStore};
 use typst_layout::PagedDocument;
+
+/// A time as ISO 8601 in UTC, such as `2026-12-11T16:57:07Z`.
+pub fn iso_utc(t: SystemTime) -> String {
+    chrono::DateTime::<Utc>::from(t)
+        .format("%Y-%m-%dT%H:%M:%SZ")
+        .to_string()
+}
 
 /// One problem reported by the compiler, ready to show to the user.
 #[derive(Debug, Clone, serde::Serialize)]

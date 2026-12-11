@@ -47,8 +47,11 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   **Styles → Modify** opens the style editor (or right-click a style in
   the gallery to change just that one); **Numbers** sets the heading
   numbers, how many levels are numbered, and chapters on new pages.
-- **Insert** tab: figures, front pages, drawings, the image library, tables, page breaks, and a
-  *Typst code* block for anything the editor has no button for. You can also drag an image file into the text or paste one.
+- **Insert** tab, in Word's order: *Pages* (front page, page break),
+  *Tables*, *Illustrations* (figure, figure panels, drawing, image
+  library), *Links* (link, cross-reference), *Text* (text box, signature,
+  and a *Typst code* block for anything the editor has no button for) and
+  *Symbols* (equation). You can also drag an image file into the text or paste one.
 - **Tables in the editor** work like a small spreadsheet: each entry stays
   on one line where it can, and a table with many columns scrolls sideways
   (the bar under it). Tab moves to the next cell; tables can be pasted
@@ -333,6 +336,49 @@ A tour of everything Scrift does, tab by tab. For installing, see the
 - After exporting, **Open PDF** opens it and **Show in folder** opens File
   Explorer at it. A plain Typst copy is written to `build\main.typ`.
 
+## Figures, boxes, links and signatures
+
+- **Figure panels** (Insert → Figure panels, or *Edit panels* on a figure):
+  put several images or drawings in one figure as A, B, C… Pick the
+  number of columns, the spacing and how the letters look (inside or
+  outside the image, upper or lower case, bold). Drag the cards to reorder
+  them, make one span the whole row with *Wide*, and give each its own
+  sub-caption. The preview updates as you go. A cross-reference can point
+  to the whole figure or to one panel ("Figure 2B").
+- **Save figure as** (right-click a figure, or the button on its top
+  edge): PDF, SVG, PNG or TIFF, at 300, 600 or 1200 dpi, the size the
+  figure has in the document. Handy when a journal wants figures as
+  separate files. **Save table as** (right-click a table, or the button on
+  its top edge) saves a table as Word or PDF.
+- **Text box** (Insert → Text box): a framed box for a side note, a summary
+  or a definition. *Box style* sets the frame, the background, the padding
+  and where it sits: full width, half width with the text flowing beside
+  it (left or right), or placed freely on the page (it then lies on top of
+  the text). Give it a caption and it is numbered as "Box 1" and can be
+  cross-referenced. Text boxes go to Word as framed boxes, and text boxes in
+  Word documents you open come in as Scrift text boxes.
+- **Signature** (Insert → Signature): draw your signature with the mouse or
+  a pen, or pick a picture of it, and add your name, title, place and date
+  under a line. Scrift can remember it for next time (*Remember my
+  signature*). It is a picture of your signature, not a certified digital
+  signature.
+- **Links** (Insert → Link, or Ctrl+K): to a web page, an e-mail address, or
+  a place in the document (a heading, figure, table or box). Click a link
+  to open, edit or remove it; Ctrl+click opens it at once. Links work in the
+  PDF and in Word.
+- **Line numbers** (Layout → Page setup → Line numbers): for manuscripts
+  under review. Number every line or every fifth, restarting on each page
+  or running through the document. The front page, the reference list and
+  tables are left out unless you say otherwise. Word copies keep them.
+- **File → Info**: the document's title, authors, subject, keywords and
+  description. They are written into the PDF and Word files (what Explorer
+  and PDF readers show) and fill in an empty front page and the {title}
+  and {authors} fields of the header and footer. Below are the facts: pages,
+  words, when it was created and last saved, its size and where it is, and
+  who has edited it. **Inspect before sharing** removes comments, accepts
+  or rejects tracked changes, and replaces names with "Author", so you can
+  send a clean copy.
+
 ## CVs
 
 ![The CV form and the typeset CV](images/cv-editor.png)
@@ -403,6 +449,7 @@ A tour of everything Scrift does, tab by tab. For installing, see the
 | Enter or F3 / Shift+Enter or Shift+F3 | Next / previous match (the editor scrolls to it) |
 | Ctrl+Shift+C | Insert citation |
 | Ctrl+Shift+R | Insert cross-reference |
+| Ctrl+K | Insert or edit a link |
 | Ctrl+\\ | Show or hide the preview |
 | Ctrl+Shift+E | Export PDF |
 | F12 | Export as (PDF, PDF/A or Word) |

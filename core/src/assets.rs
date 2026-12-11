@@ -370,6 +370,27 @@ fn add_crops(node: &mut serde_json::Value, crops: &BTreeMap<String, [f64; 4]>) {
     {
         node["attrs"]["crop"] = serde_json::json!(c);
     }
+    // The pictures in a figure made of panels.
+    if node["type"] == "figure"
+        && let Some(mut p) = crate::convert::panels_of(&node["attrs"])
+    {
+        let mut changed = false;
+        if let Some(items) = p["panels"].as_array_mut() {
+            for item in items {
+                if let Some(c) = item["src"]
+                    .as_str()
+                    .and_then(|s| s.strip_prefix("assets/"))
+                    .and_then(|name| crops.get(name))
+                {
+                    item["crop"] = serde_json::json!(c);
+                    changed = true;
+                }
+            }
+        }
+        if changed {
+            node["attrs"]["panels"] = serde_json::Value::String(p.to_string());
+        }
+    }
     if let Some(content) = node["content"].as_array_mut() {
         for child in content {
             add_crops(child, crops);

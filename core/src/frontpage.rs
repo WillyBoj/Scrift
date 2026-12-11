@@ -230,7 +230,15 @@ fn supervisors(f: &Fields, w: &Words) -> String {
 
 /// The front page as Typst markup, to put at the start of the body.
 pub fn to_typst(attrs: &Value, layout: &Layout, lang: &str) -> String {
-    let f = Fields::of(attrs);
+    let mut f = Fields::of(attrs);
+    // Typed once: an empty title or author list comes from File → Info.
+    let info = layout.info.sanitized();
+    if f.title.is_empty() {
+        f.title = info.title.clone();
+    }
+    if f.authors.is_empty() {
+        f.authors = info.authors.join("\n");
+    }
     let template = template_of(attrs);
     let w = words(lang);
     let default_color = if template.starts_with("thesis") {

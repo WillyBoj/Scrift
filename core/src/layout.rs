@@ -68,6 +68,92 @@ pub struct Layout {
     pub lists: ListsStyle,
     /// Changes made in the style editor, on top of the design.
     pub styles: Styles,
+    /// Layout → Line numbers.
+    pub line_numbers: LineNumbers,
+    /// File → Info: the document's properties, written into the PDF's and
+    /// the Word copy's metadata. Kept with the layout so that editing
+    /// together shares them and a design change keeps them.
+    pub info: DocumentInfo,
+}
+
+/// Numbers in the margin beside the lines, as journals ask of manuscripts
+/// under review. Typst numbers the lines itself (`par.line`).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(default, rename_all = "camelCase")]
+pub struct LineNumbers {
+    pub on: bool,
+    /// 1: every line; 5: every fifth line.
+    pub every: u32,
+    /// `page` (start again on each page) or `document` (run on).
+    pub restart: String,
+    /// Left out: no numbers on the front page, the reference list or tables.
+    pub skip_front: bool,
+    pub skip_references: bool,
+    pub skip_tables: bool,
+}
+
+impl Default for LineNumbers {
+    fn default() -> Self {
+        Self {
+            on: false,
+            every: 1,
+            restart: "page".into(),
+            skip_front: true,
+            skip_references: true,
+            skip_tables: true,
+        }
+    }
+}
+
+/// The document's properties (File → Info). Empty fields are left out of
+/// the metadata; an empty title falls back to the front page or the Title
+/// paragraph, as before.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default, rename_all = "camelCase")]
+pub struct DocumentInfo {
+    pub title: String,
+    /// One name per entry.
+    pub authors: Vec<String>,
+    pub subject: String,
+    pub keywords: Vec<String>,
+    pub description: String,
+    /// When the document was first made (ISO 8601), set by the app.
+    pub created: String,
+}
+
+impl DocumentInfo {
+    /// Trimmed, without empty entries, and of a sensible length.
+    pub fn sanitized(&self) -> DocumentInfo {
+        let line = |s: &str, max: usize| -> String {
+            s.chars()
+                .map(|c| if c.is_control() { ' ' } else { c })
+                .take(max)
+                .collect::<String>()
+                .trim()
+                .to_string()
+        };
+        let list = |v: &[String]| -> Vec<String> {
+            v.iter()
+                .map(|x| line(x, 200))
+                .filter(|x| !x.is_empty())
+                .take(50)
+                .collect()
+        };
+        DocumentInfo {
+            title: line(&self.title, 500),
+            authors: list(&self.authors),
+            subject: line(&self.subject, 500),
+            keywords: list(&self.keywords),
+            description: self
+                .description
+                .chars()
+                .take(4000)
+                .collect::<String>()
+                .trim()
+                .to_string(),
+            created: line(&self.created, 40),
+        }
+    }
 }
 
 /// How one kind of text looks. A setting left empty keeps what the design
@@ -345,6 +431,8 @@ pub enum Part {
     Page,
     Pages,
     Title,
+    /// The authors from File → Info.
+    Authors,
     /// The current Heading 1.
     Section,
     Date,
@@ -363,6 +451,7 @@ pub fn parse_slot(text: &str) -> Vec<Part> {
                 "page" | "side" => Part::Page,
                 "pages" | "sider" => Part::Pages,
                 "title" | "titel" => Part::Title,
+                "author" | "authors" | "forfatter" | "forfattere" => Part::Authors,
                 "section" | "chapter" | "afsnit" | "kapitel" => Part::Section,
                 "date" | "dato" => Part::Date,
                 _ => return None,
@@ -474,6 +563,8 @@ impl Layout {
             references: ReferencesStyle::default(),
             lists: ListsStyle::default(),
             styles: Styles::default(),
+            line_numbers: LineNumbers::default(),
+            info: DocumentInfo::default(),
         };
         match design {
             "journal" => Layout {
@@ -657,6 +748,9 @@ impl Layout {
         for look in &mut st.headings {
             *look = look.sanitized();
         }
+        l.line_numbers.every = if l.line_numbers.every == 5 { 5 } else { 1 };
+        l.line_numbers.restart = pick(&l.line_numbers.restart, &["page", "document"], "page");
+        l.info = l.info.sanitized();
         l
     }
 
@@ -1238,6 +1332,7 @@ pub fn setup(layout: &Layout, lang: &str) -> String {
     }
 
     let _ = writeln!(s, "#set text(lang: \"{}\")", if da { "da" } else { "en" });
+    line_numbers_rules(&mut s, &l.line_numbers);
     s
 }
 
@@ -1279,6 +1374,7 @@ fn slot_code(parts: &[Part], l: &Layout, da: bool) -> String {
             Part::Page => out.push_str("#counter(page).display()"),
             Part::Pages => out.push_str("#str(counter(page).final().first())"),
             Part::Title => out.push_str("#if document.title != none { document.title }"),
+            Part::Authors => out.push_str("#document.author.join(\", \")"),
             // The Heading 1 that starts on this page, else the one before it.
             Part::Section => out.push_str(
                 "#{ let on = query(heading.where(level: 1)).filter(h => h.location().page() == here().page()); let before = query(heading.where(level: 1).before(here())); if on.len() > 0 { on.first().body } else if before.len() > 0 { before.last().body } }",
@@ -1316,6 +1412,31 @@ fn page_line(slots: &[Vec<Part>], l: &Layout, da: bool) -> String {
         line
     };
     page_part(l, &body)
+}
+
+/// Layout → Line numbers: Typst numbers the lines in the margin. The
+/// reference list and tables can be left out (the front page is left out
+/// where it is written, see `convert`).
+fn line_numbers_rules(s: &mut String, n: &LineNumbers) {
+    if !n.on {
+        return;
+    }
+    let numbering = if n.every == 5 {
+        "n => if calc.rem(n, 5) == 0 { str(n) }"
+    } else {
+        "\"1\""
+    };
+    let _ = writeln!(
+        s,
+        "#set par.line(numbering: {numbering}, numbering-scope: \"{}\")",
+        if n.restart == "document" { "document" } else { "page" }
+    );
+    if n.skip_references {
+        let _ = writeln!(s, "#show bibliography: set par.line(numbering: none)");
+    }
+    if n.skip_tables {
+        let _ = writeln!(s, "#show table: set par.line(numbering: none)");
+    }
 }
 
 fn header_code(l: &Layout, da: bool) -> String {

@@ -101,31 +101,7 @@ pub fn to_typst_with(doc: &Value, options: &Options) -> String {
     let mut out = String::new();
     let blocks = children(doc);
 
-    // The document title (if any) also becomes the PDF's title metadata.
-    let front_title = blocks
-        .iter()
-        .find(|b| node_type(b) == "frontPage")
-        .map(|b| {
-            crate::frontpage::Fields::of(&b["attrs"])
-                .title
-                .replace('\n', " ")
-        });
-    if let Some(plain) = front_title.filter(|t| !t.trim().is_empty()) {
-        let _ = writeln!(
-            out,
-            "#set document(title: {})\n",
-            string_literal(plain.trim())
-        );
-    } else if let Some(title) = blocks.iter().find(|b| node_type(b) == "title") {
-        let plain = plain_text(title);
-        if !plain.trim().is_empty() {
-            let _ = writeln!(
-                out,
-                "#set document(title: {})\n",
-                string_literal(plain.trim())
-            );
-        }
-    }
+    write_metadata(&mut out, blocks, &layout);
 
     // A title page holds the title and what follows it, up to the first
     // Heading 1, contents list or page break.
@@ -153,9 +129,14 @@ pub fn to_typst_with(doc: &Value, options: &Options) -> String {
                 .unwrap_or(blocks.len());
             let mut front = String::new();
             write_top(&mut front, &blocks[..end], 0, options.markers);
+            let unnumbered = if layout.line_numbers.on && layout.line_numbers.skip_front {
+                "#set par.line(numbering: none)\n"
+            } else {
+                ""
+            };
             let _ = writeln!(
                 out,
-                "#page(columns: 1, header: none, footer: none)[\n#v(1fr)\n{front}\n#v(2fr)\n]\n"
+                "#page(columns: 1, header: none, footer: none)[\n{unnumbered}#v(1fr)\n{front}\n#v(2fr)\n]\n"
             );
             // A page break right after the title page is already done.
             let skip = match blocks.get(end) {
@@ -184,6 +165,72 @@ pub fn to_typst_with(doc: &Value, options: &Options) -> String {
     out
 }
 
+/// `#set document(..)`: the properties from File → Info go into the PDF's
+/// metadata. Without a title there, the front page's title or the Title
+/// paragraph is used, and without authors, the front page's authors.
+fn write_metadata(out: &mut String, blocks: &[Value], layout: &Layout) {
+    let info = layout.info.sanitized();
+    let front = blocks
+        .iter()
+        .find(|b| node_type(b) == "frontPage")
+        .map(|b| crate::frontpage::Fields::of(&b["attrs"]));
+    let title = if !info.title.is_empty() {
+        info.title.clone()
+    } else {
+        front
+            .as_ref()
+            .map(|f| f.title.replace('\n', " "))
+            .filter(|t| !t.trim().is_empty())
+            .or_else(|| {
+                blocks
+                    .iter()
+                    .find(|b| node_type(b) == "title")
+                    .map(plain_text)
+            })
+            .unwrap_or_default()
+    };
+    let authors: Vec<String> = if !info.authors.is_empty() {
+        info.authors.clone()
+    } else {
+        front
+            .as_ref()
+            .map(|f| {
+                f.authors
+                    .lines()
+                    .map(|a| a.trim().to_string())
+                    .filter(|a| !a.is_empty())
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let list = |v: &[String]| {
+        let items: Vec<String> = v.iter().map(|x| string_literal(x)).collect();
+        format!("({},)", items.join(", "))
+    };
+    let mut args = vec![];
+    if !title.trim().is_empty() {
+        args.push(format!("title: {}", string_literal(title.trim())));
+    }
+    if !authors.is_empty() {
+        args.push(format!("author: {}", list(&authors)));
+    }
+    // PDF readers show the description as the subject.
+    let subject = if !info.subject.is_empty() {
+        &info.subject
+    } else {
+        &info.description
+    };
+    if !subject.is_empty() {
+        args.push(format!("description: {}", string_literal(subject)));
+    }
+    if !info.keywords.is_empty() {
+        args.push(format!("keywords: {}", list(&info.keywords)));
+    }
+    if !args.is_empty() {
+        let _ = writeln!(out, "#set document({})\n", args.join(", "));
+    }
+}
+
 /// Labels of everything a cross-reference can point to.
 fn collect_targets(node: &Value, out: &mut HashSet<String>) {
     let label = node["attrs"]["label"].as_str().filter(|l| is_safe_label(l));
@@ -192,6 +239,9 @@ fn collect_targets(node: &Value, out: &mut HashSet<String>) {
             out.insert(l.to_string());
         }
         ("tableFigure", Some(l)) if has_table_caption(node) => {
+            out.insert(l.to_string());
+        }
+        ("textBox", Some(l)) if !box_caption(node).is_empty() => {
             out.insert(l.to_string());
         }
         ("mathBlock", Some(l))
@@ -274,24 +324,240 @@ pub fn word_count(doc: &Value) -> usize {
 
 /// The document's own blocks; `first` is the index of `blocks[0]` in the document.
 fn write_top(out: &mut String, blocks: &[Value], first: usize, markers: bool) {
-    for (i, block) in blocks.iter().enumerate() {
+    let mut i = 0;
+    while i < blocks.len() {
         if i > 0 {
             out.push('\n');
         }
         if markers {
             let _ = writeln!(out, "#metadata({}) <td-block>", first + i);
         }
-        write_block(out, block, 0);
+        if beside(&blocks[i], blocks.get(i + 1)) {
+            if markers {
+                let _ = writeln!(out, "#metadata({}) <td-block>", first + i + 1);
+            }
+            write_text_box(out, &blocks[i], Some(&blocks[i + 1]), "");
+            i += 2;
+            continue;
+        }
+        write_block(out, &blocks[i], 0);
+        i += 1;
     }
 }
 
 fn write_blocks(out: &mut String, blocks: &[Value], indent: usize) {
-    for (i, block) in blocks.iter().enumerate() {
+    let pad = " ".repeat(indent);
+    let mut i = 0;
+    while i < blocks.len() {
         if i > 0 {
             out.push('\n');
         }
-        write_block(out, block, indent);
+        if beside(&blocks[i], blocks.get(i + 1)) {
+            write_text_box(out, &blocks[i], Some(&blocks[i + 1]), &pad);
+            i += 2;
+            continue;
+        }
+        write_block(out, &blocks[i], indent);
+        i += 1;
     }
+}
+
+/// A half-width text box takes the paragraph after it beside it.
+fn beside(block: &Value, next: Option<&Value>) -> bool {
+    node_type(block) == "textBox"
+        && matches!(
+            block["attrs"]["layout"].as_str(),
+            Some("half-left" | "half-right")
+        )
+        && next.is_some_and(|n| node_type(n) == "paragraph" && !plain_text(n).trim().is_empty())
+}
+
+/// A text box's caption (plain text); empty when it has none.
+fn box_caption(node: &Value) -> String {
+    node["attrs"]["caption"]
+        .as_str()
+        .unwrap_or("")
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(500)
+        .collect::<String>()
+        .trim()
+        .to_string()
+}
+
+/// A text box: formatted text in a frame, in the text at full or half
+/// width (with the next paragraph beside it), or placed freely on the page.
+/// With a caption it is numbered like a figure: "Box 1".
+fn write_text_box(out: &mut String, block: &Value, next: Option<&Value>, pad: &str) {
+    let a = &block["attrs"];
+    let mut inner = String::new();
+    write_blocks(&mut inner, children(block), 0);
+    let border = a["borderWidth"]
+        .as_f64()
+        .filter(|v| v.is_finite())
+        .unwrap_or(0.75)
+        .clamp(0.0, 6.0);
+    let stroke = if border > 0.0 {
+        let color = a["border"]
+            .as_str()
+            .and_then(css_color)
+            .unwrap_or_else(|| "luma(35%)".into());
+        format!("{}pt + {color}", fmt_num(border))
+    } else {
+        "none".into()
+    };
+    let fill = a["fill"]
+        .as_str()
+        .and_then(css_color)
+        .unwrap_or_else(|| "none".into());
+    let inset = a["inset"]
+        .as_f64()
+        .filter(|v| v.is_finite())
+        .unwrap_or(8.0)
+        .clamp(0.0, 40.0);
+    let layout = a["layout"].as_str().unwrap_or("full");
+    let free = layout == "free";
+    let cm = |key: &str, default: f64, lo: f64, hi: f64| {
+        a[key]
+            .as_f64()
+            .filter(|v| v.is_finite())
+            .unwrap_or(default)
+            .clamp(lo, hi)
+    };
+    let width = if free {
+        format!("{}cm", fmt_num(cm("width", 6.0, 1.0, 30.0)))
+    } else if layout == "full" || next.is_some() {
+        "100%".into()
+    } else {
+        "50%".into()
+    };
+    let frame = format!(
+        "block(width: {width}, stroke: {stroke}, fill: {fill}, inset: {}pt, radius: 2pt)[\n#set par(first-line-indent: 0pt)\n#set align(left)\n{inner}]",
+        fmt_num(inset)
+    );
+    let caption = box_caption(block);
+    let boxed = if caption.is_empty() {
+        format!("[#{frame}]")
+    } else {
+        let word = if lang() == "da" { "Boks" } else { "Box" };
+        let label = label_suffix(a["label"].as_str());
+        format!(
+            "[#figure(kind: \"box\", supplement: [{word}], numbering: \"1\", caption: figure.caption(position: top)[{}], {frame}){label}]",
+            escape(&caption)
+        )
+    };
+    match (layout, next) {
+        ("free", _) => {
+            let _ = writeln!(
+                out,
+                "{pad}#place(top + left, dx: {}cm, dy: {}cm, {boxed})",
+                fmt_num(cm("x", 0.0, -5.0, 40.0)),
+                fmt_num(cm("y", 0.0, -5.0, 40.0))
+            );
+        }
+        (_, Some(para)) => {
+            // The paragraph runs beside the box for as many words as fit
+            // the box's height, and goes on under it at full width.
+            let mut pieces = vec![];
+            for node in children(para) {
+                if node_type(node) == "text" {
+                    let marks = node["marks"].as_array().map(Vec::as_slice).unwrap_or(&[]);
+                    for word in node["text"].as_str().unwrap_or("").split_inclusive(' ') {
+                        pieces.push(apply_marks(word, marks));
+                    }
+                } else {
+                    pieces.push(inline(std::slice::from_ref(node)));
+                }
+            }
+            let parts = pieces
+                .iter()
+                .map(|p| format!("[{p}]"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let (columns, cells) = if layout == "half-left" {
+                ("(bw, tw)", "bx, beside")
+            } else {
+                ("(tw, bw)", "beside, bx")
+            };
+            let _ = writeln!(
+                out,
+                "{pad}#layout(size => {{\n{pad}  let bx = {boxed}\n{pad}  let parts = ({parts},)\n{pad}  let gap = 1.2em.to-absolute()\n{pad}  let bw = size.width * 0.48\n{pad}  let tw = size.width - bw - gap\n{pad}  let bh = measure(block(width: bw, bx)).height\n{pad}  let text(k) = parts.slice(0, k).join()\n{pad}  let lo = 0\n{pad}  let hi = parts.len()\n{pad}  while lo < hi {{\n{pad}    let mid = calc.quo(lo + hi + 1, 2)\n{pad}    if measure(block(width: tw, par(text(mid)))).height <= bh {{ lo = mid }} else {{ hi = mid - 1 }}\n{pad}  }}\n{pad}  let beside = if lo == 0 {{ [] }} else if lo < parts.len() {{ par(text(lo) + linebreak(justify: true)) }} else {{ par(text(lo)) }}\n{pad}  grid(columns: {columns}, column-gutter: gap, {cells})\n{pad}  if lo < parts.len() {{ block(above: par.leading, par(first-line-indent: 0pt, parts.slice(lo).join())) }}\n{pad}}})"
+            );
+        }
+        ("half-left", None) => {
+            let _ = writeln!(out, "{pad}#align(left, {boxed})");
+        }
+        ("half-right", None) => {
+            let _ = writeln!(out, "{pad}#align(right, {boxed})");
+        }
+        _ => {
+            let _ = writeln!(out, "{pad}#{{{boxed}}}");
+        }
+    }
+}
+
+/// A signature: the picture of a signature over a line, with the name
+/// and an optional place and date under it. A picture, not a digital
+/// (certificate) signature.
+fn write_signature(out: &mut String, block: &Value, pad: &str) {
+    let a = &block["attrs"];
+    let width = a["width"]
+        .as_f64()
+        .filter(|v| v.is_finite())
+        .unwrap_or(5.0)
+        .clamp(2.0, 12.0);
+    let w = format!("{}cm", fmt_num(width));
+    let mut parts = vec![];
+    match a["src"]
+        .as_str()
+        .filter(|s| s.starts_with("assets/") && !s.contains(".."))
+    {
+        Some(src) => parts.push(format!(
+            "image({}, width: {w}, height: {}cm, fit: \"contain\")",
+            string_literal(src),
+            fmt_num(width * 0.4)
+        )),
+        None => parts.push(format!("v({}cm)", fmt_num(width * 0.3))),
+    }
+    if a["line"].as_bool() != Some(false) {
+        parts.push(format!("line(length: {w}, stroke: 0.5pt)"));
+    }
+    let text = |key: &str| {
+        a[key]
+            .as_str()
+            .unwrap_or("")
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(200)
+            .collect::<String>()
+            .trim()
+            .to_string()
+    };
+    let name = text("name");
+    if !name.is_empty() {
+        parts.push(format!("[{}]", escape(&name)));
+    }
+    let role = text("role");
+    if !role.is_empty() {
+        parts.push(format!("text(size: 0.9em)[{}]", escape(&role)));
+    }
+    let when: Vec<String> = [text("place"), text("date")]
+        .into_iter()
+        .filter(|t| !t.is_empty())
+        .collect();
+    if !when.is_empty() {
+        parts.push(format!("text(size: 0.9em)[{}]", escape(&when.join(", "))));
+    }
+    let align = match a["align"].as_str() {
+        Some("center") => "center",
+        Some("right") => "right",
+        _ => "left",
+    };
+    let _ = writeln!(
+        out,
+        "{pad}#align({align}, block(breakable: false, above: 1.2em, below: 1.2em, {{ set align(left); set par(first-line-indent: 0pt); stack(spacing: 0.4em, {}) }}))",
+        parts.join(", ")
+    );
 }
 
 fn write_block(out: &mut String, block: &Value, indent: usize) {
@@ -469,15 +735,23 @@ fn write_block(out: &mut String, block: &Value, indent: usize) {
             let _ = writeln!(out, "{pad}#line(length: 100%, stroke: 0.5pt)");
         }
         "frontPage" => {
-            let code = CTX.with(|c| {
+            let (mut code, skip_numbers) = CTX.with(|c| {
                 let c = c.borrow();
-                crate::frontpage::to_typst(&block["attrs"], &c.layout, &c.lang)
+                (
+                    crate::frontpage::to_typst(&block["attrs"], &c.layout, &c.lang),
+                    c.layout.line_numbers.on && c.layout.line_numbers.skip_front,
+                )
             });
+            if skip_numbers {
+                code = format!("#[\n#set par.line(numbering: none)\n{code}]\n");
+            }
             out.push_str(&code);
             // A page break straight after a front page would leave a blank page.
             SKIP_BREAK.with(|s| s.set(code.contains("#page(")));
         }
         "figure" => write_figure(out, block, &pad),
+        "textBox" => write_text_box(out, block, None, &pad),
+        "signature" => write_signature(out, block, &pad),
         "tableFigure" => write_table_figure(out, block, &pad),
         "table" => {
             let _ = writeln!(out, "{pad}{}", table_code(block, "booktabs", false));
@@ -550,20 +824,8 @@ fn write_figure(out: &mut String, block: &Value, pad: &str) {
         .as_str()
         .filter(|w| is_safe_length(w))
         .unwrap_or("100%");
-    // A drawing made in Scrift, or a picture from the assets folder.
-    let body = if let Some(d) = drawing_of(attrs) {
-        match crate::drawing::figure_body(&d, width) {
-            Some(b) => b,
-            None => return,
-        }
-    } else {
-        let Some(src) = attrs["src"].as_str().filter(|s| !s.is_empty()) else {
-            return;
-        };
-        match crop_of(attrs) {
-            Some(c) => cropped_image(&string_literal(src), &width_expr(width), c),
-            None => format!("image({}, width: {width})", string_literal(src)),
-        }
+    let Some(body) = figure_content(attrs, width) else {
+        return;
     };
     let caption = inline(children(block));
     let label = attrs["label"].as_str().filter(|l| is_safe_label(l));
@@ -575,6 +837,148 @@ fn write_figure(out: &mut String, block: &Value, pad: &str) {
     }
     let _ = write!(out, "{pad}){}", label_suffix(label));
     out.push('\n');
+}
+
+/// What a figure shows, `width` wide: a drawing made in Scrift, several
+/// panels (Insert → Figure panels), or a picture from the assets folder.
+pub fn figure_content(attrs: &Value, width: &str) -> Option<String> {
+    if let Some(p) = panels_of(attrs) {
+        return panels_body(&p, width);
+    }
+    if let Some(d) = drawing_of(attrs) {
+        return crate::drawing::figure_body(&d, width);
+    }
+    let src = attrs["src"].as_str().filter(|s| !s.is_empty())?;
+    Some(match crop_of(attrs) {
+        Some(c) => cropped_image(&string_literal(src), &width_expr(width), c),
+        None => format!("image({}, width: {width})", string_literal(src)),
+    })
+}
+
+/// The panels of a figure made in the figure panel composer. Stored as a
+/// JSON string (an attribute value), like drawings.
+pub fn panels_of(attrs: &Value) -> Option<Value> {
+    match &attrs["panels"] {
+        Value::String(s) if !s.trim().is_empty() => serde_json::from_str(s).ok(),
+        v @ Value::Object(_) => Some(v.clone()),
+        _ => None,
+    }
+    .filter(|p: &Value| p["panels"].as_array().is_some_and(|a| !a.is_empty()))
+}
+
+/// The letter of panel `i` (0 → A), in the chosen case.
+pub fn panel_letter(i: usize, lower: bool) -> String {
+    let mut n = i;
+    let mut s = String::new();
+    loop {
+        s.insert(0, (b'A' + (n % 26) as u8) as char);
+        if n < 26 {
+            break;
+        }
+        n = n / 26 - 1;
+    }
+    if lower { s.to_lowercase() } else { s }
+}
+
+/// Several pictures or drawings in a grid, as one figure: labelled A, B, C
+/// in the document's font, each with an optional sub-caption under it.
+fn panels_body(p: &Value, width: &str) -> Option<String> {
+    let items = p["panels"].as_array()?;
+    let columns = p["columns"].as_u64().unwrap_or(2).clamp(1, 6) as usize;
+    let gap = match p["gap"].as_str() {
+        Some("tight") => "0.4em",
+        Some("wide") => "1.6em",
+        _ => "0.9em",
+    };
+    let labels = &p["labels"];
+    let position = match labels["position"].as_str() {
+        Some("outside") => "outside",
+        Some("none") => "none",
+        _ => "inside",
+    };
+    let bold = labels["bold"].as_bool() != Some(false);
+    let lower = labels["case"].as_str() == Some("lower");
+    let mut cells = vec![];
+    for (i, item) in items.iter().take(26 * 27).enumerate() {
+        // Each panel is a picture or a drawing, as wide as its cell.
+        let art = if let Some(d) = drawing_of(item) {
+            crate::drawing::figure_body(&d, "100%")
+        } else {
+            item["src"]
+                .as_str()
+                .filter(|s| !s.is_empty())
+                .map(|src| match crop_of(item) {
+                    Some(c) => cropped_image(&string_literal(src), &width_expr("100%"), c),
+                    None => format!("image({}, width: 100%)", string_literal(src)),
+                })
+        };
+        let art = art.unwrap_or_else(|| "block(width: 100%, height: 2cm)".into());
+        let letter = escape(&panel_letter(i, lower));
+        let mark = if bold {
+            format!("text(weight: \"bold\")[{letter}]")
+        } else {
+            format!("[{letter}]")
+        };
+        let panel = match position {
+            "inside" => format!(
+                "box(width: 100%, {{ {art}; place(top + left, dx: 2pt, dy: 2pt, box(fill: white.transparentize(15%), inset: (x: 2pt, y: 1.5pt), {mark})) }})"
+            ),
+            "outside" => format!("stack(spacing: 0.3em, align(left, {mark}), {art})"),
+            _ => art,
+        };
+        let sub = item["caption"]
+            .as_str()
+            .map(|c| {
+                c.chars()
+                    .filter(|c| !c.is_control())
+                    .take(300)
+                    .collect::<String>()
+            })
+            .filter(|c| !c.trim().is_empty());
+        let cell = match sub {
+            Some(c) => format!(
+                "stack(spacing: 0.4em, {panel}, align(center, text(size: 0.85em)[{}]))",
+                escape(c.trim())
+            ),
+            None => panel,
+        };
+        let span = item["span"].as_u64().unwrap_or(1).clamp(1, columns as u64);
+        cells.push(if span > 1 {
+            format!("grid.cell(colspan: {span}, {cell})")
+        } else {
+            cell
+        });
+    }
+    if cells.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "block(width: {width}, grid(columns: ({}), column-gutter: {gap}, row-gutter: {gap}, align: top + left, {}))",
+        vec!["1fr"; columns].join(", ") + if columns == 1 { "," } else { "" },
+        cells.join(", ")
+    ))
+}
+
+/// A figure on its own, for Save figure as: without its caption, at the
+/// width it has in the document (`text_width_cm` wide for full width).
+/// Drawings are drawn at their own size, at most that wide.
+pub fn figure_export_body(attrs: &Value, text_width_cm: f64) -> Option<String> {
+    let fraction = match attrs["width"].as_str().unwrap_or("100%") {
+        "75%" => 0.75,
+        "50%" => 0.5,
+        "33%" => 0.33,
+        _ => 1.0,
+    };
+    let w = format!("{}cm", fmt_num(text_width_cm * fraction));
+    if panels_of(attrs).is_none()
+        && let Some(d) = drawing_of(attrs)
+    {
+        let code = crate::drawing::to_typst(&d)?;
+        return Some(format!(
+            "context {{ let d = {code}; let s = measure(d); let r = calc.min(1.0, {w} / s.width); scale(r * 100%, reflow: true, d) }}"
+        ));
+    }
+    figure_content(attrs, &w)
 }
 
 /// The crop of a figure's picture (left, top, right, bottom fractions),
@@ -1620,6 +2024,13 @@ fn inline(nodes: &[Value]) -> String {
                     );
                 } else if ok {
                     let _ = write!(out, "#ref(label({}));", string_literal(target));
+                    // A panel of a figure: "Figure 2B".
+                    if let Some(p) = node["attrs"]["panel"]
+                        .as_str()
+                        .filter(|p| !p.is_empty() && p.len() <= 3 && p.chars().all(|c| c.is_ascii_alphabetic()))
+                    {
+                        out.push_str(p);
+                    }
                 } else {
                     // Like LaTeX: a reference to something deleted shows ??.
                     out.push_str("#strong[??];");
@@ -1685,6 +2096,17 @@ fn apply_marks(text: &str, marks: &[Value]) -> String {
             "subscript" => format!("#sub[{s}];"),
             "superscript" => format!("#super[{s}];"),
             "link" => match mark["attrs"]["href"].as_str() {
+                // A place in the document: a heading, figure, table or box.
+                Some(href) if href.starts_with('#') => {
+                    let target = &href[1..];
+                    let ok = is_safe_label(target)
+                        && CTX.with(|c| c.borrow().targets.contains(target));
+                    if ok {
+                        format!("#link(label({}))[{s}];", string_literal(target))
+                    } else {
+                        s
+                    }
+                }
                 Some(href) => format!("#link({})[{s}];", string_literal(href)),
                 None => s,
             },

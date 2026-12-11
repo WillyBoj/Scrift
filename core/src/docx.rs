@@ -286,6 +286,7 @@ impl<'a> Writer<'a> {
             "Table" => "Tabel",
             "Section" => "Afsnit",
             "Equation" => "Ligning",
+            "Box" => "Boks",
             "Contents" => "Indhold",
             "References" => "Litteratur",
             "List of Figures" => "Figurer",
@@ -322,7 +323,7 @@ impl<'a> Writer<'a> {
 
     fn number_targets(&mut self, doc: &Value) {
         let mut counters = [0usize; 6];
-        let (mut fig, mut tab, mut eq) = (0, 0, 0);
+        let (mut fig, mut tab, mut eq, mut boxes) = (0, 0, 0, 0);
         let mut stack = vec![doc];
         let mut order = vec![];
         // Depth-first, in document order.
@@ -365,6 +366,19 @@ impl<'a> Writer<'a> {
                     fig += 1;
                     if let Some(l) = label {
                         let name = format!("{} {fig}", self.word("Figure"));
+                        self.names.entry(l).or_insert(name);
+                    }
+                }
+                "textBox"
+                    if !n["attrs"]["caption"]
+                        .as_str()
+                        .unwrap_or("")
+                        .trim()
+                        .is_empty() =>
+                {
+                    boxes += 1;
+                    if let Some(l) = label {
+                        let name = format!("{} {boxes}", self.word("Box"));
                         self.names.entry(l).or_insert(name);
                     }
                 }
@@ -599,6 +613,8 @@ impl<'a> Writer<'a> {
                 self.para(None, r#"<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="1" w:color="auto"/></w:pBdr>"#, "");
             }
             "figure" => self.figure(block, rasterize),
+            "textBox" => self.text_box(block, rasterize),
+            "signature" => self.signature(block, rasterize),
             "frontPage" => self.front_page(block, rasterize),
             "tableFigure" => self.table_figure(block),
             "table" => self.table(block, "booktabs", &Value::Null),
@@ -862,8 +878,18 @@ impl<'a> Writer<'a> {
 
     fn figure(&mut self, block: &Value, rasterize: &mut Rasterize) {
         let attrs = &block["attrs"];
+        // Panels go to the picture maker as Typst code, drawn as one picture.
+        let panels = crate::convert::panels_of(attrs).and_then(|_| {
+            let mut a = attrs.clone();
+            a["width"] = "100%".into();
+            crate::convert::figure_export_body(&a, self.text_width() / CM)
+        });
         // A drawing goes to the picture maker as its Typst code.
-        let drawing = crate::convert::drawing_of(attrs).and_then(|d| crate::drawing::to_typst(&d));
+        let drawing = crate::convert::drawing_of(attrs)
+            .and_then(|d| crate::drawing::to_typst(&d))
+            .or_else(|| {
+                panels.as_ref().map(|code| format!("{{ set text(size: {}pt); {code} }}", self.layout.font_size))
+            });
         let src = match &drawing {
             Some(code) => format!(
                 "drawing:{{ set text(font: {}); {code} }}",
@@ -925,6 +951,138 @@ impl<'a> Writer<'a> {
         if !caption.is_empty() {
             self.caption("Figure", &caption, block);
         }
+    }
+
+    /// A text box as a table of one cell with the box's frame and fill,
+    /// with its caption above it ("Box 1"), as Word copies keep boxes in
+    /// the text.
+    fn text_box(&mut self, block: &Value, rasterize: &mut Rasterize) {
+        let a = &block["attrs"];
+        let caption = a["caption"].as_str().unwrap_or("").trim().to_string();
+        if !caption.is_empty() {
+            let c = run(&caption, RunStyle::default());
+            self.caption("Box", &c, block);
+        }
+        let outer = std::mem::take(&mut self.body);
+        for c in children(block) {
+            self.block(c, rasterize);
+        }
+        let mut inner = std::mem::replace(&mut self.body, outer);
+        if !inner.ends_with("</w:p>") {
+            inner.push_str("<w:p/>");
+        }
+        let hex = |k: &str| {
+            a[k].as_str()
+                .filter(|c| crate::convert::css_color(c).is_some() && c.trim().len() == 7)
+                .map(|c| c.trim().trim_start_matches('#').to_uppercase())
+        };
+        let border = a["borderWidth"].as_f64().unwrap_or(0.75).clamp(0.0, 6.0);
+        let line = if border > 0.0 {
+            format!(
+                r#"w:val="single" w:sz="{}" w:space="0" w:color="{}""#,
+                (border * 8.0).round().max(2.0) as i64,
+                hex("border").unwrap_or_else(|| "595959".into())
+            )
+        } else {
+            r#"w:val="nil""#.to_string()
+        };
+        let fill = hex("fill")
+            .map(|f| format!(r#"<w:shd w:val="clear" w:color="auto" w:fill="{f}"/>"#))
+            .unwrap_or_default();
+        let inset = twips(a["inset"].as_f64().unwrap_or(8.0).clamp(0.0, 40.0));
+        let full = self.text_width();
+        let width = match a["layout"].as_str() {
+            Some("half-left" | "half-right") => full / 2.0,
+            Some("free") => (a["width"].as_f64().unwrap_or(6.0).clamp(1.0, 30.0) * CM).min(full),
+            _ => full,
+        } as i64;
+        let jc = if a["layout"].as_str() == Some("half-right") {
+            "right"
+        } else {
+            "left"
+        };
+        let _ = write!(
+            self.body,
+            r#"<w:tbl><w:tblPr><w:tblW w:w="{width}" w:type="dxa"/><w:jc w:val="{jc}"/><w:tblBorders><w:top {line}/><w:left {line}/><w:bottom {line}/><w:right {line}/></w:tblBorders><w:tblCellMar><w:top w:w="{inset}" w:type="dxa"/><w:left w:w="{inset}" w:type="dxa"/><w:bottom w:w="{inset}" w:type="dxa"/><w:right w:w="{inset}" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="{width}"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="{width}" w:type="dxa"/>{fill}</w:tcPr>{inner}</w:tc></w:tr></w:tbl><w:p/>"#
+        );
+    }
+
+    /// A signature: the picture, a line, and the name, place and date.
+    fn signature(&mut self, block: &Value, rasterize: &mut Rasterize) {
+        let a = &block["attrs"];
+        let width_cm = a["width"].as_f64().unwrap_or(5.0).clamp(2.0, 12.0);
+        let jc = match a["align"].as_str() {
+            Some("center") => "center",
+            Some("right") => "right",
+            _ => "left",
+        };
+        let ppr = format!(r#"<w:keepNext/><w:spacing w:before="240" w:after="0"/><w:ind w:firstLine="0"/><w:jc w:val="{jc}"/>"#);
+        let pic = a["src"]
+            .as_str()
+            .filter(|s| s.starts_with("assets/") && !s.contains(".."))
+            .and_then(|src| rasterize(src, width_cm).ok());
+        match pic {
+            Some((png, px_w, px_h)) => {
+                self.image_count += 1;
+                let n = self.image_count;
+                let target = format!("media/signature{n}.png");
+                self.media.push((format!("word/{target}"), png));
+                let rid = self.rel(
+                    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image",
+                    &target,
+                );
+                // At most 40% as tall as it is wide, as in the PDF.
+                let mut cx = (width_cm * CM * 635.0) as i64;
+                let mut cy = (cx as f64 * px_h as f64 / px_w.max(1) as f64) as i64;
+                let max_h = (cx as f64 * 0.4) as i64;
+                if cy > max_h {
+                    cx = (cx as f64 * max_h as f64 / cy as f64) as i64;
+                    cy = max_h;
+                }
+                let d = drawing_xml(n, &rid, cx, cy, "Signature");
+                self.para(None, &ppr, &d);
+            }
+            None => self.para(None, &ppr, ""),
+        }
+        let text = |k: &str| a[k].as_str().unwrap_or("").trim().to_string();
+        let line_w = twips(width_cm * 28.3465);
+        let rule = if a["line"].as_bool() != Some(false) {
+            r#"<w:pBdr><w:top w:val="single" w:sz="4" w:space="1" w:color="auto"/></w:pBdr>"#
+        } else {
+            ""
+        };
+        // The paragraph is as wide as the line, so its top border is the line.
+        let free = (self.text_width() as i64 - line_w).max(0);
+        let left = match jc {
+            "right" => free,
+            "center" => free / 2,
+            _ => 0,
+        };
+        let name_ppr = format!(
+            r#"<w:keepNext/>{rule}<w:spacing w:before="0" w:after="0"/><w:ind w:left="{left}" w:right="{}" w:firstLine="0"/><w:jc w:val="left"/>"#,
+            free - left
+        );
+        let mut lines = vec![text("name")];
+        let role = text("role");
+        if !role.is_empty() {
+            lines.push(role);
+        }
+        let when: Vec<String> = [text("place"), text("date")]
+            .into_iter()
+            .filter(|t| !t.is_empty())
+            .collect();
+        if !when.is_empty() {
+            lines.push(when.join(", "));
+        }
+        let content = lines
+            .iter()
+            .enumerate()
+            .map(|(i, l)| {
+                let r = run(l, RunStyle::default());
+                if i > 0 { format!("<w:r><w:br/></w:r>{r}") } else { r }
+            })
+            .collect::<String>();
+        self.para(None, &name_ppr, &content);
     }
 
     /// A front page as ordinary text, so it can be changed in Word, then a
@@ -1687,6 +1845,19 @@ impl<'a> Writer<'a> {
                         }
                     }
                     let styled = |style: RunStyle| with_props(run(text, style), &extra);
+                    // A link to a place in the document goes to its bookmark.
+                    if let Some(target) = href.as_deref().and_then(|h| h.strip_prefix('#'))
+                        && self.names.contains_key(target)
+                    {
+                        style.underline = true;
+                        let _ = write!(
+                            out,
+                            r#"<w:hyperlink w:anchor="{}">{}</w:hyperlink>"#,
+                            bookmark_name(target),
+                            styled(style)
+                                .replace("<w:rPr>", r#"<w:rPr><w:rStyle w:val="Hyperlink"/>"#)
+                        );
+                    } else {
                     match href.filter(|h| {
                         h.starts_with("http://")
                             || h.starts_with("https://")
@@ -1703,6 +1874,7 @@ impl<'a> Writer<'a> {
                             );
                         }
                         None => out.push_str(&styled(style)),
+                    }
                     }
                 }
                 "hardBreak" => out.push_str("<w:r><w:br/></w:r>"),
@@ -1786,6 +1958,12 @@ impl<'a> Writer<'a> {
                             } else {
                                 out.push_str(&ref_field(&bm, &name));
                             }
+                            // A panel of a figure: "Figure 2B".
+                            if let Some(p) = node["attrs"]["panel"].as_str().filter(|p| {
+                                !p.is_empty() && p.len() <= 3 && p.chars().all(|c| c.is_ascii_alphabetic())
+                            }) {
+                                out.push_str(&run(p, RunStyle::default()));
+                            }
                         }
                         None => out.push_str(&run("??", RunStyle::default())),
                     }
@@ -1866,11 +2044,23 @@ impl<'a> Writer<'a> {
         let header_rel = has(&header_slots).then(|| "rIdHeader1".to_string());
         let footer_rel = has(&footer_slots).then(|| "rIdFooter1".to_string());
         let mirror = l.mirror_even && (header_rel.is_some() || footer_rel.is_some());
-        let cols = if l.columns > 1 {
+        let mut cols = if l.columns > 1 {
             format!(r#"<w:cols w:num="{}" w:space="340"/>"#, l.columns)
         } else {
             String::new()
         };
+        // Layout → Line numbers, as Word's own line numbering.
+        if l.line_numbers.on {
+            cols = format!(
+                r#"<w:lnNumType w:countBy="{}" w:distance="340" w:restart="{}"/>{cols}"#,
+                l.line_numbers.every,
+                if l.line_numbers.restart == "document" {
+                    "continuous"
+                } else {
+                    "newPage"
+                }
+            );
+        }
         let sect = format!(
             r#"<w:sectPr>{}{}<w:pgSz w:w="{page_w}" w:h="{page_h}"/><w:pgMar w:top="{:.0}" w:right="{:.0}" w:bottom="{:.0}" w:left="{:.0}" w:header="709" w:footer="709" w:gutter="0"/>{cols}{}</w:sectPr>"#,
             header_rel
@@ -1952,6 +2142,7 @@ impl<'a> Writer<'a> {
                     Part::Page => field("PAGE", "1"),
                     Part::Pages => field("NUMPAGES", "1"),
                     Part::Title => field("TITLE", ""),
+                    Part::Authors => field("AUTHOR", ""),
                     Part::Section => field(r#"STYLEREF "heading 1""#, ""),
                     Part::Date => field(
                         if da {
@@ -2131,7 +2322,10 @@ impl<'a> Writer<'a> {
                 CONTENT_TYPES.as_bytes().to_vec(),
             ),
             ("_rels/.rels".into(), ROOT_RELS.as_bytes().to_vec()),
-            ("docProps/core.xml".into(), core_props(title).into_bytes()),
+            (
+                "docProps/core.xml".into(),
+                core_props(title, &l.info, if self.da { "da" } else { "en" }).into_bytes(),
+            ),
             ("word/document.xml".into(), document.into_bytes()),
             (
                 "word/styles.xml".into(),
@@ -2268,11 +2462,50 @@ const ROOT_RELS: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"
 const SETTINGS: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:updateFields w:val="true"/><w:defaultTabStop w:val="709"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>"#;
 
-fn core_props(title: &str) -> String {
+/// The Word file's properties (File → Info in Word): from the document's
+/// own (File → Info in Scrift), with the title as a fallback.
+fn core_props(title: &str, info: &crate::layout::DocumentInfo, lang: &str) -> String {
+    let info = info.sanitized();
+    let title = if info.title.is_empty() {
+        title
+    } else {
+        &info.title
+    };
+    let creator = if info.authors.is_empty() {
+        "Scrift".to_string()
+    } else {
+        info.authors.join("; ")
+    };
+    let mut extra = String::new();
+    if !info.subject.is_empty() {
+        let _ = write!(extra, "<dc:subject>{}</dc:subject>", xml(&info.subject));
+    }
+    if !info.description.is_empty() {
+        let _ = write!(extra, "<dc:description>{}</dc:description>", xml(&info.description));
+    }
+    if !info.keywords.is_empty() {
+        let _ = write!(extra, "<cp:keywords>{}</cp:keywords>", xml(&info.keywords.join(", ")));
+    }
+    let _ = write!(
+        extra,
+        "<dc:language>{}</dc:language>",
+        if lang == "da" { "da-DK" } else { "en-GB" }
+    );
+    let created = info
+        .created
+        .get(..19)
+        .filter(|d| d.chars().all(|c| c.is_ascii_digit() || "-:T".contains(c)));
+    if let Some(d) = created {
+        let _ = write!(
+            extra,
+            r#"<dcterms:created xsi:type="dcterms:W3CDTF">{d}Z</dcterms:created>"#
+        );
+    }
     format!(
         r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>{}</dc:title><dc:creator>Scrift</dc:creator></cp:coreProperties>"#,
-        xml(title)
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>{}</dc:title><dc:creator>{}</dc:creator>{extra}</cp:coreProperties>"#,
+        xml(title),
+        xml(&creator)
     )
 }
 

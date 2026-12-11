@@ -995,10 +995,19 @@ fn set_language(window: Window, state: State<AppState>, language: String) -> Res
 #[tauri::command]
 fn get_layout(window: Window, state: State<AppState>) -> Result<Layout, String> {
     with_doc(&state, &window, |doc| {
-        Ok(DocSettings::load(&doc.folder)
-            .layout
-            .unwrap_or_default()
-            .sanitized())
+        let mut settings = DocSettings::load(&doc.folder);
+        let mut layout = settings.layout.clone().unwrap_or_default().sanitized();
+        // When the document was made, for File → Info: kept once known.
+        if layout.info.created.is_empty() {
+            let made = fs::metadata(&doc.file)
+                .and_then(|m| m.created().or_else(|_| m.modified()))
+                .unwrap_or_else(|_| SystemTime::now());
+            layout.info.created = scrift_core::iso_utc(made);
+            settings.layout = Some(layout.clone());
+            settings.save(&doc.folder)?;
+            doc.dirty = true;
+        }
+        Ok(layout)
     })
 }
 
@@ -1352,6 +1361,265 @@ fn export_pdf(
     })
 }
 
+/// The document's typesetting options, as for the preview.
+fn convert_options(open: &mut OpenDoc) -> convert::Options {
+    let layout = DocSettings::load(&open.folder)
+        .layout
+        .unwrap_or_default()
+        .sanitized();
+    convert::Options {
+        lang: open.language.clone(),
+        bibliography: sync_bibliography(open),
+        layout,
+        markers: false,
+    }
+}
+
+/// Adds the extension of `ext` to a path that lacks it.
+fn with_ending(path: String, ext: &str, also: &[&str]) -> PathBuf {
+    let mut p = PathBuf::from(path);
+    let ok = p.extension().is_some_and(|e| {
+        e.eq_ignore_ascii_case(ext) || also.iter().any(|a| e.eq_ignore_ascii_case(a))
+    });
+    if !ok {
+        let mut name = p.file_name().unwrap_or_default().to_os_string();
+        name.push(".");
+        name.push(ext);
+        p.set_file_name(name);
+    }
+    p
+}
+
+/// Writes a file beside its target first, so a failed save never leaves
+/// half a file.
+fn write_whole(target: &Path, bytes: &[u8]) -> Result<(), String> {
+    let mut tmp = target.as_os_str().to_os_string();
+    tmp.push(".part");
+    let tmp = PathBuf::from(tmp);
+    fs::write(&tmp, bytes)
+        .and_then(|_| fs::rename(&tmp, target))
+        .map_err(|e| {
+            let _ = fs::remove_file(&tmp);
+            format!("Could not save {} (is it open in another program?): {e}", target.display())
+        })
+}
+
+/// Save figure as: one figure (picture, PDF figure, drawing or panels)
+/// without its caption, as PDF, SVG, PNG or TIFF (`dpi` for the last two).
+#[tauri::command]
+fn save_figure_as(
+    window: Window,
+    state: State<AppState>,
+    figure: Value,
+    path: String,
+    format: String,
+    dpi: Option<u32>,
+) -> Result<String, String> {
+    let format = scrift_core::export::Format::parse(&format).ok_or("Unknown file type")?;
+    let target = with_ending(
+        path,
+        format.extension(),
+        if format == scrift_core::export::Format::Tiff { &["tiff"] } else { &[] },
+    );
+    with_doc(&state, &window, |open| {
+        let options = convert_options(open);
+        let figure = assets::apply_crops(&figure, &open.folder);
+        let lang = open.language.clone();
+        let bytes = open
+            .engine
+            .figure_file(&figure, &options, &lang, format, dpi.unwrap_or(300))?;
+        write_whole(&target, &bytes)?;
+        Ok(target.display().to_string())
+    })
+}
+
+/// Save table as: the table with its caption and notes, as a Word file
+/// (made by the Word copy) or as a PDF of the table as typeset.
+#[tauri::command]
+fn save_table_as(
+    window: Window,
+    state: State<AppState>,
+    figure: Value,
+    path: String,
+    format: String,
+) -> Result<String, String> {
+    let word = format == "docx";
+    let target = with_ending(path, if word { "docx" } else { "pdf" }, &[]);
+    with_doc(&state, &window, |open| {
+        let options = convert_options(open);
+        let lang = open.language.clone();
+        let bytes = if word {
+            let doc = json!({"type": "doc", "content": [figure]});
+            let bib = options.bibliography.clone();
+            let word_options = scrift_core::docx::WordOptions {
+                lang: &lang,
+                layout: &options.layout,
+                bibliography: bib.as_ref().map(|b| (b.file.as_str(), b.style.as_str())),
+                title: "",
+                comments: &[],
+            };
+            let engine = &mut open.engine;
+            let size = options.layout.font_size;
+            let mut raster = |src: &str, width: f64| {
+                if let Some(m) = src.strip_prefix("math-inline:") {
+                    engine.math_png(m, false, size)
+                } else if let Some(m) = src.strip_prefix("math-display:") {
+                    engine.math_png(m, true, size)
+                } else {
+                    engine.rasterize(src, width)
+                }
+            };
+            scrift_core::docx::export(&doc, &open.folder, &word_options, &mut raster)?
+        } else {
+            open.engine.table_pdf(&figure, &options, &lang)?
+        };
+        write_whole(&target, &bytes)?;
+        Ok(target.display().to_string())
+    })
+}
+
+/// Facts about the document's file, for File → Info.
+#[derive(Serialize)]
+struct FileFacts {
+    path: String,
+    folder: String,
+    /// Bytes.
+    size: u64,
+    /// ISO 8601 (UTC), or empty when unknown.
+    modified: String,
+    /// The document is edited together through a shared folder.
+    shared: bool,
+}
+
+#[tauri::command]
+fn file_facts(window: Window, state: State<AppState>) -> Result<FileFacts, String> {
+    with_doc(&state, &window, |doc| {
+        let meta = fs::metadata(&doc.file).ok();
+        let iso = scrift_core::iso_utc;
+        Ok(FileFacts {
+            path: doc.file.display().to_string(),
+            folder: doc.base().display().to_string(),
+            size: meta.as_ref().map(|m| m.len()).unwrap_or(0),
+            modified: meta
+                .and_then(|m| m.modified().ok())
+                .map(iso)
+                .unwrap_or_default(),
+            shared: collab::is_shared(&doc.file),
+        })
+    })
+}
+
+/// Your signature (Insert → Signature), kept with Scrift's own settings
+/// on this computer, so the next one is one click. Never sent anywhere.
+#[derive(Serialize, Deserialize, Default)]
+struct SavedSignature {
+    /// PNG or SVG, base64.
+    data: String,
+    /// `png`, `jpg` or `svg`.
+    kind: String,
+    name: String,
+    role: String,
+    place: String,
+}
+
+fn signature_dir() -> PathBuf {
+    dirs::config_dir()
+        .unwrap_or_else(std::env::temp_dir)
+        .join("Scrift")
+        .join("signature")
+}
+
+#[tauri::command]
+fn get_signature() -> Option<SavedSignature> {
+    let dir = signature_dir();
+    let mut s: SavedSignature = fs::read_to_string(dir.join("signature.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())?;
+    let kind = match s.kind.as_str() {
+        "svg" => "svg",
+        "jpg" => "jpg",
+        _ => "png",
+    };
+    let bytes = fs::read(dir.join(format!("signature.{kind}"))).ok()?;
+    s.kind = kind.into();
+    s.data = base64::engine::general_purpose::STANDARD.encode(bytes);
+    Some(s)
+}
+
+#[tauri::command]
+fn set_signature(signature: Option<SavedSignature>) -> Result<(), String> {
+    let dir = signature_dir();
+    let Some(mut s) = signature else {
+        // Forget it.
+        let _ = fs::remove_dir_all(&dir);
+        return Ok(());
+    };
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(&s.data)
+        .map_err(|e| format!("Could not read the signature: {e}"))?;
+    if bytes.len() > 8 * 1024 * 1024 {
+        return Err("The signature picture is too large (over 8 MB)".into());
+    }
+    let kind = match s.kind.as_str() {
+        "svg" => "svg",
+        "jpg" => "jpg",
+        _ => "png",
+    };
+    fs::create_dir_all(&dir).map_err(|e| format!("Could not save the signature: {e}"))?;
+    for old in ["png", "svg", "jpg"] {
+        let _ = fs::remove_file(dir.join(format!("signature.{old}")));
+    }
+    fs::write(dir.join(format!("signature.{kind}")), &bytes)
+        .map_err(|e| format!("Could not save the signature: {e}"))?;
+    s.data.clear();
+    s.kind = kind.into();
+    let json = serde_json::to_string_pretty(&s).map_err(|e| e.to_string())?;
+    fs::write(dir.join("signature.json"), json)
+        .map_err(|e| format!("Could not save the signature: {e}"))
+}
+
+/// A picture of a signature chosen as a file (PNG, JPG or SVG), as base64,
+/// to keep it as your signature.
+#[tauri::command]
+fn read_signature_file(path: String) -> Result<SavedSignature, String> {
+    let p = PathBuf::from(&path);
+    let ext = p
+        .extension()
+        .map(|e| e.to_string_lossy().to_ascii_lowercase())
+        .unwrap_or_default();
+    if !["png", "jpg", "jpeg", "svg"].contains(&ext.as_str()) {
+        return Err("Choose a PNG, JPG or SVG picture of your signature".into());
+    }
+    let bytes = fs::read(&p).map_err(|e| format!("Could not read {path}: {e}"))?;
+    if bytes.len() > 8 * 1024 * 1024 {
+        return Err("The picture is too large (over 8 MB)".into());
+    }
+    Ok(SavedSignature {
+        data: base64::engine::general_purpose::STANDARD.encode(bytes),
+        kind: if ext == "svg" { "svg".into() } else if ext == "png" { "png".into() } else { "jpg".into() },
+        ..Default::default()
+    })
+}
+
+/// A figure typeset on its own, as SVG, for the figure panel composer's
+/// live preview.
+#[tauri::command]
+fn figure_preview(window: Window, state: State<AppState>, figure: Value) -> Result<String, String> {
+    with_doc(&state, &window, |open| {
+        let options = convert_options(open);
+        let figure = assets::apply_crops(&figure, &open.folder);
+        let lang = open.language.clone();
+        let bytes = open.engine.figure_file(
+            &figure,
+            &options,
+            &lang,
+            scrift_core::export::Format::Svg,
+            0,
+        )?;
+        String::from_utf8(bytes).map_err(|e| e.to_string())
+    })
+}
+
 /// One engine for typesetting single equations (editor and dialog), shared
 /// by all windows; made on first use, as it loads the fonts.
 static MATH_ENGINE: Mutex<Option<Engine>> = Mutex::new(None);
@@ -1691,6 +1959,20 @@ fn open_project_page(app: AppHandle, page: String) -> Result<(), String> {
         .map_err(|e| format!("Could not open the browser: {e}"))
 }
 
+/// Opens a link from the document (Open on the link bar) in the browser
+/// or the mail program. Only web and mail addresses: nothing that could
+/// start a program.
+#[tauri::command]
+fn open_link(app: AppHandle, url: String) -> Result<(), String> {
+    let lower = url.trim().to_ascii_lowercase();
+    if !(lower.starts_with("https://") || lower.starts_with("http://") || lower.starts_with("mailto:")) {
+        return Err("Only web and e-mail addresses can be opened".into());
+    }
+    app.opener()
+        .open_url(url.trim(), None::<&str>)
+        .map_err(|e| format!("Could not open the link: {e}"))
+}
+
 /// Shows a file in File Explorer.
 #[tauri::command]
 fn show_in_folder(app: AppHandle, path: String) -> Result<(), String> {
@@ -1841,7 +2123,15 @@ pub fn run() {
             open_file,
             show_in_folder,
             save_asset_copy,
-            set_asset_crop
+            set_asset_crop,
+            save_figure_as,
+            save_table_as,
+            file_facts,
+            get_signature,
+            set_signature,
+            figure_preview,
+            open_link,
+            read_signature_file
         ])
         .build(tauri::generate_context!())
         .expect("error while starting Scrift")

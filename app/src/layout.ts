@@ -36,6 +36,28 @@ export type Layout = {
   references: { title: string; fontSize: number; spacing: string; hangingIndent: boolean };
   lists: { itemSpacing: number; around: number; indent: number; gap: number };
   styles: Styles;
+  lineNumbers: LineNumbers;
+  info: DocumentInfo;
+};
+
+/** Layout → Line numbers. */
+export type LineNumbers = {
+  on: boolean;
+  every: number;
+  restart: "page" | "document";
+  skipFront: boolean;
+  skipReferences: boolean;
+  skipTables: boolean;
+};
+
+/** File → Info: the document's properties. */
+export type DocumentInfo = {
+  title: string;
+  authors: string[];
+  subject: string;
+  keywords: string[];
+  description: string;
+  created: string;
 };
 
 /** A style's changes from the design; a missing value keeps the design's. */
@@ -214,6 +236,53 @@ function setupMenus() {
     pop.append(Object.assign(document.createElement("div"), { className: "fmt-head", textContent: "First page" }), first);
   });
 
+  // Layout → Line numbers, as in Word's Page Setup group.
+  const linesBtn = document.querySelector<HTMLButtonElement>("#btn-line-numbers");
+  linesBtn?.addEventListener("click", () => {
+    if (!layout) return;
+    const l = layout;
+    const n = l.lineNumbers;
+    const set = (patch: Partial<LineNumbers>) => void save({ ...l, lineNumbers: { ...n, ...patch } });
+    const { pop, close } = popover(linesBtn, "fmt-menu");
+    choices<string>(
+      pop,
+      close,
+      "Line numbers",
+      [
+        ["none", "None"],
+        ["page", "Restart each page"],
+        ["document", "Continuous"],
+      ],
+      n.on ? n.restart : "none",
+      (v) => set(v === "none" ? { on: false } : { on: true, restart: v as LineNumbers["restart"] }),
+    );
+    choices<number>(
+      pop,
+      close,
+      "Count",
+      [
+        [1, "Every line"],
+        [5, "Every fifth line"],
+      ],
+      n.every,
+      (v) => set({ on: true, every: v }),
+    );
+    pop.append(Object.assign(document.createElement("div"), { className: "fmt-head", textContent: "Leave out" }));
+    for (const [key, label] of [
+      ["skipFront", "Front page"],
+      ["skipReferences", "Reference list"],
+      ["skipTables", "Tables"],
+    ] as const) {
+      const b = Object.assign(document.createElement("button"), { className: "fmt-size menu-item" + (n[key] ? " on" : ""), textContent: (n[key] ? "✓ " : "") + label });
+      b.onmousedown = (e) => e.preventDefault();
+      b.onclick = () => {
+        close();
+        set({ [key]: !n[key] });
+      };
+      pop.append(b);
+    }
+  });
+
   // Right-click a style in the gallery: change that style.
   const keys: Record<string, string> = { paragraph: "body", title: "title", h1: "heading1", h2: "heading2", h3: "heading3", h4: "heading4", quote: "quote" };
   document.querySelectorAll<HTMLButtonElement>("#styles-gallery [data-style]").forEach((b) => {
@@ -262,6 +331,16 @@ export async function setPaper(paper: string) {
   await save({ ...layout, paper });
 }
 
+/** The open document's layout (null while none is open). */
+export function getLayout() {
+  return layout;
+}
+
+/** Saves a changed layout (File → Info, Layout → Line numbers) and typesets again. */
+export function saveLayout(next: Layout) {
+  return save(next);
+}
+
 export function clearLayout() {
   layout = null;
 }
@@ -279,7 +358,7 @@ async function applyDesign(design: string) {
   const preset = await invoke<Layout>("layout_preset", { design });
   // The header and footer, and the style editor's changes, are the
   // document's own, not part of a design.
-  await save({ ...preset, headerText: before.headerText, header: before.header, footer: before.footer, mirrorEven: before.mirrorEven, styles: before.styles });
+  await save({ ...preset, headerText: before.headerText, header: before.header, footer: before.footer, mirrorEven: before.mirrorEven, styles: before.styles, lineNumbers: before.lineNumbers, info: before.info });
   const name = design[0].toUpperCase() + design.slice(1);
   hooks.status(`Design: ${name}.`, { label: "Undo", run: () => void save(before) });
 }
@@ -355,6 +434,7 @@ function show() {
   const l = layout;
   void editorStyles(l);
   setHeadingNumbering(l.numbering, l.numberedDepth);
+  document.querySelector("#btn-line-numbers")?.classList.toggle("active", !!l.lineNumbers?.on);
   document.querySelectorAll<HTMLButtonElement>("[data-design]").forEach((b) => b.classList.toggle("active", b.dataset.design === l.design));
   document.querySelectorAll<HTMLSelectElement>("select[data-layout]").forEach((sel) => {
     const key = sel.dataset.layout as keyof Layout;
@@ -686,6 +766,7 @@ const FIELDS: [string, string][] = [
   ["{page}", "Page number"],
   ["{pages}", "Number of pages"],
   ["{title}", "Document title"],
+  ["{authors}", "Authors (File → Info)"],
   ["{section}", "Current chapter (Heading 1)"],
   ["{date}", "Today's date"],
 ];

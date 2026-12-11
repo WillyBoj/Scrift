@@ -143,20 +143,10 @@
       <div class="panel" data-panel="insert" hidden>
         <div class="group">
           <div class="group-body">
-            <button data-cmd="figure" class="rb" title="Insert a PDF, SVG or PNG figure (Ctrl+Shift+F), or drag a file into the text"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Figure</button>
             <button data-cmd="frontPage" class="rb" title="A front page for a thesis or report, from a template (thesis, classic, report, modern, journal article)"><svg viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="1.5"/><path d="M8.5 9h7M8.5 12h5M8.5 17h4"/></svg>Front page</button>
-            <button data-cmd="drawing" class="rb" title="Draw a flowchart or diagram, such as a STROBE or CONSORT participant flow"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="5" rx="1"/><rect x="2.5" y="16.5" width="8" height="5" rx="1"/><rect x="13.5" y="16.5" width="8" height="5" rx="1"/><path d="M12 7.5v5M6.5 16.5v-4h11v4"/></svg>Drawing</button>
-            <button data-cmd="library" class="rb" title="Show the images in this document"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><path d="M17 14v6M14 17h6"/></svg>Image library</button>
-            
-          
+            <button data-cmd="pageBreak" class="rb" title="Start a new page (Ctrl+Enter)"><svg viewBox="0 0 24 24"><path d="M6 3h12v7H6zM6 14h12v7H6z"/><path d="M3 12h18" stroke-dasharray="2 2"/></svg>Page break</button>
           </div>
-          <div class="group-label">Illustrations</div>
-        </div>
-        <div class="group">
-          <div class="group-body">
-            <button data-cmd="equation" class="rb" title="Insert an equation (Alt+=)"><svg viewBox="0 0 24 24"><path d="M5 6h9l-5 6 5 6H5"/><path d="M16 9h4M16 15h4"/></svg>Equation</button>
-          </div>
-          <div class="group-label">Symbols</div>
+          <div class="group-label">Pages</div>
         </div>
         <div class="group table-insert">
           <div class="group-body">
@@ -172,10 +162,33 @@
         </div>
         <div class="group">
           <div class="group-body">
-            <button data-cmd="pageBreak" class="rb" title="Start a new page (Ctrl+Enter)"><svg viewBox="0 0 24 24"><path d="M6 3h12v7H6zM6 14h12v7H6z"/><path d="M3 12h18" stroke-dasharray="2 2"/></svg>Page break</button>
+            <button data-cmd="figure" class="rb" title="Insert a PDF, SVG or PNG figure (Ctrl+Shift+F), or drag a file into the text"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Figure</button>
+            <button data-cmd="figurePanels" class="rb" title="Several figures in one numbered figure, in a grid with panel letters A, B, C (Figure 2B)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="18" height="8" rx="1"/><path d="M5 5.5h1.5M15 5.5h1.5M5 15.5h1.5"/></svg>Figure panels</button>
+            <button data-cmd="drawing" class="rb" title="Draw a flowchart or diagram, such as a STROBE or CONSORT participant flow"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="5" rx="1"/><rect x="2.5" y="16.5" width="8" height="5" rx="1"/><rect x="13.5" y="16.5" width="8" height="5" rx="1"/><path d="M12 7.5v5M6.5 16.5v-4h11v4"/></svg>Drawing</button>
+            <button data-cmd="library" class="rb" title="Show the images in this document"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><path d="M17 14v6M14 17h6"/></svg>Image library</button>
+          </div>
+          <div class="group-label">Illustrations</div>
+        </div>
+        <div class="group">
+          <div class="group-body">
+            <button data-cmd="link" class="rb" title="Put a link on the selected words: a web page, an e-mail address, or a heading, figure or table in the document (Ctrl+K)"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Link</button>
+            <button data-cmd="crossRef" class="rb" title="Refer to a figure, table or section; the number updates itself (Ctrl+Shift+R)"><svg viewBox="0 0 24 24"><path d="M4 6h9M4 10h6M4 14h9"/><path d="M15 17h5M17.5 14.5 20 17l-2.5 2.5"/><path d="M15 10v7"/></svg>Cross-reference</button>
+          </div>
+          <div class="group-label">Links</div>
+        </div>
+        <div class="group">
+          <div class="group-body">
+            <button data-cmd="textBox" class="rb" title="A box with formatted text: key points, a definition or a note. Full or half width, or placed freely; with a caption it is numbered (Box 1)"><svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="1.5"/><path d="M7 8.5h10M7 12h10M7 15.5h6"/></svg>Text box</button>
+            <button data-cmd="signature" class="rb" title="A signature line with a picture of your signature, your name, place and date (a picture, not a digital signature)"><svg viewBox="0 0 24 24"><path d="M3 15c2-4 4-8 5-7s-2 8 0 8 3-5 4-4 0 3 2 3 2-2 3-2"/><path d="M3 20h18"/></svg>Signature</button>
             <button data-cmd="typst" class="rb" title="Insert raw Typst code, for things the editor cannot do (advanced)"><svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>Typst code</button>
           </div>
-          <div class="group-label">Pages</div>
+          <div class="group-label">Text</div>
+        </div>
+        <div class="group">
+          <div class="group-body">
+            <button data-cmd="equation" class="rb" title="Insert an equation (Alt+=)"><svg viewBox="0 0 24 24"><path d="M5 6h9l-5 6 5 6H5"/><path d="M16 9h4M16 15h4"/></svg>Equation</button>
+          </div>
+          <div class="group-label">Symbols</div>
         </div>
       </div>
 
@@ -191,13 +204,16 @@
           <div class="group-label">Design</div>
         </div>
         <div class="group">
-          <div class="group-body grid2 captioned">
+          <div class="group-body">
+          <div class="grid2 captioned">
             <label class="field cap" title="Paper size"><span>Paper</span><select data-layout="paper"><option value="a4">A4</option><option value="us-letter">Letter</option><option value="iso-b5">B5 (theses)</option></select></label>
             <label class="field cap" title="Page margins"><span>Margins</span><select data-layout="margins"><option value="narrow">Narrow</option><option value="normal">Normal</option><option value="wide">Wide</option></select></label>
             <label class="field cap" title="Text columns. Figures and tables can be set to span all columns."><span>Columns</span><select data-layout="columns" data-number><option value="1">1 column</option><option value="2">2 columns</option><option value="3">3 columns</option></select></label>
             <label class="field cap" title="Give the title (and the lines under it) a page of its own"><span>Title page</span><select data-layout="titlePage" data-bool><option value="false">No</option><option value="true">Own page</option></select></label>
           </div>
-          <div class="group-label">Page</div>
+            <button id="btn-line-numbers" class="rb" title="Numbers in the margin beside the lines, as journals ask of manuscripts under review: every line or every fifth, per page or continuous"><svg viewBox="0 0 24 24"><path d="M10 6h10M10 10h10M10 14h10M10 18h10"/><path d="M4 5.5h1.5V10M3.5 14.5c.4-.8 2.5-.8 2.5.3S4 16.5 3.5 18.5h2.7"/></svg>Line numbers ▾</button>
+          </div>
+          <div class="group-label">Page setup</div>
         </div>
         <div class="group">
           <div class="group-body">
@@ -426,6 +442,7 @@
         <button id="bs-new" title="Ctrl+N">New</button>
         <button id="bs-new-cv" title="A CV from a form, in a design you can change freely">New CV</button>
         <button id="bs-open" title="Ctrl+O">Open</button>
+        <button id="bs-info" class="needs-doc" title="Title, authors and keywords for the PDF and Word copy; facts about the file; Inspect before sharing">Info</button>
         <button id="bs-save" class="needs-doc" title="Ctrl+S">Save</button>
         <button id="bs-saveas" class="needs-doc">Save as</button>
         <button id="bs-close" class="needs-doc">Close</button>
@@ -434,7 +451,8 @@
         <div class="bs-sep"></div>
         <button id="bs-about" title="Version, and look for updates">About &amp; updates</button>
       </nav>
-      <section class="bs-main">
+      <section class="bs-main bs-info-page" id="bs-info-page" hidden></section>
+      <section class="bs-main" id="bs-start">
         <h1 id="bs-title">Scrift</h1>
         <p class="bs-lead">Each document is one <b>.scrift</b> file. Keep it in OneDrive and open it on any PC, like a Word file. Each document opens in its own window.</p>
         <div class="bs-actions">

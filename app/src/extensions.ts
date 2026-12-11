@@ -17,7 +17,7 @@ declare module "@tiptap/core" {
       setTitle: () => ReturnType;
       insertPageBreak: () => ReturnType;
       insertTypstBlock: () => ReturnType;
-      insertFigure: (attrs: { src: string; label: string; drawing?: string }) => ReturnType;
+      insertFigure: (attrs: { src: string; label: string; drawing?: string; panels?: string }) => ReturnType;
     };
   }
 }
@@ -92,6 +92,11 @@ export function setThumbnailLoader(fn: (src: string) => Promise<string | null>) 
   thumbnailLoader = fn;
 }
 
+/** A thumbnail image URL for a file in the document (null if it can't be shown). */
+export function loadThumbnail(src: string) {
+  return thumbnailLoader(src);
+}
+
 /** Asks every figure card to reload its thumbnail (after files change). */
 export function refreshFigureThumbnails() {
   document.dispatchEvent(new Event("scrift:thumbnails"));
@@ -136,6 +141,8 @@ export const Figure = Node.create({
       label: { default: "" },
       // A drawing made in Scrift (JSON, see drawing.ts); then src is empty.
       drawing: { default: "" },
+      // Several panels in one figure (JSON, see panels.ts); then src is empty.
+      panels: { default: "" },
     };
   },
   parseHTML: () => [{ tag: "figure[data-src]" }],
@@ -166,12 +173,26 @@ export const Figure = Node.create({
       const inLibrary = quickButton("Image library", "Show this picture in the image library (update, replace, crop, rename)", () =>
         openQuickTool({ tool: "imageLibrary", src: current.attrs.src }),
       );
-      header.append(thumb, title, edit, inLibrary, width, placement);
+      const at = () => (typeof getPos === "function" ? getPos() : undefined);
+      const editPanels = quickButton("Edit panels", "Open the figure panel composer: add, remove and arrange the panels (or double-click them)", () => {
+        const pos = at();
+        if (pos !== undefined) openQuickTool({ tool: "panels", pos });
+      });
+      const saveAs = quickButton("Save figure as", "Save this figure as its own file: PDF, SVG, PNG or TIFF", () => {
+        const pos = at();
+        if (pos !== undefined) openQuickTool({ tool: "saveFigure", pos });
+      });
+      header.append(thumb, title, edit, editPanels, inLibrary, saveAs, width, placement);
       // A drawing is shown in the text as it is drawn.
       const picture = document.createElement("div");
       picture.className = "figure-drawing";
       picture.contentEditable = "false";
       const editDrawing = () => {
+        if (current.attrs.panels) {
+          const pos = at();
+          if (pos !== undefined) openQuickTool({ tool: "panels", pos });
+          return;
+        }
         openDrawingEditor(current.attrs.drawing, (json) => setAttr("drawing", json));
       };
       edit.addEventListener("click", editDrawing);
@@ -204,6 +225,10 @@ export const Figure = Node.create({
       });
 
       const loadThumb = async () => {
+        if (current.attrs.panels) {
+          shownPanels = current.attrs.panels;
+          return showPanels(current.attrs.panels);
+        }
         if (current.attrs.drawing) return thumb.replaceChildren();
         const url = await thumbnailLoader(current.attrs.src);
         if (thumbUrl) URL.revokeObjectURL(thumbUrl);
@@ -217,20 +242,63 @@ export const Figure = Node.create({
         }
       };
       let shownDrawing = "";
+      let shownPanels = "";
+      const panelUrls: string[] = [];
+      const showPanels = async (json: string) => {
+        let p: { columns?: number; panels?: { src: string; drawing?: string; span?: number }[] } = {};
+        try {
+          p = JSON.parse(json);
+        } catch {
+          /* shown empty */
+        }
+        const cols = Math.min(Math.max(Number(p.columns) || 2, 1), 6);
+        const grid = document.createElement("div");
+        grid.className = "figure-panels";
+        grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+        panelUrls.splice(0).forEach((u) => URL.revokeObjectURL(u));
+        for (const item of p.panels ?? []) {
+          const cell = document.createElement("div");
+          cell.style.gridColumn = `span ${Math.min(item.span ?? 1, cols)}`;
+          if (item.drawing) {
+            const d = parseDrawing(item.drawing);
+            if (d) cell.append(drawingPicture(d));
+          } else if (item.src) {
+            const url = await thumbnailLoader(item.src);
+            if (url) {
+              panelUrls.push(url);
+              cell.append(Object.assign(document.createElement("img"), { src: url, alt: "" }));
+            }
+          }
+          grid.append(cell);
+        }
+        if (json === shownPanels) picture.replaceChildren(grid);
+      };
       const show = (n: typeof node) => {
-        const drawn = !!n.attrs.drawing;
+        const panelled = !!n.attrs.panels;
+        const drawn = !!n.attrs.drawing && !panelled;
         edit.hidden = !drawn;
-        inLibrary.hidden = drawn || !n.attrs.src;
-        thumb.hidden = drawn;
-        picture.hidden = !drawn;
-        dom.classList.toggle("is-drawing", drawn);
+        editPanels.hidden = !panelled;
+        inLibrary.hidden = drawn || panelled || !n.attrs.src;
+        thumb.hidden = drawn || panelled;
+        picture.hidden = !drawn && !panelled;
+        dom.classList.toggle("is-drawing", drawn || panelled);
         if (drawn && n.attrs.drawing !== shownDrawing) {
           shownDrawing = n.attrs.drawing;
+          shownPanels = "";
           const d = parseDrawing(n.attrs.drawing);
           picture.replaceChildren(...(d ? [drawingPicture(d)] : []));
         }
-        title.textContent = drawn ? "Drawing" : (n.attrs.src.split("/").pop() ?? n.attrs.src);
-        title.title = drawn ? "A drawing. Double-click it or press Edit drawing to change it." : `${n.attrs.src}. The typeset figure is shown in the preview.`;
+        if (panelled && n.attrs.panels !== shownPanels) {
+          shownPanels = n.attrs.panels;
+          shownDrawing = "";
+          void showPanels(n.attrs.panels);
+        }
+        title.textContent = panelled ? "Figure panels" : drawn ? "Drawing" : (n.attrs.src.split("/").pop() ?? n.attrs.src);
+        title.title = panelled
+          ? "Several panels in one figure. Double-click them or press Edit panels to change them."
+          : drawn
+            ? "A drawing. Double-click it or press Edit drawing to change it."
+            : `${n.attrs.src}. The typeset figure is shown in the preview.`;
         width.value = n.attrs.width;
         placement.value = n.attrs.placement;
       };
@@ -245,7 +313,7 @@ export const Figure = Node.create({
         contentDOM: caption,
         update: (updated) => {
           if (updated.type.name !== "figure") return false;
-          const srcChanged = updated.attrs.src !== current.attrs.src || !!updated.attrs.drawing !== !!current.attrs.drawing;
+          const srcChanged = updated.attrs.src !== current.attrs.src || !!updated.attrs.drawing !== !!current.attrs.drawing || !!updated.attrs.panels !== !!current.attrs.panels;
           current = updated;
           show(updated);
           if (srcChanged) void loadThumb();
@@ -262,6 +330,7 @@ export const Figure = Node.create({
         destroy: () => {
           document.removeEventListener("scrift:thumbnails", loadThumb);
           if (thumbUrl) URL.revokeObjectURL(thumbUrl);
+          panelUrls.forEach((u) => URL.revokeObjectURL(u));
         },
       };
     };

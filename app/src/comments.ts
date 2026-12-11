@@ -189,6 +189,44 @@ export function documentChanged() {
   }, 300);
 }
 
+/** Names of the people who wrote comments or replies (File → Info). */
+export function commentAuthors(): string[] {
+  const names = new Set<string>();
+  for (const c of comments) {
+    if (c.author) names.add(c.author);
+    for (const r of c.replies) if (r.author) names.add(r.author);
+  }
+  return [...names];
+}
+
+/** How many comments the document has (resolved ones too). */
+export function commentCount() {
+  return anchors().size;
+}
+
+/** Inspect before sharing: every comment, with its marks in the text. */
+export function removeAllComments() {
+  const { tr } = editorRef.state;
+  const type = editorRef.schema.marks.comment!;
+  tr.removeMark(0, editorRef.state.doc.content.size, type);
+  if (tr.docChanged) editorRef.view.dispatch(tr);
+  const n = comments.length;
+  comments = [];
+  save();
+  render();
+  return n;
+}
+
+/** Inspect before sharing: comments stay, their authors' names go. */
+export function blankCommentAuthors(name = "Author") {
+  for (const c of comments) {
+    c.author = name;
+    for (const r of c.replies) r.author = name;
+  }
+  save();
+  render();
+}
+
 function removeComment(id: string) {
   const { tr } = editorRef.state;
   const type = editorRef.schema.marks.comment!;

@@ -1105,3 +1105,93 @@ body.cv-mode #words, body.cv-mode #lang-status { display: none !important; }
 .cv-design { min-width: 64px; }
 .cv-design.active { background: var(--accent-tint); color: var(--accent-text); border-color: var(--accent); }
 .cv-empty { color: var(--muted); }
+
+/* ---- Iteration 5: panels, text boxes, signatures, links, Save as, Info ---- */
+
+/* Dialog pieces */
+.dlg-section { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-top: 6px; }
+.lf textarea, .info-row textarea { font: inherit; padding: 4px 8px; resize: vertical; }
+.swatch-btn { min-width: 110px; min-height: 24px; border: 1px solid var(--border); justify-content: center; }
+.ref-row.selected { background: var(--accent-tint); }
+.ref-row.ref-panel { padding-left: 28px; }
+
+/* Layout → Page setup: the selects and Line numbers side by side */
+.group-body > .grid2 { display: grid; grid-template-columns: auto auto; gap: 3px 8px; align-content: center; margin-right: 6px; }
+
+/* Figure panels in the text */
+.tiptap .figure-panels { display: grid; gap: 6px; margin-top: 8px; }
+.tiptap .figure-panels > div { background: #fff; border: 1px solid var(--p-border); border-radius: 4px; min-height: 40px; display: grid; place-items: center; overflow: hidden; max-height: 180px; }
+.tiptap .figure-panels img, .tiptap .figure-panels svg { max-width: 100%; max-height: 176px; }
+
+/* The panel composer */
+.modal.panels-dialog { width: min(1060px, 96vw); max-width: none; max-height: 92vh; }
+.panels-body { display: grid !important; grid-template-columns: 230px 1fr; gap: 16px; min-height: 0; overflow: hidden; }
+.panels-source { display: flex; flex-direction: column; gap: 6px; overflow: auto; max-height: 70vh; padding-right: 4px; }
+.panel-pick { display: flex; align-items: center; gap: 8px; text-align: left; padding: 4px 6px; font-size: 12px; }
+.panel-pick img, .panel-pick svg { width: 52px; height: 38px; object-fit: contain; background: #fff; border: 1px solid var(--border); border-radius: 3px; flex: none; }
+.panel-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panels-main { display: flex; flex-direction: column; gap: 10px; overflow: auto; max-height: 70vh; min-width: 0; }
+.panels-settings { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+.panels-settings .lf { grid-template-columns: auto auto; }
+.panels-grid { display: grid; gap: 8px; }
+.panel-card { border: 1px solid var(--border); border-radius: 8px; padding: 6px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; cursor: grab; }
+.panel-card.dragging { opacity: 0.4; }
+.panel-card-head { display: flex; align-items: center; gap: 4px; }
+.panel-card-head b { flex: 1; font-size: 13px; }
+.panel-card-pic { display: grid; place-items: center; background: #fff; border-radius: 4px; height: 110px; overflow: hidden; }
+.panel-card-pic img, .panel-card-pic svg { max-width: 100%; max-height: 108px; }
+.panel-card input { padding: 3px 6px; font-size: 12px; }
+.panels-preview { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: grid; place-items: center; min-height: 80px; }
+.panels-preview img { max-width: 100%; max-height: 36vh; }
+
+/* Text boxes in the text */
+.tiptap .text-box-wrap { margin: 1em 0; position: relative; }
+.tiptap .text-box-wrap[data-layout="half-left"] .text-box, .tiptap .text-box-wrap[data-layout="half-right"] .text-box { width: 50%; }
+.tiptap .text-box-wrap[data-layout="half-right"] .text-box { margin-left: auto; }
+.tiptap .text-box-head { display: flex; align-items: center; gap: 8px; font: 12px "Segoe UI", sans-serif; color: var(--p-muted); margin-bottom: 3px; cursor: grab; }
+.tiptap .text-box-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tiptap .text-box { border-radius: 3px; box-sizing: border-box; }
+.tiptap .text-box-content > :first-child { margin-top: 0; }
+.tiptap .text-box-content > :last-child { margin-bottom: 0; }
+.tiptap .text-box-wrap.ProseMirror-selectednode .text-box { outline: 2px solid var(--p-accent); }
+
+/* Signatures in the text */
+.tiptap .signature-card { margin: 1.2em 0; display: flex; flex-direction: column; width: var(--sig-width, 190px); cursor: default; font-size: 0.95em; }
+.tiptap .signature-card[data-align="center"] { margin-left: auto; margin-right: auto; }
+.tiptap .signature-card[data-align="right"] { margin-left: auto; }
+.tiptap .signature-pic { height: calc(var(--sig-width, 190px) * 0.4); display: flex; align-items: flex-end; color: var(--p-muted); font-size: 11px; }
+.tiptap .signature-pic img { max-width: 100%; max-height: 100%; }
+.tiptap .signature-line { border-top: 1px solid var(--p-text); margin: 2px 0 4px; }
+.tiptap .signature-text div + div { font-size: 0.9em; }
+.tiptap .signature-card.ProseMirror-selectednode { outline: 2px solid var(--p-accent); outline-offset: 4px; border-radius: 2px; }
+
+/* The signature dialog */
+.modal.signature-dialog { width: min(700px, 94vw); max-width: none; }
+.sig-pad { position: relative; align-self: start; }
+.sig-pad canvas { background: #fff; border: 1px solid var(--border); border-radius: 8px; touch-action: none; cursor: crosshair; max-width: 100%; }
+.sig-pad-base { position: absolute; left: 24px; right: 24px; bottom: 44px; border-top: 1px solid #b9b2ab; font-size: 11px; color: #9a928a; padding-top: 2px; pointer-events: none; }
+.sig-pad > button { margin-top: 4px; }
+.sig-preview { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 10px; min-height: 60px; display: grid; place-items: start; }
+.sig-preview img { max-height: 110px; max-width: 100%; }
+
+/* The link bar under a link, and the link dialog */
+.link-bar { position: fixed; z-index: 30; display: flex; align-items: center; gap: 4px; padding: 4px 6px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14); font-size: 12.5px; max-width: min(520px, 90vw); }
+.link-where { color: var(--accent-text); max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; }
+.link-dialog .link-places { max-height: 36vh; }
+
+/* Tables: Save table as next to Table design */
+.tiptap .table-figure > .table-quick.table-save { right: 118px; }
+
+/* File → Info */
+.bs-main[hidden] { display: none; }
+.bs-menu button.active { background: rgba(255, 255, 255, 0.18); }
+.info-cols { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(280px, 420px); gap: 48px; max-width: 1100px; }
+.info-row { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; align-items: center; margin: 8px 0; font-size: 13px; }
+.info-row input, .info-row select, .info-row textarea { padding: 5px 8px; }
+.info-row small { grid-column: 2; color: var(--muted); font-size: 11.5px; }
+.info-dl { display: grid; grid-template-columns: 110px 1fr; gap: 6px 12px; font-size: 13px; margin: 0; }
+.info-dl dt { color: var(--muted); }
+.info-dl dd { margin: 0; overflow-wrap: anywhere; }
+.info-path { color: var(--muted); font-size: 12px; }
+.info-facts .bs-lead { font-size: 13px; margin-bottom: 10px; }
+.info-props .bs-lead { font-size: 13px; }

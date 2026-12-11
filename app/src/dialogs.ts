@@ -222,13 +222,14 @@ export function crossRefDialog(editor: Editor) {
     ["table", "Tables"],
     ["heading", "Headings"],
     ["equation", "Equations"],
+    ["box", "Boxes"],
   ];
   let kind: Target["kind"] = all.some((t) => t.kind === "figure") ? "figure" : all.some((t) => t.kind === "table") ? "table" : "heading";
 
-  const pick = (t: Target) => {
+  const pick = (t: Target, panel = "") => {
     const label = ensureLabel(editor, t);
     done();
-    editor.chain().focus().insertCrossRef(label).run();
+    editor.chain().focus().insertCrossRef(label, panel).run();
   };
 
   const draw = () => {
@@ -245,23 +246,23 @@ export function crossRefDialog(editor: Editor) {
       }),
     );
     const items = all.filter((t) => t.kind === kind);
-    list.replaceChildren(
-      ...items.map((t) => {
-        const row = document.createElement("div");
-        row.className = "ref-row";
-        row.tabIndex = 0;
-        const b = document.createElement("b");
-        b.textContent = targetName(t);
-        const span = document.createElement("span");
-        span.textContent = `  ${t.text}`;
-        row.append(b, span);
-        row.onclick = () => pick(t);
-        row.onkeydown = (e) => {
-          if (e.key === "Enter") pick(t);
-        };
-        return row;
-      }),
-    );
+    const row = (t: Target, panel: string, text: string) => {
+      const r = document.createElement("div");
+      r.className = "ref-row" + (panel ? " ref-panel" : "");
+      r.tabIndex = 0;
+      const b = document.createElement("b");
+      b.textContent = targetName(t) + panel;
+      const span = document.createElement("span");
+      span.textContent = `  ${text}`;
+      r.append(b, span);
+      r.onclick = () => pick(t, panel);
+      r.onkeydown = (e) => {
+        if (e.key === "Enter") pick(t, panel);
+      };
+      return r;
+    };
+    // A figure made of panels: the whole figure, then each panel (Figure 2B).
+    list.replaceChildren(...items.flatMap((t) => [row(t, "", t.text), ...(t.panels ?? []).map((p) => row(t, p, `panel ${p}`))]));
     if (!items.length) {
       list.textContent =
         kind === "table" ? "No tables with a caption yet. Only captioned tables are numbered." : `No ${kind}s yet.`;

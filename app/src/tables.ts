@@ -162,6 +162,25 @@ function tableQuickButtons() {
             ),
           { side: -1, ignoreSelection: true, stopEvent: () => true, key: "table-quick" },
         ),
+        // Save table as: a Word file or a PDF of this table.
+        Decoration.widget(
+          pos + 1,
+          (view, getPos) =>
+            quickButton(
+              "Save table as",
+              "Save this table with its caption and notes as a Word file or a PDF",
+              () => {
+                const at = getPos();
+                if (at === undefined) return;
+                const $at = view.state.doc.resolve(at);
+                for (let d = $at.depth; d > 0; d--) {
+                  if ($at.node(d).type.name === "tableFigure") return openQuickTool({ tool: "saveTable", pos: $at.before(d) });
+                }
+              },
+              "table-quick table-save",
+            ),
+          { side: -1, ignoreSelection: true, stopEvent: () => true, key: "table-save" },
+        ),
       );
       return false;
     });
