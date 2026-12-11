@@ -54,9 +54,8 @@ Before every release the *Dependencies* workflow checks the Rust crates
 with `cargo deny check` (known vulnerabilities, licences, crates only from
 crates.io) and the npm packages with `npm audit`, together with the code
 checks; the release is not built if either fails. Both can also be run by
-hand from the Actions tab. Dependabot
-opens a pull request only for a security fix (grouped per ecosystem), never
-just because a newer version exists.
+hand from the Actions tab. Dependabot does not open pull requests: neither
+version updates nor security updates are turned on.
 
 ### Before a release
 
