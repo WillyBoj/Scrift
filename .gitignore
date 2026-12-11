@@ -2,3 +2,21 @@ target/
 node_modules/
 dist/
 app/src-tauri/gen/
+
+# Never commit secrets: the update signing key, env files, certificates.
+*.key
+*.key.pub
+.env
+.env.*
+*.pem
+*.p12
+*.pfx
+
+# Editor and OS clutter, patch leftovers.
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.patch
+*.orig
+*.rej

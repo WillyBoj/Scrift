@@ -1,4 +1,4 @@
-# Dependabot: security updates only.
+# Dependabot: nothing is opened automatically.
 #
 # Scrift does not take routine version updates. Packages are updated on
 # purpose, before a release, when an update is useful and safe (see
@@ -7,10 +7,11 @@
 # - Version updates are off: open-pull-requests-limit: 0 stops Dependabot
 #   from opening a pull request just because a newer version exists. The
 #   schedule below is only there because the file format requires one.
-# - Security updates stay on: when a package Scrift uses has a known
-#   vulnerability, Dependabot opens one pull request for it, with all such
-#   fixes for that ecosystem grouped together. This needs "Dependabot
-#   security updates" turned on in Settings → Code security.
+# - Security updates are off too ("Dependabot security updates" is not
+#   turned on in Settings → Code security). Known vulnerabilities are
+#   caught before each release by the Dependencies workflow instead
+#   (cargo deny, npm audit). If security updates are turned on later, the
+#   groups below put all fixes for one ecosystem in one pull request.
 # - Typst is never bumped here: it is pinned to one version per release and
 #   upgraded by hand, because documents can typeset differently.
 
