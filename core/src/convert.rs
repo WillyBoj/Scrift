@@ -2025,10 +2025,9 @@ fn inline(nodes: &[Value]) -> String {
                 } else if ok {
                     let _ = write!(out, "#ref(label({}));", string_literal(target));
                     // A panel of a figure: "Figure 2B".
-                    if let Some(p) = node["attrs"]["panel"]
-                        .as_str()
-                        .filter(|p| !p.is_empty() && p.len() <= 3 && p.chars().all(|c| c.is_ascii_alphabetic()))
-                    {
+                    if let Some(p) = node["attrs"]["panel"].as_str().filter(|p| {
+                        !p.is_empty() && p.len() <= 3 && p.chars().all(|c| c.is_ascii_alphabetic())
+                    }) {
                         out.push_str(p);
                     }
                 } else {
@@ -2099,8 +2098,8 @@ fn apply_marks(text: &str, marks: &[Value]) -> String {
                 // A place in the document: a heading, figure, table or box.
                 Some(href) if href.starts_with('#') => {
                     let target = &href[1..];
-                    let ok = is_safe_label(target)
-                        && CTX.with(|c| c.borrow().targets.contains(target));
+                    let ok =
+                        is_safe_label(target) && CTX.with(|c| c.borrow().targets.contains(target));
                     if ok {
                         format!("#link(label({}))[{s}];", string_literal(target))
                     } else {

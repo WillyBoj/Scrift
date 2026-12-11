@@ -1272,7 +1272,9 @@ impl<'a> Ctx<'a> {
             attrs["borderWidth"] = json!(0);
         }
         self.text_boxes += 1;
-        pending.push(Piece::Block(json!({"type": "textBox", "attrs": attrs, "content": blocks})));
+        pending.push(Piece::Block(
+            json!({"type": "textBox", "attrs": attrs, "content": blocks}),
+        ));
     }
 
     fn picture(&mut self, rel: &str, width_emu: Option<f64>, pending: &mut Vec<Piece>) {

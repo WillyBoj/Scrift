@@ -1429,7 +1429,11 @@ fn line_numbers_rules(s: &mut String, n: &LineNumbers) {
     let _ = writeln!(
         s,
         "#set par.line(numbering: {numbering}, numbering-scope: \"{}\")",
-        if n.restart == "document" { "document" } else { "page" }
+        if n.restart == "document" {
+            "document"
+        } else {
+            "page"
+        }
     );
     if n.skip_references {
         let _ = writeln!(s, "#show bibliography: set par.line(numbering: none)");

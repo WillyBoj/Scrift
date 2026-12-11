@@ -1400,7 +1400,10 @@ fn write_whole(target: &Path, bytes: &[u8]) -> Result<(), String> {
         .and_then(|_| fs::rename(&tmp, target))
         .map_err(|e| {
             let _ = fs::remove_file(&tmp);
-            format!("Could not save {} (is it open in another program?): {e}", target.display())
+            format!(
+                "Could not save {} (is it open in another program?): {e}",
+                target.display()
+            )
         })
 }
 
@@ -1419,15 +1422,19 @@ fn save_figure_as(
     let target = with_ending(
         path,
         format.extension(),
-        if format == scrift_core::export::Format::Tiff { &["tiff"] } else { &[] },
+        if format == scrift_core::export::Format::Tiff {
+            &["tiff"]
+        } else {
+            &[]
+        },
     );
     with_doc(&state, &window, |open| {
         let options = convert_options(open);
         let figure = assets::apply_crops(&figure, &open.folder);
         let lang = open.language.clone();
-        let bytes = open
-            .engine
-            .figure_file(&figure, &options, &lang, format, dpi.unwrap_or(300))?;
+        let bytes =
+            open.engine
+                .figure_file(&figure, &options, &lang, format, dpi.unwrap_or(300))?;
         write_whole(&target, &bytes)?;
         Ok(target.display().to_string())
     })
@@ -1596,7 +1603,13 @@ fn read_signature_file(path: String) -> Result<SavedSignature, String> {
     }
     Ok(SavedSignature {
         data: base64::engine::general_purpose::STANDARD.encode(bytes),
-        kind: if ext == "svg" { "svg".into() } else if ext == "png" { "png".into() } else { "jpg".into() },
+        kind: if ext == "svg" {
+            "svg".into()
+        } else if ext == "png" {
+            "png".into()
+        } else {
+            "jpg".into()
+        },
         ..Default::default()
     })
 }
@@ -1965,7 +1978,10 @@ fn open_project_page(app: AppHandle, page: String) -> Result<(), String> {
 #[tauri::command]
 fn open_link(app: AppHandle, url: String) -> Result<(), String> {
     let lower = url.trim().to_ascii_lowercase();
-    if !(lower.starts_with("https://") || lower.starts_with("http://") || lower.starts_with("mailto:")) {
+    if !(lower.starts_with("https://")
+        || lower.starts_with("http://")
+        || lower.starts_with("mailto:"))
+    {
         return Err("Only web and e-mail addresses can be opened".into());
     }
     app.opener()

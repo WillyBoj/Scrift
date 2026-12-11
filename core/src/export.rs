@@ -144,8 +144,12 @@ impl Engine {
         match format {
             Format::Pdf => {
                 // A document of one page: the first.
-                Engine::pdf_bytes(&compiled)
-                    .map_err(|p| p.into_iter().map(|p| p.message).collect::<Vec<_>>().join("; "))
+                Engine::pdf_bytes(&compiled).map_err(|p| {
+                    p.into_iter()
+                        .map(|p| p.message)
+                        .collect::<Vec<_>>()
+                        .join("; ")
+                })
             }
             Format::Svg => Ok(typst_svg::svg(page, &typst_svg::SvgOptions::default()).into_bytes()),
             Format::Png | Format::Tiff => {
@@ -425,7 +429,10 @@ mod tests {
         }
         data.extend(std::iter::repeat_n(255u8, 20000));
         assert_eq!(unlzw(&lzw(&data)), data);
-        assert_eq!(unlzw(&lzw(b"TOBEORNOTTOBEORTOBEORNOT")), b"TOBEORNOTTOBEORTOBEORNOT");
+        assert_eq!(
+            unlzw(&lzw(b"TOBEORNOTTOBEORTOBEORNOT")),
+            b"TOBEORNOTTOBEORTOBEORNOT"
+        );
     }
 
     #[test]

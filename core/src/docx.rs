@@ -888,7 +888,9 @@ impl<'a> Writer<'a> {
         let drawing = crate::convert::drawing_of(attrs)
             .and_then(|d| crate::drawing::to_typst(&d))
             .or_else(|| {
-                panels.as_ref().map(|code| format!("{{ set text(size: {}pt); {code} }}", self.layout.font_size))
+                panels.as_ref().map(|code| {
+                    format!("{{ set text(size: {}pt); {code} }}", self.layout.font_size)
+                })
             });
         let src = match &drawing {
             Some(code) => format!(
@@ -1016,7 +1018,9 @@ impl<'a> Writer<'a> {
             Some("right") => "right",
             _ => "left",
         };
-        let ppr = format!(r#"<w:keepNext/><w:spacing w:before="240" w:after="0"/><w:ind w:firstLine="0"/><w:jc w:val="{jc}"/>"#);
+        let ppr = format!(
+            r#"<w:keepNext/><w:spacing w:before="240" w:after="0"/><w:ind w:firstLine="0"/><w:jc w:val="{jc}"/>"#
+        );
         let pic = a["src"]
             .as_str()
             .filter(|s| s.starts_with("assets/") && !s.contains(".."))
@@ -1079,7 +1083,11 @@ impl<'a> Writer<'a> {
             .enumerate()
             .map(|(i, l)| {
                 let r = run(l, RunStyle::default());
-                if i > 0 { format!("<w:r><w:br/></w:r>{r}") } else { r }
+                if i > 0 {
+                    format!("<w:r><w:br/></w:r>{r}")
+                } else {
+                    r
+                }
             })
             .collect::<String>();
         self.para(None, &name_ppr, &content);
@@ -1858,23 +1866,25 @@ impl<'a> Writer<'a> {
                                 .replace("<w:rPr>", r#"<w:rPr><w:rStyle w:val="Hyperlink"/>"#)
                         );
                     } else {
-                    match href.filter(|h| {
-                        h.starts_with("http://")
-                            || h.starts_with("https://")
-                            || h.starts_with("mailto:")
-                    }) {
-                        Some(h) => {
-                            let id = self.rel("http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink|external", &h);
-                            style.underline = true;
-                            let _ = write!(
-                                out,
-                                r#"<w:hyperlink r:id="{id}">{}</w:hyperlink>"#,
-                                styled(style)
-                                    .replace("<w:rPr>", r#"<w:rPr><w:rStyle w:val="Hyperlink"/>"#)
-                            );
+                        match href.filter(|h| {
+                            h.starts_with("http://")
+                                || h.starts_with("https://")
+                                || h.starts_with("mailto:")
+                        }) {
+                            Some(h) => {
+                                let id = self.rel("http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink|external", &h);
+                                style.underline = true;
+                                let _ = write!(
+                                    out,
+                                    r#"<w:hyperlink r:id="{id}">{}</w:hyperlink>"#,
+                                    styled(style).replace(
+                                        "<w:rPr>",
+                                        r#"<w:rPr><w:rStyle w:val="Hyperlink"/>"#
+                                    )
+                                );
+                            }
+                            None => out.push_str(&styled(style)),
                         }
-                        None => out.push_str(&styled(style)),
-                    }
                     }
                 }
                 "hardBreak" => out.push_str("<w:r><w:br/></w:r>"),
@@ -1960,7 +1970,9 @@ impl<'a> Writer<'a> {
                             }
                             // A panel of a figure: "Figure 2B".
                             if let Some(p) = node["attrs"]["panel"].as_str().filter(|p| {
-                                !p.is_empty() && p.len() <= 3 && p.chars().all(|c| c.is_ascii_alphabetic())
+                                !p.is_empty()
+                                    && p.len() <= 3
+                                    && p.chars().all(|c| c.is_ascii_alphabetic())
                             }) {
                                 out.push_str(&run(p, RunStyle::default()));
                             }
@@ -2481,10 +2493,18 @@ fn core_props(title: &str, info: &crate::layout::DocumentInfo, lang: &str) -> St
         let _ = write!(extra, "<dc:subject>{}</dc:subject>", xml(&info.subject));
     }
     if !info.description.is_empty() {
-        let _ = write!(extra, "<dc:description>{}</dc:description>", xml(&info.description));
+        let _ = write!(
+            extra,
+            "<dc:description>{}</dc:description>",
+            xml(&info.description)
+        );
     }
     if !info.keywords.is_empty() {
-        let _ = write!(extra, "<cp:keywords>{}</cp:keywords>", xml(&info.keywords.join(", ")));
+        let _ = write!(
+            extra,
+            "<cp:keywords>{}</cp:keywords>",
+            xml(&info.keywords.join(", "))
+        );
     }
     let _ = write!(
         extra,
