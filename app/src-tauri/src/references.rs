@@ -409,6 +409,13 @@ pub fn import_file(folder: &Path, path: &Path) -> Result<ImportSummary, String> 
         .to_lowercase();
     let found = if lower == "ris" || text.trim_start().starts_with("TY  -") {
         refs::from_ris(&text)
+    } else if lower == "xml" || text.contains("<b:Sources") {
+        // Word's source list (Manage Sources → Browse, Sources.xml).
+        scrift_core::docx_import::word_sources(text.as_bytes())
+            .0
+            .into_iter()
+            .map(|(_, r)| r)
+            .collect()
     } else {
         refs::from_bibtex(&text)?
     };
@@ -453,6 +460,23 @@ pub fn import_file(folder: &Path, path: &Path) -> Result<ImportSummary, String> 
     }
     save_own(folder, &own)?;
     Ok(ImportSummary { added, skipped })
+}
+
+/// Writes every reference in the library, the user's own and the linked
+/// ones, to a .bib, .ris or Word sources .xml file. Returns how many.
+pub fn export_file(folder: &Path, path: &Path) -> Result<usize, String> {
+    let list: Vec<Reference> = entries(folder).into_iter().map(|e| e.reference).collect();
+    if list.is_empty() {
+        return Err("The library has no references to export".into());
+    }
+    let format = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("bib")
+        .to_lowercase();
+    let text = refs::export(&list, &format)?;
+    fs::write(path, text).map_err(|e| format!("Could not save the file: {e}"))?;
+    Ok(list.len())
 }
 
 #[cfg(test)]
@@ -509,6 +533,16 @@ mod tests {
             .map(|r| r.key.clone())
             .collect();
         assert_eq!(delete_references(&dir, &mine).unwrap(), 1);
+
+        // Export all (the edited Zotero one and "Other"), and read back.
+        let out = dir.join("out.ris");
+        assert_eq!(export_file(&dir, &out).unwrap(), 2);
+        assert_eq!(refs::from_ris(&fs::read_to_string(&out).unwrap()).len(), 2);
+        let xml = dir.join("Sources.xml");
+        export_file(&dir, &xml).unwrap();
+        let fresh = dir.join("fresh");
+        fs::create_dir_all(&fresh).unwrap();
+        assert_eq!(import_file(&fresh, &xml).unwrap().added, 2);
         fs::remove_dir_all(&dir).unwrap();
     }
 }

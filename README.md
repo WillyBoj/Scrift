@@ -84,6 +84,9 @@ other figure, and can be opened and changed again later.
 linked and stays up to date, and references can also be added by DOI,
 PubMed ID, ISBN (books), from `.bib` or `.ris` files, or by hand. Citation styles include
 Vancouver, APA, Harvard, Nature and IEEE, or any journal's `.csl` file.
+Citations in a Word document made with Zotero, Mendeley, EndNote or Word's
+own citation tool come across as real citations when it is opened, and the
+library can be exported as `.bib`, `.ris` or a Word source list.
 
 ![The reference library](docs/images/references.png)
 

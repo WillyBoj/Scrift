@@ -222,7 +222,12 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   into a new `.scrift` file next to it (the Word file is not changed):
   headings, lists, tables with merged cells, pictures with captions,
   footnotes and Word cross-references come across; a short report lists
-  anything left behind (equations, text boxes, Zotero fields become text).
+  anything left behind (equations are converted, text boxes are left out).
+  Citations made with Zotero, Mendeley or EndNote, or with Word's own
+  References → Insert Citation, become Scrift citations (with their page
+  numbers), the works they cite go into the reference library, and the
+  reference list becomes Scrift's own. The citation style comes along
+  when Scrift has it (Zotero and Word's own).
   **Export as → Word document** saves an editable Word copy for
   co-authors: Word heading styles, a real table of contents, captions and
   cross-references Word can update, pictures, and citations in your style.
@@ -240,7 +245,12 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   text"). Add references by DOI or PubMed ID (looked up online), books by
   ISBN (looked up in Open Library, or else Google Books: authors, title,
   edition, publisher, place, year and ISBN), from a .bib or .ris file
-  (EndNote, Mendeley, PubMed, journal sites), or by hand; edit any field; find and merge duplicates; remove unused ones.
+  (EndNote, Mendeley, PubMed, journal sites) or Word's source list
+  (`Sources.xml`), or by hand; edit any field; find and merge duplicates; remove unused ones.
+  **Export…** saves every reference in the library as BibTeX (`.bib`, for
+  Zotero, LaTeX and Typst), RIS (`.ris`, for EndNote, Mendeley and
+  Zotero) or Word's source list (`.xml`: in Word, References → Manage
+  Sources → Browse, open the file and copy the sources across).
   References from the linked Zotero library stay read-only here, as Zotero
   is their master; "Detach to edit" makes an editable copy. Your own
   references are saved in the document (`references.json`).

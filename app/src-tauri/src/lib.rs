@@ -1431,6 +1431,19 @@ async fn lookup_reference(input: String) -> Result<scrift_core::refs::Reference,
         .map_err(|e| e.to_string())?
 }
 
+/// Saves every reference in the library as .bib, .ris or Word .xml.
+#[tauri::command]
+fn export_references(
+    window: Window,
+    state: State<AppState>,
+    path: String,
+) -> Result<usize, String> {
+    with_doc(&state, &window, |doc| {
+        let _ = sync_bibliography(doc);
+        references::export_file(&doc.folder, Path::new(&path))
+    })
+}
+
 #[tauri::command]
 fn import_reference_file(
     window: Window,
@@ -1629,8 +1642,19 @@ fn import_docx_blocking(source: &Path) -> Result<ImportResult, String> {
                 serde_json::to_string_pretty(&imported.comments).map_err(|e| e.to_string())?;
             fs::write(work.join(COMMENTS_FILE), json).map_err(|e| e.to_string())?;
         }
+        if !imported.references.is_empty() {
+            references::save_own(&work, &imported.references)?;
+        }
+        let mut layout = None;
+        if let Some(title) = &imported.references_title {
+            let mut l = Layout::default();
+            l.references.title = title.clone();
+            layout = Some(l);
+        }
         let settings = DocSettings {
             language: Some(imported.language.clone()),
+            citation_style: imported.citation_style.clone(),
+            layout,
             ..Default::default()
         };
         settings.save(&work)?;
@@ -1786,6 +1810,7 @@ pub fn run() {
             detach_reference,
             lookup_reference,
             import_reference_file,
+            export_references,
             set_comments,
             user_name,
             set_layout,

@@ -6,8 +6,14 @@
 //! tables with merged cells and header rows, pictures (PNG/JPG/SVG) as
 //! figures with their captions, footnotes, page breaks, quotes, a table of
 //! contents, and Word cross-references to headings, figures and tables.
-//! Field results (Zotero citations, page numbers) are kept as text.
+//! Citations from Zotero, Mendeley, EndNote and Word's own source list
+//! become Scrift citations, and the works they cite go into the reference
+//! library; the reference list becomes Scrift's own. Other field results
+//! (page numbers and the like) are kept as text.
 //! Anything that cannot be converted is listed in the report.
+
+mod citations;
+pub use citations::word_sources;
 
 use std::collections::HashMap;
 use std::io::Read;
@@ -25,6 +31,13 @@ pub struct Imported {
     pub notes: Vec<String>,
     /// Word comments, in Scrift's comments.json format.
     pub comments: Vec<Value>,
+    /// The works the citations cite, for references.json.
+    pub references: Vec<crate::refs::Reference>,
+    /// The citation style the Word document used, if Scrift has it.
+    pub citation_style: Option<String>,
+    /// The heading the Word document gave its reference list, when it is
+    /// not the usual "References" (Scrift writes the heading itself).
+    pub references_title: Option<String>,
 }
 
 // ---- A small XML tree ----
@@ -487,6 +500,8 @@ enum Piece {
     },
     PageBreak,
     Toc(u8),
+    /// The reference list (Zotero, EndNote, Mendeley or Word's own).
+    Bibliography,
     /// An equation on its own line.
     Math {
         math: String,
@@ -508,10 +523,16 @@ struct Ctx<'a> {
     open_comments: Vec<String>,
     used_comments: Vec<String>,
     text_width_emu: f64,
-    // Complex fields: (instruction, showing result?)
-    fields: Vec<(String, bool)>,
+    // Complex fields, innermost last.
+    fields: Vec<Field>,
     in_toc: bool,
     toc_done: bool,
+    /// Inside the result of a reference-list field.
+    in_bibl: bool,
+    bibl_done: bool,
+    lib: citations::Library,
+    /// Citations that became Scrift citations.
+    citations: usize,
     // Report counts
     equations: usize,
     text_boxes: usize,
@@ -521,6 +542,35 @@ struct Ctx<'a> {
     change: Option<Value>,
     cited_fields: usize,
     images: usize,
+}
+
+/// A complex field being read.
+#[derive(Default)]
+struct Field {
+    instr: String,
+    /// Past the separator: what follows is the field's shown result.
+    result: bool,
+    /// Data kept with the field (EndNote keeps its citation here).
+    data: String,
+    /// A citation: its shown text is replaced by a Scrift citation.
+    cite: bool,
+    bibl: bool,
+}
+
+/// A Scrift citation node.
+fn citation_node(c: &citations::Cite) -> Value {
+    json!({"type": "citation", "attrs": {
+        "keys": c.keys,
+        "supplement": c.supplement,
+        "form": c.form.unwrap_or("normal"),
+    }})
+}
+
+/// The tag of a content control (`<w:sdtPr><w:tag w:val="…"/>`).
+fn sdt_tag(e: &El) -> Option<&str> {
+    e.child("w:sdtPr")
+        .and_then(|p| p.child("w:tag"))
+        .and_then(|t| t.attr("w:val"))
 }
 
 fn label_for(bookmark: &str) -> String {
@@ -565,6 +615,15 @@ impl<'a> Ctx<'a> {
                         out.push(Piece::Toc(3));
                         self.toc_done = true;
                     }
+                    return;
+                }
+                if let Some(tag) = sdt_tag(e)
+                    && matches!(
+                        self.lib.content_control(tag),
+                        citations::Found::Bibliography
+                    )
+                {
+                    self.bibliography(out);
                     return;
                 }
                 if let Some(c) = e.child("w:sdtContent") {
@@ -633,6 +692,7 @@ impl<'a> Ctx<'a> {
         let mut bookmarks = vec![];
         let mut pending: Vec<Piece> = vec![];
         let was_in_toc = self.in_toc;
+        let was_in_bibl = self.in_bibl;
         self.runs(
             p,
             &mut inline,
@@ -642,6 +702,16 @@ impl<'a> Ctx<'a> {
             None,
         );
         let toc_here = pending.iter().any(|x| matches!(x, Piece::Toc(_)));
+        let bibl_here = pending.iter().any(|x| matches!(x, Piece::Bibliography));
+        if (was_in_bibl || self.in_bibl || bibl_here) && !matches!(kind, Kind::Heading(_)) {
+            // The lines of a reference list are written by Scrift.
+            out.extend(
+                pending
+                    .into_iter()
+                    .filter(|x| matches!(x, Piece::Bibliography | Piece::PageBreak)),
+            );
+            return;
+        }
 
         if kind == Kind::Toc
             || ((was_in_toc || self.in_toc || toc_here) && !matches!(kind, Kind::Heading(_)))
@@ -685,7 +755,7 @@ impl<'a> Ctx<'a> {
         let mut after = vec![];
         for piece in pending {
             match piece {
-                Piece::Toc(_) => before.push(piece),
+                Piece::Toc(_) | Piece::Bibliography => before.push(piece),
                 other => after.push(other),
             }
         }
@@ -788,6 +858,27 @@ impl<'a> Ctx<'a> {
                     self.runs(e, inline, bookmarks, pending, marks, link);
                     self.change = before;
                 }
+                "w:sdt" if sdt_tag(e).is_some_and(|t| t.starts_with("MENDELEY_")) => {
+                    match self.lib.content_control(sdt_tag(e).unwrap_or("")) {
+                        citations::Found::Citation(c) => {
+                            self.citations += 1;
+                            inline.push(citation_node(&c));
+                        }
+                        citations::Found::Bibliography => {
+                            if !self.bibl_done {
+                                pending.push(Piece::Bibliography);
+                                self.bibl_done = true;
+                            }
+                        }
+                        found => {
+                            if matches!(found, citations::Found::Unreadable) {
+                                self.cited_fields += 1;
+                            }
+                            let inner = e.child("w:sdtContent").unwrap_or(e);
+                            self.runs(inner, inline, bookmarks, pending, marks, link);
+                        }
+                    }
+                }
                 "w:smartTag" | "w:customXml" | "w:sdt" | "w:sdtContent" | "w:dir" | "w:bdo" => {
                     let inner = if e.name == "w:sdt" {
                         e.child("w:sdtContent").unwrap_or(e)
@@ -873,8 +964,24 @@ impl<'a> Ctx<'a> {
                 }
                 return;
             }
-            "ADDIN" => self.cited_fields += 1,
             _ => {}
+        }
+        match self.lib.field(instr) {
+            citations::Found::Citation(c) => {
+                self.citations += 1;
+                inline.push(citation_node(&c));
+                return;
+            }
+            citations::Found::Bibliography => {
+                if !self.bibl_done {
+                    pending.push(Piece::Bibliography);
+                    self.bibl_done = true;
+                }
+                return;
+            }
+            citations::Found::Unreadable => self.cited_fields += 1,
+            citations::Found::Other if word == "ADDIN" => self.cited_fields += 1,
+            citations::Found::Other => {}
         }
         self.runs(e, inline, bookmarks, pending, marks, link);
     }
@@ -925,14 +1032,17 @@ impl<'a> Ctx<'a> {
         }
         for e in r.els() {
             // Inside a complex field: skip the instruction; take the result.
-            let in_instr = self.fields.last().is_some_and(|(_, result)| !result);
+            let in_instr = self.fields.last().is_some_and(|f| !f.result);
             match e.name.as_str() {
                 "w:fldChar" => match e.attr("w:fldCharType") {
-                    Some("begin") => self.fields.push((String::new(), false)),
+                    Some("begin") => self.fields.push(Field {
+                        data: e.child("w:fldData").map(|d| d.text()).unwrap_or_default(),
+                        ..Default::default()
+                    }),
                     Some("separate") => {
                         if let Some(f) = self.fields.last_mut() {
-                            f.1 = true;
-                            let instr = f.0.trim().to_string();
+                            f.result = true;
+                            let instr = f.instr.trim().to_string();
                             let word = instr.split_whitespace().next().unwrap_or("").to_uppercase();
                             if word == "TOC" {
                                 if !self.toc_done {
@@ -941,8 +1051,28 @@ impl<'a> Ctx<'a> {
                                 }
                                 self.in_toc = true;
                             }
-                            if word == "ADDIN" {
-                                self.cited_fields += 1;
+                            match self.lib.field(&instr) {
+                                citations::Found::Citation(c) => {
+                                    // The text Word shows is replaced at the field's end.
+                                    f.cite = true;
+                                    self.citations += 1;
+                                    let mut node = citation_node(&c);
+                                    node["_open"] = json!(true);
+                                    inline.push(node);
+                                }
+                                citations::Found::Bibliography => {
+                                    f.bibl = true;
+                                    self.in_bibl = true;
+                                    if !self.bibl_done {
+                                        pending.push(Piece::Bibliography);
+                                        self.bibl_done = true;
+                                    }
+                                }
+                                citations::Found::Unreadable => self.cited_fields += 1,
+                                citations::Found::Other if word == "ADDIN" => {
+                                    self.cited_fields += 1
+                                }
+                                citations::Found::Other => {}
                             }
                             if word == "REF"
                                 && let Some(t) = instr.split_whitespace().nth(1)
@@ -955,10 +1085,30 @@ impl<'a> Ctx<'a> {
                         }
                     }
                     Some("end") => {
-                        if let Some((instr, _)) = self.fields.pop() {
-                            let upper = instr.trim().to_uppercase();
+                        if let Some(f) = self.fields.pop() {
+                            let upper = f.instr.trim().to_uppercase();
                             if upper.starts_with("TOC") {
                                 self.in_toc = false;
+                            }
+                            if f.bibl {
+                                self.in_bibl = false;
+                            }
+                            // EndNote keeps a long citation in a field inside the
+                            // instruction of its own: hand it to the outer field.
+                            if upper.starts_with("ADDIN EN.CITE.DATA")
+                                && let Some(outer) = self.fields.last_mut()
+                                && let Some(bytes) = citations::base64(&f.data)
+                            {
+                                outer.instr.push(' ');
+                                outer.instr.push_str(&String::from_utf8_lossy(&bytes));
+                            }
+                            if f.cite
+                                && let Some(at) = inline.iter().rposition(|x| x["_open"] == true)
+                            {
+                                inline.truncate(at + 1);
+                                if let Some(o) = inline[at].as_object_mut() {
+                                    o.remove("_open");
+                                }
                             }
                             if upper.starts_with("REF ")
                                 && let Some(at) =
@@ -974,7 +1124,7 @@ impl<'a> Ctx<'a> {
                 },
                 "w:instrText" => {
                     if let Some(f) = self.fields.last_mut() {
-                        f.0.push_str(&e.text());
+                        f.instr.push_str(&e.text());
                     }
                 }
                 _ if in_instr => {}
@@ -1036,6 +1186,14 @@ impl<'a> Ctx<'a> {
                 }
                 _ => {}
             }
+        }
+    }
+
+    /// The reference list, once: Scrift writes its own.
+    fn bibliography(&mut self, out: &mut Vec<Piece>) {
+        if !self.bibl_done {
+            out.push(Piece::Bibliography);
+            self.bibl_done = true;
         }
     }
 
@@ -1522,6 +1680,32 @@ pub fn import<'a>(
         })
         .unwrap_or_else(|| "en".into());
 
+    // Word's own sources, and the style Zotero or Word was set to.
+    let mut names: Vec<&String> = pkg
+        .files
+        .keys()
+        .filter(|n| n.starts_with("customXml/item") && !n.contains("Props") && n.ends_with(".xml"))
+        .collect();
+    names.sort();
+    let mut sources = vec![];
+    let mut word_style = None;
+    for n in names {
+        let data = &pkg.files[n];
+        if String::from_utf8_lossy(data).contains("bibliography") {
+            let (found, style) = word_sources(data);
+            sources.extend(found);
+            word_style = word_style.or(style);
+        }
+    }
+    let mut lib = citations::Library::new(sources);
+    lib.style = word_style;
+    if let Some(custom) = pkg.files.get("docProps/custom.xml") {
+        let text = String::from_utf8_lossy(custom);
+        if text.contains("ZOTERO_PREF") {
+            lib.zotero_prefs(&text);
+        }
+    }
+
     let mut ctx = Ctx {
         pkg: &pkg,
         styles: Styles::load(&pkg),
@@ -1539,6 +1723,10 @@ pub fn import<'a>(
         fields: vec![],
         in_toc: false,
         toc_done: false,
+        in_bibl: false,
+        bibl_done: false,
+        lib,
+        citations: 0,
         equations: 0,
         text_boxes: 0,
         bad_images: vec![],
@@ -1567,7 +1755,34 @@ pub fn import<'a>(
             .iter()
             .all(|h| h.chars().next().is_some_and(|c| c.is_ascii_digit()));
 
-    let doc = assemble(pieces, &ctx.numbering, all_numbered);
+    let mut doc = assemble(pieces, &ctx.numbering, all_numbered);
+
+    // Scrift gives the reference list its heading, so Word's goes; an
+    // unusual one is kept as the list's title.
+    let mut references_title = None;
+    if let Some(blocks) = doc["content"].as_array_mut()
+        && let Some(i) = blocks.iter().position(|b| b["type"] == "bibliography")
+        && i > 0
+        && blocks[i - 1]["type"] == "heading"
+    {
+        let title = plain(&inline_of(&blocks[i - 1]));
+        let title = title.trim().to_string();
+        blocks.remove(i - 1);
+        let usual = [
+            "references",
+            "reference list",
+            "referencer",
+            "bibliography",
+            "litteratur",
+            "litteraturliste",
+            "literature",
+            "works cited",
+            "kilder",
+        ];
+        if !title.is_empty() && !usual.contains(&title.to_lowercase().as_str()) {
+            references_title = Some(title);
+        }
+    }
 
     let mut notes = vec![];
     if ctx.bad_equations > 0 {
@@ -1592,9 +1807,20 @@ pub fn import<'a>(
     for b in &ctx.bad_images {
         notes.push(format!("A picture was left out: {b}."));
     }
+    let references = std::mem::take(&mut ctx.lib.refs);
+    if ctx.citations > 0 || !references.is_empty() {
+        let works = references.len();
+        notes.push(format!(
+            "{} citation{} came across as Scrift citations, and {} work{} went into the reference library (References → Manage references).",
+            ctx.citations,
+            if ctx.citations == 1 { "" } else { "s" },
+            works,
+            if works == 1 { "" } else { "s" }
+        ));
+    }
     if ctx.cited_fields > 0 {
         notes.push(format!(
-            "{} citation or reference-list field{} (from Zotero, EndNote or Mendeley) came in as plain text. Insert them again with References → Insert citation to have them update.",
+            "{} citation or reference-list field{} (from Zotero, EndNote or Mendeley) could not be read and came in as plain text. Insert them again with References → Insert citation to have them update.",
             ctx.cited_fields,
             if ctx.cited_fields == 1 { "" } else { "s" }
         ));
@@ -1634,6 +1860,9 @@ pub fn import<'a>(
         language,
         notes,
         comments,
+        references,
+        citation_style: ctx.lib.style.clone(),
+        references_title,
     })
 }
 
@@ -1687,6 +1916,7 @@ fn assemble(pieces: Vec<Piece>, numbering: &Numbering, strip_numbers: bool) -> V
             Piece::Toc(depth) => {
                 blocks.push(json!({"type": "tableOfContents", "attrs": {"depth": depth}}))
             }
+            Piece::Bibliography => blocks.push(json!({"type": "bibliography"})),
             Piece::Math { math, valid } => {
                 blocks.push(json!({"type": "mathBlock", "attrs": {"math": math, "valid": valid, "numbered": false, "label": format!("eq-w{}", blocks.len())}}));
             }
@@ -1862,6 +2092,7 @@ fn assemble(pieces: Vec<Piece>, numbering: &Numbering, strip_numbers: bool) -> V
             o.remove("_list");
         }
         strip_list_meta(b);
+        strip_open(b);
     }
     // Cross-references to bookmarks that did not become targets fall back
     // to the text Word showed.
@@ -1889,6 +2120,16 @@ fn assemble(pieces: Vec<Piece>, numbering: &Numbering, strip_numbers: bool) -> V
         blocks.push(json!({"type": "paragraph"}));
     }
     json!({"type": "doc", "content": blocks})
+}
+
+/// Removes the mark of a citation whose field did not end where it began.
+fn strip_open(v: &mut Value) {
+    if let Some(o) = v.as_object_mut() {
+        o.remove("_open");
+    }
+    if let Some(c) = v.get_mut("content").and_then(Value::as_array_mut) {
+        c.iter_mut().for_each(strip_open);
+    }
 }
 
 fn inline_of(p: &Value) -> Vec<Value> {

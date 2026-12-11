@@ -444,3 +444,142 @@ fn tracked_changes_go_to_word_and_come_back() {
         .unwrap();
     assert_eq!(author["attrs"]["author"], "Anna <B>");
 }
+
+fn b64(b: &[u8]) -> String {
+    const A: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut s = String::new();
+    for ch in b.chunks(3) {
+        let n = (ch[0] as u32) << 16
+            | (*ch.get(1).unwrap_or(&0) as u32) << 8
+            | *ch.get(2).unwrap_or(&0) as u32;
+        for i in 0..4 {
+            s.push(if i <= ch.len() {
+                A[(n >> (18 - 6 * i) & 63) as usize] as char
+            } else {
+                '='
+            });
+        }
+    }
+    s
+}
+
+fn xml_escape(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+/// A complex field: begin, instruction, separate, shown text, end.
+fn field(instr: &str, shown: &str, data: Option<&str>) -> String {
+    let data = data
+        .map(|d| format!("<w:fldData>{d}</w:fldData>"))
+        .unwrap_or_default();
+    format!(
+        r#"<w:r><w:fldChar w:fldCharType="begin">{data}</w:fldChar></w:r><w:r><w:instrText xml:space="preserve">{}</w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t xml:space="preserve">{shown}</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>"#,
+        xml_escape(instr)
+    )
+}
+
+#[test]
+fn citations_from_reference_managers_come_in_as_citations() {
+    let zotero = r#"ADDIN ZOTERO_ITEM CSL_CITATION {"citationItems":[{"uris":["http://zotero.org/users/1/items/AB"],"itemData":{"type":"article-journal","title":"Smoking and carcinoma of the lung","container-title":"BMJ","author":[{"family":"Doll","given":"Richard"}],"issued":{"date-parts":[[1950]]},"DOI":"10.1136/bmj.2.4682.739"},"locator":"740"}]}"#;
+    let endnote_xml = r#"<EndNote><Cite><RecNum>7</RecNum><record><rec-number>7</rec-number><ref-type name="Book">6</ref-type><contributors><authors><author>Rothman, K. J.</author></authors></contributors><titles><title>Modern epidemiology</title></titles><dates><year>2008</year></dates></record></Cite></EndNote>"#;
+    // EndNote's long form: the XML sits, base64-encoded, in a field inside
+    // the instruction.
+    let endnote = format!(
+        r#"<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ADDIN EN.CITE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="begin"><w:fldData>{}</w:fldData></w:fldChar></w:r><w:r><w:instrText xml:space="preserve"> ADDIN EN.CITE.DATA </w:instrText></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>(Rothman 2008)</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>"#,
+        b64(endnote_xml.as_bytes())
+    );
+    let mendeley = r#"{"citationItems":[{"itemData":{"type":"book","title":"Causal inference: what if","author":[{"family":"Hernán","given":"Miguel"}],"issued":{"date-parts":[[2020]]}}}]}"#;
+    let body = format!(
+        r#"<w:body>
+<w:p><w:r><w:t xml:space="preserve">Smoking causes cancer </w:t></w:r>{zotero}<w:r><w:t xml:space="preserve">, as do others </w:t></w:r><w:fldSimple w:instr=" CITATION Smi20 \p 4 \l 1033 "><w:r><w:t>(Smith 2020)</w:t></w:r></w:fldSimple><w:r><w:t xml:space="preserve"> and </w:t></w:r>{endnote}<w:r><w:t>.</w:t></w:r></w:p>
+<w:p><w:r><w:t xml:space="preserve">Methods </w:t></w:r><w:sdt><w:sdtPr><w:tag w:val="MENDELEY_CITATION_v3_{}"/></w:sdtPr><w:sdtContent><w:r><w:t>(Hernán 2020)</w:t></w:r></w:sdtContent></w:sdt></w:p>
+<w:p><w:pPr><w:outlineLvl w:val="0"/></w:pPr><w:r><w:t>Literature cited</w:t></w:r></w:p>
+<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ADDIN ZOTERO_BIBL {{"uncited":[]}} CSL_BIBLIOGRAPHY </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1. Doll R. Smoking and carcinoma of the lung. BMJ 1950.</w:t></w:r></w:p>
+<w:p><w:r><w:t>2. Rothman KJ. Modern epidemiology. 2008.</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>
+<w:p><w:r><w:t>The end.</w:t></w:r></w:p>
+</w:body>"#,
+        b64(mendeley.as_bytes()),
+        zotero = field(zotero, "(Doll 1950)", None),
+    );
+    let document = format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">{body}</w:document>"#
+    );
+    let sources = r#"<?xml version="1.0"?><b:Sources StyleName="APA" xmlns:b="http://schemas.openxmlformats.org/officeDocument/2006/bibliography"><b:Source><b:Tag>Smi20</b:Tag><b:SourceType>JournalArticle</b:SourceType><b:Author><b:Author><b:NameList><b:Person><b:Last>Smith</b:Last><b:First>Anna</b:First></b:Person></b:NameList></b:Author></b:Author><b:Title>Register studies</b:Title><b:Year>2020</b:Year></b:Source></b:Sources>"#;
+    let custom = r#"<?xml version="1.0"?><Properties><property name="ZOTERO_PREF_1"><vt:lpwstr>&lt;data&gt;&lt;style id="http://www.zotero.org/styles/vancouver"/&gt;&lt;/data&gt;</vt:lpwstr></property></Properties>"#;
+
+    let mut buf = std::io::Cursor::new(Vec::new());
+    {
+        let mut z = zip::ZipWriter::new(&mut buf);
+        let opts = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored);
+        for (name, text) in [
+            ("word/document.xml", document.as_str()),
+            ("customXml/item1.xml", sources),
+            ("docProps/custom.xml", custom),
+        ] {
+            z.start_file(name, opts).unwrap();
+            std::io::Write::write_all(&mut z, text.as_bytes()).unwrap();
+        }
+        z.finish().unwrap();
+    }
+    let bytes = buf.into_inner();
+
+    let mut store = |_: &str, _: &[u8]| -> Result<String, String> { Err("none".into()) };
+    let mut ok = |_: &str, _: bool| true;
+    let back = docx_import::import(&bytes, &mut store, &mut ok).expect("import");
+
+    let mut cites = vec![];
+    find(&back.doc, "citation", &mut cites);
+    let keys: Vec<String> = cites
+        .iter()
+        .map(|c| c["attrs"]["keys"][0].as_str().unwrap().to_string())
+        .collect();
+    assert_eq!(
+        keys,
+        [
+            "doll1950smoking",
+            "smith2020register",
+            "rothman2008modern",
+            "hernan2020causal"
+        ],
+        "{}",
+        back.doc
+    );
+    assert_eq!(cites[0]["attrs"]["supplement"], "p. 740");
+    assert_eq!(cites[1]["attrs"]["supplement"], "p. 4");
+    assert!(cites.iter().all(|c| c.get("_open").is_none()));
+
+    let text = back.doc.to_string();
+    for shown in [
+        "(Doll 1950)",
+        "(Smith 2020)",
+        "(Rothman 2008)",
+        "(Hernán 2020)",
+        "Modern epidemiology. 2008",
+        "Literature cited",
+    ] {
+        assert!(!text.contains(shown), "{shown} is left in: {text}");
+    }
+    assert!(text.contains("Smoking causes cancer") && text.contains("The end."));
+    let blocks = back.doc["content"].as_array().unwrap();
+    let types: Vec<&str> = blocks.iter().map(|b| b["type"].as_str().unwrap()).collect();
+    assert_eq!(
+        types,
+        ["paragraph", "paragraph", "bibliography", "paragraph"],
+        "{text}"
+    );
+
+    assert_eq!(back.references.len(), 4);
+    assert_eq!(back.citation_style.as_deref(), Some("elsevier-vancouver"));
+    assert_eq!(back.references_title.as_deref(), Some("Literature cited"));
+    assert!(
+        back.notes
+            .iter()
+            .any(|n| n.starts_with("4 citations came across")),
+        "{:?}",
+        back.notes
+    );
+}

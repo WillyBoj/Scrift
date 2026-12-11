@@ -229,6 +229,140 @@ impl Reference {
         )
     }
 
+    /// The entry as RIS (EndNote, Mendeley, Zotero, RefWorks).
+    pub fn to_ris(&self) -> String {
+        let ty = match self.kind.as_str() {
+            "article" => "JOUR",
+            "book" => "BOOK",
+            "chapter" => "CHAP",
+            "report" => "RPRT",
+            "thesis" => "THES",
+            "web" => "ELEC",
+            _ => "GEN",
+        };
+        let mut out = format!("TY  - {ty}\r\n");
+        let mut line = |tag: &str, v: &str| {
+            let v = v.replace(['\r', '\n'], " ");
+            if !v.trim().is_empty() {
+                out.push_str(&format!("{tag}  - {}\r\n", v.trim()));
+            }
+        };
+        line("ID", &self.key);
+        for a in &self.authors {
+            line("AU", a);
+        }
+        for e in &self.editors {
+            line("ED", e);
+        }
+        line("TI", &self.title);
+        line(
+            if self.kind == "article" { "JO" } else { "T2" },
+            &self.container,
+        );
+        line("PY", &self.year);
+        line("VL", &self.volume);
+        line("IS", &self.issue);
+        let pages = self.pages.replace(['–', '—'], "-");
+        match pages.split_once('-') {
+            Some((sp, ep)) => {
+                line("SP", sp);
+                line("EP", ep.trim_start_matches('-'));
+            }
+            None => line("SP", &pages),
+        }
+        line("PB", &self.publisher);
+        line("CY", &self.place);
+        line("ET", &self.edition);
+        line("DO", &self.doi);
+        line("SN", &self.isbn);
+        line("UR", &self.url);
+        if !self.pmid.is_empty() {
+            line("AN", &self.pmid);
+        }
+        line("N1", &self.note);
+        out.push_str("ER  - \r\n\r\n");
+        out
+    }
+
+    /// The entry as a source in Word's source list (`b:Source`).
+    pub fn to_word_source(&self) -> String {
+        let x = |s: &str| {
+            s.replace('&', "&amp;")
+                .replace('<', "&lt;")
+                .replace('>', "&gt;")
+                .replace('"', "&quot;")
+        };
+        let ty = match self.kind.as_str() {
+            "article" => "JournalArticle",
+            "book" => "Book",
+            "chapter" => "BookSection",
+            "report" => "Report",
+            "web" => "DocumentFromInternetSite",
+            _ => "Misc",
+        };
+        let people = |names: &[String]| -> String {
+            names
+                .iter()
+                .map(|n| match n.split_once(',') {
+                    Some((last, first)) => format!(
+                        "<b:Person><b:Last>{}</b:Last><b:First>{}</b:First></b:Person>",
+                        x(last.trim()),
+                        x(first.trim())
+                    ),
+                    None => format!("<b:Person><b:Last>{}</b:Last></b:Person>", x(n.trim())),
+                })
+                .collect()
+        };
+        let mut out = format!(
+            "<b:Source><b:Tag>{}</b:Tag><b:SourceType>{ty}</b:SourceType>",
+            x(&self.key)
+        );
+        let mut roles = String::new();
+        if !self.authors.is_empty() {
+            roles.push_str(&format!(
+                "<b:Author><b:NameList>{}</b:NameList></b:Author>",
+                people(&self.authors)
+            ));
+        }
+        if !self.editors.is_empty() {
+            roles.push_str(&format!(
+                "<b:Editor><b:NameList>{}</b:NameList></b:Editor>",
+                people(&self.editors)
+            ));
+        }
+        if !roles.is_empty() {
+            out.push_str(&format!("<b:Author>{roles}</b:Author>"));
+        }
+        let container = match self.kind.as_str() {
+            "article" => "JournalName",
+            "chapter" => "BookTitle",
+            "web" => "InternetSiteTitle",
+            _ => "PeriodicalTitle",
+        };
+        let fields = [
+            ("Title", &self.title),
+            (container, &self.container),
+            ("Year", &self.year),
+            ("Volume", &self.volume),
+            ("Issue", &self.issue),
+            ("Pages", &self.pages),
+            ("Publisher", &self.publisher),
+            ("City", &self.place),
+            ("Edition", &self.edition),
+            ("DOI", &self.doi),
+            ("StandardNumber", &self.isbn),
+            ("URL", &self.url),
+            ("Comments", &self.note),
+        ];
+        for (name, v) in fields {
+            if !v.trim().is_empty() {
+                out.push_str(&format!("<b:{name}>{}</b:{name}>", x(v.trim())));
+            }
+        }
+        out.push_str("</b:Source>");
+        out
+    }
+
     /// Normalised title for spotting duplicates.
     pub fn title_key(&self) -> String {
         self.title
@@ -236,6 +370,25 @@ impl Reference {
             .chars()
             .filter(|c| c.is_alphanumeric())
             .collect()
+    }
+}
+
+/// A file format references can be exported in.
+pub fn export(refs: &[Reference], format: &str) -> Result<String, String> {
+    match format {
+        "bib" => Ok(refs
+            .iter()
+            .map(Reference::to_bibtex)
+            .collect::<Vec<_>>()
+            .join("\n")),
+        "ris" => Ok(refs.iter().map(Reference::to_ris).collect()),
+        "xml" => Ok(format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n<b:Sources SelectedStyle=\"\" xmlns:b=\"http://schemas.openxmlformats.org/officeDocument/2006/bibliography\" xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/bibliography\">{}</b:Sources>\r\n",
+            refs.iter()
+                .map(Reference::to_word_source)
+                .collect::<String>()
+        )),
+        _ => Err(format!("Unknown reference format: {format}")),
     }
 }
 
@@ -918,5 +1071,60 @@ mod tests {
         assert_eq!(back.edition, "3");
         let ris = &from_ris("TY  - BOOK\nTI  - A book\nSN  - 978-0-306-40615-7\nER  - \n")[0];
         assert_eq!(ris.isbn, "978-0-306-40615-7");
+    }
+
+    #[test]
+    fn exported_references_read_back() {
+        let r = Reference {
+            key: "doll1950smoking".into(),
+            kind: "article".into(),
+            title: "Smoking & carcinoma of the lung".into(),
+            authors: vec!["Doll, Richard".into(), "Hill, A. Bradford".into()],
+            year: "1950".into(),
+            container: "BMJ".into(),
+            volume: "2".into(),
+            issue: "4682".into(),
+            pages: "739-748".into(),
+            doi: "10.1136/bmj.2.4682.739".into(),
+            pmid: "14772469".into(),
+            ..Default::default()
+        };
+        let book = Reference {
+            key: "rothman2008modern".into(),
+            kind: "book".into(),
+            title: "Modern epidemiology".into(),
+            authors: vec!["Rothman, Kenneth J.".into()],
+            year: "2008".into(),
+            publisher: "Lippincott".into(),
+            place: "Philadelphia".into(),
+            edition: "3".into(),
+            isbn: "9780781755641".into(),
+            ..Default::default()
+        };
+        let all = [r.clone(), book.clone()];
+
+        let ris = from_ris(&export(&all, "ris").unwrap());
+        assert_eq!(ris.len(), 2);
+        assert_eq!(ris[0].authors, r.authors);
+        assert_eq!(
+            (ris[0].pages.as_str(), ris[0].doi.as_str()),
+            ("739-748", r.doi.as_str())
+        );
+        assert_eq!(
+            (ris[1].isbn.as_str(), ris[1].edition.as_str()),
+            ("9780781755641", "3")
+        );
+
+        let bib = from_bibtex(&export(&all, "bib").unwrap()).unwrap();
+        assert_eq!(bib.len(), 2);
+        assert_eq!(bib[0].title, r.title);
+
+        let (word, _) = crate::docx_import::word_sources(export(&all, "xml").unwrap().as_bytes());
+        assert_eq!(word.len(), 2);
+        assert_eq!(word[0].0, "doll1950smoking");
+        assert_eq!(word[0].1.title, r.title);
+        assert_eq!(word[0].1.container, "BMJ");
+        assert_eq!(word[1].1.publisher, "Lippincott");
+        assert!(export(&all, "docx").is_err());
     }
 }

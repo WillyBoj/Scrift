@@ -7,7 +7,7 @@
 
 import type { Editor } from "@tiptap/core";
 import { invoke } from "@tauri-apps/api/core";
-import { open as openDialog } from "@tauri-apps/plugin-dialog";
+import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
 
 export type Ref = {
   key: string;
@@ -129,7 +129,7 @@ export function referenceManager(editor: Editor, hooks: { changed: () => Promise
       <div class="row-tight">
         <button class="small rm-add-id" title="Look up an article by its DOI or PubMed ID">Add by DOI / PubMed ID</button>
         <button class="small rm-add-isbn" title="Look up a book by its ISBN (in Open Library, or else Google Books)">Add by ISBN</button>
-        <button class="small rm-add-file" title="Add the references in a .bib or .ris file (from EndNote, Mendeley, PubMed or a journal)">Add from file</button>
+        <button class="small rm-add-file" title="Add the references in a .bib or .ris file (from EndNote, Mendeley, PubMed or a journal), or Word's Sources.xml">Add from file</button>
         <button class="small rm-add-hand">Add by hand</button>
         <button class="small rm-close" title="Close (Esc)">×</button>
       </div>
@@ -137,6 +137,7 @@ export function referenceManager(editor: Editor, hooks: { changed: () => Promise
     <div class="rm-bar">
       <div class="modal-tabs rm-tabs"></div>
       <input class="modal-search rm-search" placeholder="Search author, title, year, journal…" />
+      <button class="small rm-export" title="Save every reference in the library as BibTeX (.bib), RIS (.ris, for EndNote and Mendeley) or Word's source list (.xml)">Export…</button>
       <button class="small rm-unused" title="Remove the references you added that are not cited anywhere">Remove unused</button>
     </div>
     <div class="rm-body"><div class="rm-list ref-list"></div><div class="rm-detail"></div></div>
@@ -240,12 +241,35 @@ export function referenceManager(editor: Editor, hooks: { changed: () => Promise
       "978-0-7817-5564-1",
     );
   box.querySelector<HTMLButtonElement>(".rm-add-file")!.onclick = async () => {
-    const path = await openDialog({ multiple: false, title: "Add references from a file", filters: [{ name: "References", extensions: ["bib", "ris", "txt"] }] });
+    const path = await openDialog({ multiple: false, title: "Add references from a file", filters: [{ name: "References", extensions: ["bib", "ris", "xml", "txt"] }] });
     if (typeof path !== "string") return;
     try {
       const s = await invoke<{ added: number; skipped: number }>("import_reference_file", { path });
       tab = "all";
       await after(undefined, `${s.added} reference${s.added === 1 ? "" : "s"} added${s.skipped ? `; ${s.skipped} already in the library were skipped` : ""}.`);
+    } catch (e) {
+      note.textContent = String(e);
+    }
+  };
+
+  box.querySelector<HTMLButtonElement>(".rm-export")!.onclick = async () => {
+    const path = await saveDialog({
+      title: "Export the references",
+      defaultPath: "references.bib",
+      filters: [
+        { name: "BibTeX (Zotero, LaTeX, Typst)", extensions: ["bib"] },
+        { name: "RIS (EndNote, Mendeley, Zotero)", extensions: ["ris"] },
+        { name: "Word source list", extensions: ["xml"] },
+      ],
+    });
+    if (typeof path !== "string") return;
+    const file = /\.(bib|ris|xml)$/i.test(path) ? path : `${path}.bib`;
+    try {
+      const n = await invoke<number>("export_references", { path: file });
+      const where = file.split(/[\\/]/).pop();
+      note.textContent = `${n} reference${n === 1 ? "" : "s"} saved to ${where}.${
+        /\.xml$/i.test(file) ? " In Word: References → Manage Sources → Browse, open the file and copy the sources across." : ""
+      }`;
     } catch (e) {
       note.textContent = String(e);
     }
