@@ -31,6 +31,7 @@
       <button class="tab" data-tab="review" role="tab">Review</button>
       <button class="tab" data-tab="view" role="tab">View</button>
       <button class="tab contextual" data-tab="table" role="tab" hidden>Table</button>
+      <button class="tab cv-only" data-tab="cv" role="tab" hidden>CV</button>
       <div class="spacer"></div>
       <button id="btn-preview" class="pill toggle active" title="Show or hide the typeset preview (Ctrl+\). While hidden, nothing is typeset.">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Preview
@@ -42,6 +43,33 @@
     </nav>
 
     <div class="ribbon">
+      <!-- ================= CV (only in a CV) ================= -->
+      <div class="panel" data-panel="cv" hidden>
+        <div class="group">
+          <div class="group-body cv-designs" id="cv-designs"></div>
+          <div class="group-label">Start the version from a design</div>
+        </div>
+        <div class="group">
+          <div class="group-body font-group">
+            <div class="row-tight">
+              <select id="cv-version" title="The version shown and exported. Each version has its own layout and its own choice of what is shown; the text is shared."></select>
+            </div>
+            <div class="row-tight">
+              <button id="cv-version-add" class="sb" title="A new version, starting as a copy of this one">New version</button>
+              <button id="cv-version-rename" class="sb" title="Rename this version">Rename</button>
+              <button id="cv-version-delete" class="sb" title="Delete this version (the text stays)">Delete</button>
+            </div>
+          </div>
+          <div class="group-label">Versions</div>
+        </div>
+        <div class="group">
+          <div class="group-body">
+            <button id="cv-fit-1" class="sb" title="Tighten the spacing and text size until the CV fits on one page">Fit to 1 page</button>
+            <button id="cv-fit-2" class="sb" title="Tighten the spacing and text size until the CV fits on two pages">Fit to 2 pages</button>
+          </div>
+          <div class="group-label">Pages</div>
+        </div>
+      </div>
       <!-- ================= Home ================= -->
       <div class="panel" data-panel="home">
         <div class="group">
@@ -385,6 +413,7 @@
           </div>
         </div>
         <div id="editor" class="page-surface"></div>
+        <div id="cv-pane" class="cv-pane" hidden></div>
       </section>
       <aside id="comments" class="comments-pane" hidden aria-label="Comments"></aside>
       <div class="splitter" data-split="preview" title="Drag to resize the editor and the preview; double-click to split evenly"></div>
@@ -395,6 +424,7 @@
       <nav class="bs-menu">
         <button id="bs-back" class="bs-back" title="Back to the document (Esc)">← Back</button>
         <button id="bs-new" title="Ctrl+N">New</button>
+        <button id="bs-new-cv" title="A CV from a form, in a design you can change freely">New CV</button>
         <button id="bs-open" title="Ctrl+O">Open</button>
         <button id="bs-save" class="needs-doc" title="Ctrl+S">Save</button>
         <button id="bs-saveas" class="needs-doc">Save as</button>
@@ -409,6 +439,7 @@
         <p class="bs-lead">Each document is one <b>.scrift</b> file. Keep it in OneDrive and open it on any PC, like a Word file. Each document opens in its own window.</p>
         <div class="bs-actions">
           <button id="bs-new-big" class="bs-card"><b>New document</b><span>Choose a name and where to keep it</span></button>
+          <button id="bs-new-cv-big" class="bs-card"><b>New CV</b><span>Fill in a form; pick and change the design</span></button>
           <button id="bs-open-big" class="bs-card"><b>Open</b><span>A .scrift file, or a Word file to convert</span></button>
         </div>
         <h2>Recent</h2>

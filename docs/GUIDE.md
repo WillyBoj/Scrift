@@ -9,7 +9,7 @@ A tour of everything Scrift does, tab by tab. For installing, see the
 - Scrift was called Typedown before; documents from then end in
   `.typedown`. They open, save and convert exactly as `.scrift` files do
   (double-click works too), and keep their ending.
-- **File** (blue tab): New (Ctrl+N), Open (Ctrl+O), Save (Ctrl+S), Save
+- **File** (blue tab): New (Ctrl+N), New CV (see [CVs](#cvs)), Open (Ctrl+O), Save (Ctrl+S), Save
   as, Close, and your recent documents. **About & updates** shows the
   version, looks for a new one at once and installs it (Install and
   restart), and links to the website and to report a problem. When Scrift starts without a
@@ -322,6 +322,56 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   **Unsaved changes** or **Not saved**. Click it to save now.
 - After exporting, **Open PDF** opens it and **Show in folder** opens File
   Explorer at it. A plain Typst copy is written to `build\main.typ`.
+
+## CVs
+
+![The CV form and the typeset CV](images/cv-editor.png)
+
+- **File → New CV** makes a CV with sample content in the Ink design; type
+  over it. A CV is a `.scrift` file like any other, saved the same way.
+- In a CV the page on the left becomes a form, and the ribbon has a **CV**
+  tab. The preview shows the typeset CV as you type.
+- **Content** (shared by every version):
+  - **Header**: name, a headline under it, a photo (Choose…, then Crop…
+    to pick the part to show; crop to a square for a round photo) and
+    contact lines (email, phone, address, website, LinkedIn, GitHub,
+    ORCID), each shown with a small icon or a label.
+  - **Sections**: Entries (role, organisation, place, from and to, and
+    details), Text, Skills, Languages, Short list (a year and a line) and
+    Publications. Rename a section by typing in its title; move it with the
+    arrows; fold it with the triangle. **Add a section** is at the bottom.
+  - In details and text, a line starting with `- ` is a bullet, and
+    `**bold**` and `*italic*` work. Write *present* in To for a job you
+    still have.
+  - **Skills** can have years of experience. Leave the years empty to show
+    none.
+  - **Publications** come from the reference library (References → Manage
+    references in an ordinary document, or the same library through
+    Zotero). Show them all or tick the ones you want; they are listed newest
+    first, optionally under a heading per year. Your name in author lists
+    (such as *Morgan, A*) is shown in bold.
+- **Versions** (CV tab): one CV can hold several versions, such as *Full*
+  and *One page*. **New version** copies the one shown. Each version has
+  its own layout and its own choice of what is shown: untick **Show** on a
+  section, entry, skill or line to leave it out of this version only. The
+  text is written once, so a correction shows in every version. Export PDF
+  exports the version shown.
+- **Designs** (CV tab): Ink, Margin, Bold and Column are starting points.
+  Picking one changes the look of the version shown and keeps where the
+  sections go.
+- **Layout** (next to Content): the arrangement (one column, a sidebar on
+  the left or right, or two columns), the sidebar's width, look (coloured
+  band, rounded box or none) and colour, the accent colour, paper, and
+  **where the sections go**: drag a section between the columns or use the
+  arrows. The contact details sit in the header, or become a section of
+  their own (As a section). **Look** sets the header place, name style,
+  photo shape and place, contact style, heading style, where dates go,
+  how skills are shown (one per line, bullets, tags or bars by years),
+  fonts, text size and spacing.
+- **Fit to 1 page** and **Fit to 2 pages** tighten the spacing, then the
+  text size in half-point steps, until the version fits. If it still does
+  not fit at 8 pt, hide a few entries in that version.
+- A CV is exported as PDF (or PDF/A); there is no Word copy.
 
 ## Keyboard shortcuts
 

@@ -60,6 +60,18 @@ as you type. Your own versions can be kept as templates for later.
 
 ![The front page dialog](docs/images/front-page.png)
 
+**CVs.** File → New CV makes a CV from a form: header with photo and
+contact details, then sections of entries, text, skills (with years of
+experience if you like), languages, short lists and publications from the
+reference library. Four designs to start from (Ink, Margin, Bold, Column),
+and every part of the layout can be changed: one column, a sidebar on
+either side or two columns, which section goes where, colours, fonts,
+headings, photo or none. One CV can hold several versions, such as a full
+one and a one-page one, each with its own layout and its own choice of
+what is shown, while the text is written once. CVs are exported as PDF.
+
+![The four CV designs](docs/images/cv-designs.png)
+
 **Drawings.** Insert → Drawing makes flowcharts such as a STROBE or
 CONSORT participant flow, with ready-made starting points. Arrows stay
 attached to the boxes when they are moved. The drawing is typeset as a
@@ -248,6 +260,9 @@ the code and how to run it while working on it is in
   arrows; there are no curved lines or freehand drawing.
 - Front page templates are fixed layouts with fields; there is no free
   placement of elements on the page.
+- CVs are in English and exported as PDF only (no Word copy). The details
+  of an entry take **bold**, *italic* and bullets written as `**`, `*`
+  and `- `.
 
 ## Made with Claude
 

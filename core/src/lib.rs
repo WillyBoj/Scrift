@@ -7,6 +7,7 @@
 pub mod assets;
 pub mod bib;
 pub mod convert;
+pub mod cv;
 pub mod docx;
 pub mod docx_import;
 pub mod drawing;

@@ -347,6 +347,11 @@ pub fn set_crop(root: &Path, name: &str, crop: Option<[f64; 4]>) -> Result<(), S
 
 /// The document with each figure given the crop of its picture (as the
 /// figure's `crop` attribute), ready to be typeset or exported.
+/// The crop of a picture in the image library, if it has one.
+pub fn crop_of(root: &Path, name: &str) -> Option<[f64; 4]> {
+    load(root).crops.get(name).copied()
+}
+
 pub fn apply_crops(doc: &serde_json::Value, root: &Path) -> serde_json::Value {
     let crops = load(root).crops;
     let mut doc = doc.clone();

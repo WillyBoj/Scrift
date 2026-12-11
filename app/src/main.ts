@@ -3,6 +3,7 @@ import { currentPaper, setPaper } from "./layout";
 import { openDrawingEditor } from "./drawing";
 import { Deletion, Insertion, TrackChanges, changesAt } from "./trackchanges";
 import { FrontPage, openFrontPageEditor, parseFields, setFrontContext } from "./frontpage";
+import { CV_DESIGNS, CvBlock, CvPane, isCv } from "./cv";
 import { appearanceMenu, applyAppearance } from "./appearance";
 import { EditorState } from "@tiptap/pm/state";
 import { invoke } from "@tauri-apps/api/core";
@@ -202,6 +203,7 @@ const editor = new Editor({
     }),
     Title,
     FrontPage,
+    CvBlock,
     Insertion,
     Deletion,
     TrackChanges,
@@ -265,6 +267,10 @@ const editor = new Editor({
   content: { type: "doc", content: [{ type: "paragraph" }] },
   onUpdate: () => {
     scheduleCompile();
+    if (cvMode) {
+      cvPane.sync();
+      showCvRibbon();
+    }
     library.documentChanged();
     updateNumbering(editor);
     scheduleSideUpdates();
@@ -1505,11 +1511,13 @@ async function askExportPath(kind: ExportKind): Promise<string | null> {
 /** Export as: a small menu under the button (also F12). */
 function exportAsMenu() {
   const r = $("#btn-export-as").getBoundingClientRect();
-  contextMenu(r.left, r.bottom + 4, [
+  const items: [string, () => void][] = [
     ["PDF", () => void exportPdf(true, "pdf")],
     ["PDF/A for archiving", () => void exportPdf(true, "pdfa")],
-    ["Word document", () => void exportPdf(true, "docx")],
-  ]);
+  ];
+  // A CV is a PDF only.
+  if (!cvMode) items.push(["Word document", () => void exportPdf(true, "docx")]);
+  contextMenu(r.left, r.bottom + 4, items);
 }
 
 /**
@@ -1546,6 +1554,83 @@ async function exportPdf(chooseLocation = false, kind: ExportKind = "pdf") {
     setStatus(String(e), true);
   }
 }
+
+// ---- CVs: the form instead of the page, and the CV ribbon tab ----
+
+let cvMode = false;
+const cvPane = new CvPane($("#cv-pane"), {
+  editor,
+  setStatus: (msg, error) => setStatus(msg, error),
+  pickPicture: async (title) => {
+    const path = await open({ multiple: false, directory: false, title, filters: [{ name: "Pictures", extensions: IMAGE_TYPES }] });
+    if (typeof path !== "string") return null;
+    try {
+      const fig = await invoke<ImportedFigure>("import_figure", { path });
+      localAssetsChanged();
+      return fig.src;
+    } catch (e) {
+      setStatus(String(e), true);
+      return null;
+    }
+  },
+  assetsChanged: () => localAssetsChanged(),
+  recompile: () => void compileNow(),
+});
+
+/** Turns CV mode on or off to match the document. */
+function updateCvMode() {
+  const on = hasDoc && isCv(editor);
+  const was = cvMode;
+  cvMode = on;
+  document.body.classList.toggle("cv-mode", on);
+  $("#cv-pane").hidden = !on;
+  $<HTMLButtonElement>('.tab[data-tab="cv"]').hidden = !on;
+  if (on) {
+    cvPane.sync(true);
+    showCvRibbon();
+    selectTab("cv");
+  } else if (was) {
+    selectTab("home");
+  }
+}
+
+/** The CV tab: designs, versions. */
+function showCvRibbon() {
+  const designs = $("#cv-designs");
+  if (!designs.childElementCount) {
+    for (const d of CV_DESIGNS) {
+      const b = Object.assign(document.createElement("button"), { className: "cv-design", textContent: d.name, title: `${d.about}. Starts the version shown from this design; the text stays.` });
+      b.dataset.design = d.id;
+      b.addEventListener("click", () => void cvPane.applyDesign(d.id));
+      designs.append(b);
+    }
+  }
+  designs.querySelectorAll<HTMLButtonElement>("button").forEach((b) => b.classList.toggle("active", b.dataset.design === cvPane.design));
+  const sel = $<HTMLSelectElement>("#cv-version");
+  const names = cvPane.versionNames();
+  if ([...sel.options].map((o) => o.text).join("\n") !== names.join("\n")) {
+    sel.replaceChildren(...names.map((n, i) => Object.assign(document.createElement("option"), { value: String(i), text: n })));
+  }
+  sel.value = String(cvPane.activeIndex);
+  $<HTMLButtonElement>("#cv-version-delete").disabled = names.length < 2;
+}
+
+$<HTMLSelectElement>("#cv-version").addEventListener("change", (e) => cvPane.setActive(Number((e.target as HTMLSelectElement).value)));
+$("#cv-version-add").addEventListener("click", () => {
+  const name = window.prompt("Name of the new version (a copy of this one)", "Short version")?.trim();
+  if (name) cvPane.addVersion(name);
+});
+$("#cv-version-rename").addEventListener("click", () => {
+  const current = cvPane.versionNames()[cvPane.activeIndex] ?? "";
+  const name = window.prompt("Name of this version", current)?.trim();
+  if (name) cvPane.renameVersion(name);
+});
+$("#cv-version-delete").addEventListener("click", () => {
+  const current = cvPane.versionNames()[cvPane.activeIndex] ?? "";
+  if (confirm(`Delete the version "${current}"? The text of the CV stays. (Undo brings it back.)`)) cvPane.deleteVersion();
+});
+$("#cv-fit-1").addEventListener("click", () => void cvPane.fit(1));
+$("#cv-fit-2").addEventListener("click", () => void cvPane.fit(2));
 
 // ---- Documents: one .scrift file per window ----
 
@@ -1662,6 +1747,7 @@ function loadDoc(info: DocInfo) {
   // is not tracked either).
   editor.commands.setTrackChanges(false);
   editor.chain().setMeta("addToHistory", false).setContent(info.doc ?? starter, { emitUpdate: false }).run();
+  updateCvMode();
   void invoke<boolean>("get_track_changes").then((on) => setTracking(on, false)).catch(() => {});
   clearUndo();
   editor.setEditable(true);
@@ -1791,21 +1877,23 @@ function showImportNotes(path: string, notes: string[]) {
   (box.querySelector("button.primary") as HTMLButtonElement).focus();
 }
 
-async function newDialog() {
+/** New document, or with `cv` a new CV (in the Ink design to start with). */
+async function newDialog(cv = false) {
   const docs = await documentDir().catch(() => "");
+  const name = cv ? "CV.scrift" : "Untitled.scrift";
   const path = await save({
-    title: "New document: choose a name and where to keep it",
-    defaultPath: docs ? await join(docs, "Untitled.scrift") : "Untitled.scrift",
+    title: cv ? "New CV: choose a name and where to keep it" : "New document: choose a name and where to keep it",
+    defaultPath: docs ? await join(docs, name) : name,
     filters: [{ name: "Scrift document", extensions: ["scrift"] }],
   });
   if (!path) return;
   if (hasDoc) {
-    await invoke("open_window", { path, create: true }).catch((e) => setStatus(String(e), true));
+    await invoke("open_window", { path, create: true, cv }).catch((e) => setStatus(String(e), true));
     hideBackstage();
     return;
   }
   try {
-    loadDoc(await invoke<DocInfo>("new_document", { path }));
+    loadDoc(await invoke<DocInfo>("new_document", { path, cv: cv ? "ink" : null }));
   } catch (e) {
     setStatus(String(e), true);
   }
@@ -1851,6 +1939,7 @@ async function closeDocument() {
   pagesEl.textContent = "";
   langStatusEl.textContent = "";
   clearLayout();
+  updateCvMode();
   comments.clearComments();
   navList.replaceChildren();
   timingEl.textContent = "";
@@ -1877,6 +1966,7 @@ async function convertFolder(folder?: string) {
 $("#btn-file").addEventListener("click", () => void showBackstage());
 $("#bs-back").addEventListener("click", hideBackstage);
 for (const id of ["#bs-new", "#bs-new-big"]) $(id).addEventListener("click", () => void newDialog());
+for (const id of ["#bs-new-cv", "#bs-new-cv-big"]) $(id).addEventListener("click", () => void newDialog(true));
 for (const id of ["#bs-open", "#bs-open-big"]) $(id).addEventListener("click", () => void openDialog());
 $("#bs-save").addEventListener("click", async () => {
   await syncText();
@@ -2086,9 +2176,10 @@ window.addEventListener("keydown", (e) => {
 // Start: open the file this window was started for, or show the start screen.
 editor.setEditable(false);
 invoke<string | null>("startup_file").then(async (file) => {
-  if (file?.startsWith("new:")) {
+  if (file?.startsWith("new:") || file?.startsWith("new-cv:")) {
+    const cv = file.startsWith("new-cv:");
     try {
-      loadDoc(await invoke<DocInfo>("new_document", { path: file.slice(4) }));
+      loadDoc(await invoke<DocInfo>("new_document", { path: file.slice(cv ? 7 : 4), cv: cv ? "ink" : null }));
     } catch (e) {
       setStatus(String(e), true);
       void showBackstage();

@@ -10,7 +10,7 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use base64::Engine as _;
 use scrift_core::layout::Layout;
-use scrift_core::{Engine, Problem, assets, bib, convert, package, template};
+use scrift_core::{Engine, Problem, assets, bib, convert, cv, package, template};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder, Window};
@@ -312,14 +312,25 @@ fn open_document(
 }
 
 /// Creates a new document at `path` (chosen in a save dialog) in this window.
+/// With `cv` (a CV design), the new document is a CV with sample content.
 #[tauri::command]
 fn new_document(
     app: AppHandle,
     window: Window,
     state: State<AppState>,
     path: String,
+    cv: Option<String>,
 ) -> Result<DocInfo, String> {
-    open_here(&app, &state, window.label(), with_extension(path), true)
+    let mut info = open_here(&app, &state, window.label(), with_extension(path), true)?;
+    if let Some(design) = cv {
+        let doc = cv::sample_doc(&design);
+        let mut guard = state.docs.lock().unwrap();
+        let open = guard.get_mut(window.label()).ok_or("No document is open")?;
+        save_json(open, &doc)?;
+        documents::save(open)?;
+        info.doc = Some(doc);
+    }
+    Ok(info)
 }
 
 /// Opens another window, optionally for a file (or creating a new file).
@@ -329,6 +340,7 @@ fn open_window(
     state: State<AppState>,
     path: Option<String>,
     create: Option<bool>,
+    cv: Option<bool>,
 ) -> Result<(), String> {
     if let Some(p) = &path
         && !create.unwrap_or(false)
@@ -339,22 +351,30 @@ fn open_window(
     new_window(
         &app,
         &state,
-        path.map(|p| (PathBuf::from(p), create.unwrap_or(false))),
+        path.map(|p| {
+            (
+                PathBuf::from(p),
+                create.unwrap_or(false),
+                cv.unwrap_or(false),
+            )
+        }),
     )
 }
 
 fn new_window(
     app: &AppHandle,
     state: &AppState,
-    file: Option<(PathBuf, bool)>,
+    file: Option<(PathBuf, bool, bool)>,
 ) -> Result<(), String> {
     let n = state.next_window.fetch_add(1, Ordering::SeqCst) + 1;
     let label = format!("doc-{n}");
-    if let Some((path, create)) = file {
-        // A new window creating a file gets the path with a marker.
+    if let Some((path, create, new_cv)) = file {
+        // A new window creating a file gets the path with a marker
+        // (`new-cv:` for a new CV).
         let path = if create {
             PathBuf::from(format!(
-                "new:{}",
+                "{}{}",
+                if new_cv { "new-cv:" } else { "new:" },
                 with_extension(path.display().to_string()).display()
             ))
         } else {
@@ -550,11 +570,15 @@ fn compile(
     };
     // Crops from the image library go onto the figures that use them.
     let cropped = assets::apply_crops(&doc, &open.folder);
-    let source = template::document(
-        &convert::to_typst_with(&cropped, &options),
-        &layout,
-        &open.language,
-    );
+    let source = match cv::block_of(&doc) {
+        // A CV is typeset from its own layout, not the document's.
+        Some(block) => cv_source(&open.folder, &cv::Cv::of(&block["attrs"])),
+        None => template::document(
+            &convert::to_typst_with(&cropped, &options),
+            &layout,
+            &open.language,
+        ),
+    };
     let words = convert::word_count(&doc);
     // Line numbers refer to generated source, which the user never sees.
     let strip_lines = |mut problems: Vec<Problem>| {
@@ -598,6 +622,93 @@ fn compile(
     };
     open.last_source = source;
     Ok(result)
+}
+
+/// A CV as Typst: with the reference library's entries when a section
+/// lists publications, and the photo's crop from the image library.
+fn cv_source(folder: &Path, c: &cv::Cv) -> String {
+    let wants_refs = c.content.sections.iter().any(|s| s.kind == "publications");
+    let refs: Vec<scrift_core::refs::Reference> = if wants_refs {
+        references::entries(folder)
+            .into_iter()
+            .map(|e| e.reference)
+            .collect()
+    } else {
+        vec![]
+    };
+    let crop = c
+        .content
+        .photo
+        .strip_prefix("assets/")
+        .and_then(|name| assets::crop_of(folder, name));
+    cv::to_typst(c, &refs, crop)
+}
+
+/// The settings of a CV design, to start a version from.
+#[tauri::command]
+fn cv_layout_preset(design: String) -> cv::CvLayout {
+    cv::CvLayout::preset(&design)
+}
+
+/// The CV's pages with the version shown, made to fit on `pages` pages by
+/// tightening the spacing, then the text size, in small steps. Returns the
+/// new layout and whether it fits.
+#[derive(Serialize)]
+struct CvFit {
+    layout: cv::CvLayout,
+    pages: usize,
+    fits: bool,
+}
+
+#[tauri::command]
+fn cv_fit(
+    window: Window,
+    state: State<AppState>,
+    doc: Value,
+    pages: usize,
+) -> Result<CvFit, String> {
+    with_doc(&state, &window, |open| {
+        let block = cv::block_of(&doc).ok_or("This document is not a CV")?;
+        let mut c = cv::Cv::of(&block["attrs"]);
+        let active = c.active.min(c.versions.len() - 1);
+        let start = c.versions[active].layout.sanitized();
+        let mut tries = vec![start.clone()];
+        let mut l = start.clone();
+        if l.spacing == "airy" {
+            l.spacing = "normal".into();
+            tries.push(l.clone());
+        }
+        if l.spacing == "normal" {
+            l.spacing = "compact".into();
+            tries.push(l.clone());
+        }
+        while l.font_size > 8.0 {
+            l.font_size = ((l.font_size - 0.5) * 2.0).round() / 2.0;
+            tries.push(l.clone());
+        }
+        let mut last = CvFit {
+            layout: start,
+            pages: 0,
+            fits: false,
+        };
+        for t in tries {
+            c.versions[active].layout = t.clone();
+            let compiled = open
+                .engine
+                .compile(&cv_source(&open.folder, &c))
+                .map_err(|p| p.first().map(|x| x.message.clone()).unwrap_or_default())?;
+            let n = compiled.document.pages().len();
+            last = CvFit {
+                layout: t,
+                pages: n,
+                fits: n <= pages,
+            };
+            if last.fits {
+                break;
+            }
+        }
+        Ok(last)
+    })
 }
 
 /// Typesets one table on its own for Table → Design…'s live preview, as
@@ -1385,6 +1496,9 @@ fn export_word(
     doc: Value,
     path: String,
 ) -> Result<ExportResult, String> {
+    if cv::block_of(&doc).is_some() {
+        return Err("A CV is exported as a PDF only".into());
+    }
     let mut guard = state.docs.lock().unwrap();
     let open = guard.get_mut(window.label()).ok_or("No document is open")?;
     save_json(open, &doc)?;
@@ -1572,7 +1686,7 @@ fn open_system_file(app: &AppHandle, file: PathBuf) {
         return;
     }
     if !focus_if_open(app, &state, &file, "") {
-        let _ = new_window(app, &state, Some((file, false)));
+        let _ = new_window(app, &state, Some((file, false, false)));
     }
 }
 
@@ -1633,6 +1747,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             startup_file,
+            cv_layout_preset,
+            cv_fit,
             table_preview,
             front_page_preview,
             open_project_page,
