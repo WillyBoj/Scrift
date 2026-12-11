@@ -1,13 +1,12 @@
-# Checks every push to main and every pull request: formatting, lints, the
-# engine's tests and the TypeScript types. It can also be started by hand
-# (Actions → Checks → Run workflow). Free on a public repository.
+# Checks formatting, lints, the engine's tests and the TypeScript types.
+# Runs only before a release (the Release workflow calls it first, and stops
+# if it fails) or by hand (Actions → Checks → Run workflow), not on every
+# push. Free on a public repository.
 
 name: Checks
 
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_call:
   workflow_dispatch:
 
 permissions:

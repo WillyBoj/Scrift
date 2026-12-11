@@ -27,7 +27,7 @@ Only the latest release gets fixes. Installed copies update themselves.
   permissions it needs.
 - Updates are accepted only when signed with the project's update key.
 - The packages Scrift is built from are locked to exact versions and
-  checked for known vulnerabilities and licences on every pull request
-  and weekly (`cargo deny`, `npm audit`), and Dependabot opens a pull request
+  checked for known vulnerabilities and licences before every release
+  (`cargo deny`, `npm audit`), and Dependabot opens a pull request
   for a security fix; see
   [CONTRIBUTING.md](CONTRIBUTING.md#adding-or-updating-a-package).

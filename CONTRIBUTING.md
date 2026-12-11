@@ -50,10 +50,11 @@ locked (`Cargo.lock`, `app/package-lock.json`), and both lock files are
 committed: CI builds with `--locked` and `npm ci`, so a version only
 changes in a commit someone can see.
 
-On every pull request and once a week the *Dependencies* workflow checks
-the Rust crates with `cargo deny check` (known vulnerabilities, licences,
-crates only from crates.io) and the npm packages with `npm audit`, and
-GitHub's dependency review lists what a pull request adds. Dependabot
+Before every release the *Dependencies* workflow checks the Rust crates
+with `cargo deny check` (known vulnerabilities, licences, crates only from
+crates.io) and the npm packages with `npm audit`, together with the code
+checks; the release is not built if either fails. Both can also be run by
+hand from the Actions tab. Dependabot
 opens a pull request only for a security fix (grouped per ecosystem), never
 just because a newer version exists.
 
