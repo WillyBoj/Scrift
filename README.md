@@ -36,80 +36,6 @@ margins and columns for the whole document, and each style can be adjusted.
 Headings, figures, tables and equations are numbered and cross-referenced
 automatically, and the table of contents builds itself.
 
-![The example in the Journal design, in two columns](docs/images/designs.png)
-
-**Figures.** Figures can be PDF, SVG or images. PDF figures from R, Stata
-or Python stay vector graphics in the output. An image library keeps track
-of where each figure came from, so a new version can be brought in when
-the analysis changes, and can crop a picture without changing the file.
-
-<img src="docs/images/library.png" alt="The image library beside the document" width="640">
-
-**Tables.** Merged cells, three-line academic tables, shading and lines
-under rows. Table → Design shows the table as it will be typeset and sets
-lines, fonts, alignment, column widths and notes. Column widths are fitted
-to the text, so wide tables fit the page.
-
-![The table designer](docs/images/table-design.png)
-
-**Front pages.** Insert → Front page puts a title page at the start, from
-a template: thesis (on A4 or B5 paper), classic, report, modern, or a
-journal-style title block. You fill in the title, authors,
-supervisors, institution and date, add your own logo, and see the page
-as you type. Your own versions can be kept as templates for later.
-
-![The front page dialog](docs/images/front-page.png)
-
-**CVs.** File → New CV makes a CV from a form: header with photo and
-contact details, then sections of entries, text, skills (with years of
-experience if you like), languages, short lists and publications from the
-reference library. Four designs to start from (Ink, Margin, Bold, Column),
-and every part of the layout can be changed: one column, a sidebar on
-either side or two columns, which section goes where, colours, fonts,
-headings, photo or none. One CV can hold several versions, such as a full
-one and a one-page one, each with its own layout and its own choice of
-what is shown, while the text is written once. CVs are exported as PDF.
-
-![The four CV designs](docs/images/cv-designs.png)
-
-**Drawings.** Insert → Drawing makes flowcharts such as a STROBE or
-CONSORT participant flow, with ready-made starting points. Arrows stay
-attached to the boxes when they are moved. The drawing is typeset as a
-vector figure in the document's font, with a caption and number like any
-other figure, and can be opened and changed again later.
-
-![The drawing editor](docs/images/drawing.png)
-
-**References.** A Zotero library (exported with Better BibTeX) can be
-linked and stays up to date, and references can also be added by DOI,
-PubMed ID, ISBN (books), from `.bib` or `.ris` files, or by hand. Citation styles include
-Vancouver, APA, Harvard, Nature and IEEE, or any journal's `.csl` file.
-Citations in a Word document made with Zotero, Mendeley, EndNote or Word's
-own citation tool come across as real citations when it is opened, and the
-library can be exported as `.bib`, `.ris` or a Word source list.
-
-![The reference library](docs/images/references.png)
-
-**Export.** Export PDF saves the PDF to Downloads. Export as can also make a
-PDF/A for archiving, which some universities require for theses, and an
-editable Word copy. Word files can be opened too; they are converted into
-a new document. Comments and tracked changes go both ways, so a
-supervisor's changes made in Word come in as suggestions to accept or
-reject.
-
-![Two pages of the exported PDF](docs/images/pdf.png)
-
-**Editing together.** A document in a shared OneDrive folder can be edited
-by several people. One person turns on Edit together, and anyone who opens
-the file after that joins. Edits are merged a few seconds after they sync,
-including edits made offline. Other sync services such as Google Drive
-should work the same way but haven't been tested.
-
-![Two people editing the same document](docs/images/together.png)
-
-There is an example document with invented data in
-[docs/example](docs/example/Example%20paper.scrift).
-
 ## Install
 ### Status
 Currently the exe installer is not signed and therefore you'll most likely get a "windows protected your pc from letting a unknown app start" first time you run the installer. 
@@ -201,6 +127,81 @@ Linux AppImage.
 - CVs are in English and exported as PDF only (no Word copy). The details
   of an entry take **bold**, *italic* and bullets written as `**`, `*`
   and `- `.
+
+![The example in the Journal design, in two columns](docs/images/designs.png)
+
+**Figures.** Figures can be PDF, SVG or images. PDF figures from R, Stata
+or Python stay vector graphics in the output. An image library keeps track
+of where each figure came from, so a new version can be brought in when
+the analysis changes, and can crop a picture without changing the file.
+
+<img src="docs/images/library.png" alt="The image library beside the document" width="640">
+
+**Tables.** Merged cells, three-line academic tables, shading and lines
+under rows. Table → Design shows the table as it will be typeset and sets
+lines, fonts, alignment, column widths and notes. Column widths are fitted
+to the text, so wide tables fit the page.
+
+![The table designer](docs/images/table-design.png)
+
+**Front pages.** Insert → Front page puts a title page at the start, from
+a template: thesis (on A4 or B5 paper), classic, report, modern, or a
+journal-style title block. You fill in the title, authors,
+supervisors, institution and date, add your own logo, and see the page
+as you type. Your own versions can be kept as templates for later.
+
+![The front page dialog](docs/images/front-page.png)
+
+**CVs.** File → New CV makes a CV from a form: header with photo and
+contact details, then sections of entries, text, skills (with years of
+experience if you like), languages, short lists and publications from the
+reference library. Four designs to start from (Ink, Margin, Bold, Column),
+and every part of the layout can be changed: one column, a sidebar on
+either side or two columns, which section goes where, colours, fonts,
+headings, photo or none. One CV can hold several versions, such as a full
+one and a one-page one, each with its own layout and its own choice of
+what is shown, while the text is written once. CVs are exported as PDF.
+
+![The four CV designs](docs/images/cv-designs.png)
+
+**Drawings.** Insert → Drawing makes flowcharts such as a STROBE or
+CONSORT participant flow, with ready-made starting points. Arrows stay
+attached to the boxes when they are moved. The drawing is typeset as a
+vector figure in the document's font, with a caption and number like any
+other figure, and can be opened and changed again later.
+
+![The drawing editor](docs/images/drawing.png)
+
+**References.** A Zotero library (exported with Better BibTeX) can be
+linked and stays up to date, and references can also be added by DOI,
+PubMed ID, ISBN (books), from `.bib` or `.ris` files, or by hand. Citation styles include
+Vancouver, APA, Harvard, Nature and IEEE, or any journal's `.csl` file.
+Citations in a Word document made with Zotero, Mendeley, EndNote or Word's
+own citation tool come across as real citations when it is opened, and the
+library can be exported as `.bib`, `.ris` or a Word source list.
+
+![The reference library](docs/images/references.png)
+
+**Export.** Export PDF saves the PDF to Downloads. Export as can also make a
+PDF/A for archiving, which some universities require for theses, and an
+editable Word copy. Word files can be opened too; they are converted into
+a new document. Comments and tracked changes go both ways, so a
+supervisor's changes made in Word come in as suggestions to accept or
+reject.
+
+![Two pages of the exported PDF](docs/images/pdf.png)
+
+**Editing together.** A document in a shared OneDrive folder can be edited
+by several people. One person turns on Edit together, and anyone who opens
+the file after that joins. Edits are merged a few seconds after they sync,
+including edits made offline. Other sync services such as Google Drive
+should work the same way but haven't been tested.
+
+![Two people editing the same document](docs/images/together.png)
+
+There is an example document with invented data in
+[docs/example](docs/example/Example%20paper.scrift).
+
 
 ## Made with Claude
 
