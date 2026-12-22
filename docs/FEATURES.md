@@ -9,7 +9,7 @@ A tour with pictures. For how to do each thing, see the
 | [Designs](#one-document-four-designs) | [Figure panels](#figure-panels) | [Spelling and grammar](#spelling-and-grammar) | [Comments and tracked changes](#comments-and-tracked-changes) |
 | [Templates](#templates) | [Drawings](#drawings-and-flowcharts) | [Automatic numbers](#numbers-that-look-after-themselves) | [Editing together](#editing-together) |
 | [Front pages](#front-pages) | [Tables](#tables) | | [Version history](#version-history-and-backups) |
-| [CVs](#cvs) | [Equations](#equations) | | [Export](#export) |
+| [CVs](#cvs) | [Equations](#equations) | [Word count](#word-and-character-count) | [Export](#export) |
 | | [R in the report](#r-in-the-report) | | |
 
 ## Writing
@@ -190,11 +190,19 @@ Word files in a folder you choose.
 
 ![Two pages of the exported PDF](images/pdf.png)
 
+### Word and character count
+
+Choose which sections count towards your word or character limit. Each section
+has a tick box and its own number of words, and so do the front page, captions
+and tables. Leave out the appendix, and the words, characters (with and without
+spaces) and paragraphs are counted again at once. The choice is saved in the
+document.
+
+![The word count, with a tick box for each section](images/word-count.png)
+
 ### Ready to hand in
 
 - **Line numbers** for manuscripts under review.
-- **Word count** of only the parts that count, for example without the front
-  page and the appendix.
 - **Inspect before sharing** removes comments, tracked changes and names, so
   you can send a clean copy.
 - **Signature** with a picture of your own, a line, your name and the date.
