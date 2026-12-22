@@ -1210,3 +1210,64 @@ body.cv-mode #words, body.cv-mode #lang-status { display: none !important; }
 .info-path { color: var(--muted); font-size: 12px; }
 .info-facts .bs-lead { font-size: 13px; margin-bottom: 10px; }
 .info-props .bs-lead { font-size: 13px; }
+
+/* ---- R in the report ---- */
+.tiptap .r-block { margin: 1em 0; border: 1px solid var(--p-border); border-radius: 8px; background: var(--p-bg); overflow: hidden; }
+.tiptap .r-block.ProseMirror-selectednode { outline: 2px solid var(--p-accent); }
+.tiptap .r-block.is-stale { border-color: #d9b45a; }
+.tiptap .r-head {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 8px 5px 12px; cursor: grab; user-select: none;
+  background: var(--p-card); border-bottom: 1px solid var(--p-border); font: 12px "Segoe UI", sans-serif; color: var(--p-muted);
+}
+.tiptap .r-name { font-weight: 600; color: var(--p-text); min-width: 14px; }
+.tiptap .r-state { flex: 1; min-width: 60px; }
+.tiptap .r-state.is-error { color: var(--p-missing-text); }
+.tiptap .r-state.is-stale { color: #7a5600; }
+.tiptap .r-head select { font: 12px "Segoe UI", sans-serif; padding: 2px 4px; border-radius: 5px; }
+.tiptap .r-run { display: inline-flex; align-items: center; gap: 4px; }
+.tiptap .r-run svg { width: 12px; height: 12px; stroke: none; }
+.tiptap .r-code { display: flex; font: 13px/1.5 Consolas, "Cascadia Mono", Menlo, monospace; }
+.tiptap .r-code > pre { flex: 1; min-width: 0; margin: 0; padding: 8px 12px 8px 10px; overflow-x: auto; white-space: pre; font: inherit; tab-size: 4; }
+.tiptap .r-code code { display: block; min-width: max-content; min-height: 1.5em; background: none; padding: 0; font: inherit; white-space: pre; }
+.tiptap .r-code > .r-gutter[contenteditable="false"] {
+  flex: none; min-width: 34px; padding: 8px 8px 8px 0; text-align: right; white-space: pre; user-select: none;
+  color: var(--p-placeholder); border-right: 1px solid var(--p-border); background: var(--p-card);
+}
+.tiptap .r-code.is-blank code::before { content: "Write R code here"; color: var(--p-placeholder); float: left; height: 0; pointer-events: none; }
+.tiptap .r-comment { color: #5f6b5c; font-style: italic; }
+.tiptap .r-string { color: #2f6b1e; }
+.tiptap .r-number { color: #8a4a00; }
+.tiptap .r-keyword { color: #7b2d6b; font-weight: 600; }
+.tiptap .r-call { color: #1f4f82; }
+.tiptap .r-op { color: #7a6a5c; }
+.tiptap .r-content > :not(.r-code) { margin: 10px 12px; }
+.tiptap .r-content > .r-code + * { margin-top: 12px; }
+.tiptap .r-output {
+  padding: 0 2px; overflow-x: auto; white-space: pre; font: 12.5px/1.45 Consolas, "Cascadia Mono", Menlo, monospace; color: var(--p-text);
+}
+.tiptap .r-output.ProseMirror-selectednode { outline: 2px solid var(--p-accent); }
+/* A plot is shown large under its code, not as a small thumbnail. */
+.tiptap .r-content .figure-header { flex-wrap: wrap; }
+.tiptap .r-content .figure-thumb { order: 9; width: 100%; height: auto; }
+.tiptap .r-content .figure-thumb:empty { min-height: 120px; }
+.tiptap .r-content .figure-thumb img { width: 100%; max-height: 420px; object-fit: contain; }
+.tiptap .r-content .table-figure { overflow-x: auto; }
+.tiptap .r-foot { padding: 0 12px 10px; display: grid; gap: 6px; font: 12px/1.45 "Segoe UI", sans-serif; user-select: text; }
+.tiptap .r-error {
+  display: grid; gap: 8px; justify-items: start; margin-top: 10px; padding: 8px 10px; border-radius: 6px;
+  background: var(--p-missing-bg); color: var(--p-missing-text); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.tiptap .r-note { margin-top: 4px; color: var(--p-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.tiptap .r-note.is-warning { color: #7a5600; }
+.tiptap .r-foot-hint { color: var(--p-muted); font-size: 11px; }
+.r-ask .modal-foot button { white-space: nowrap; }
+.r-ask-lead { margin: 0; line-height: 1.45; }
+.r-ask-code {
+  margin: 0; padding: 10px 12px; max-height: 34vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 6px; font: 12.5px/1.5 Consolas, "Cascadia Mono", Menlo, monospace;
+}
+.r-data .lf-list > button { justify-self: start; align-self: flex-start; }
+.r-data-list { display: grid; gap: 6px; }
+.r-data-row { display: flex; align-items: center; gap: 8px; }
+.r-data-row span { color: var(--muted); font-size: 12px; flex: 1; }
+.r-data-error { margin: 0; color: var(--error); }

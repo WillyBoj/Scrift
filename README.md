@@ -165,6 +165,13 @@ what is shown, while the text is written once. CVs are exported as PDF.
 
 ![The four CV designs](docs/images/cv-designs.png)
 
+**R in the report.** Insert → R code puts an R script in the text. Run it,
+and its plots and tables appear below it as real figures and tables, with
+captions, numbers and cross-references that stay when you run it again.
+Scrift uses the R and the packages already on your computer, marks results
+that are out of date, and never runs code just because you opened a
+document.
+
 **Drawings.** Insert → Drawing makes flowcharts such as a STROBE or
 CONSORT participant flow, with ready-made starting points. Arrows stay
 attached to the boxes when they are moved. The drawing is typeset as a

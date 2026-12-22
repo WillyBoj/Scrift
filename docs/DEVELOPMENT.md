@@ -56,6 +56,10 @@ app/                  The desktop app (Tauri 2)
   src/                  window UI in TypeScript (TipTap editor, ribbon,
                         preview, tables, references, comments, editing
                         together, updates)
+  src/r.ts              R blocks: the editor side, what runs when, and
+                        asking before code from others runs
+  src-tauri/src/r.rs, r_worker.R
+                        running R; its tests are skipped without R
   src-tauri/src/        Rust commands the UI calls: documents and saving,
                         reference library, shared editing, spelling
                         and grammar checking

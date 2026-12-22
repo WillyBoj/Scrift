@@ -647,18 +647,19 @@ impl<'a> Writer<'a> {
                 );
                 self.para(None, &tabs, &content);
             }
-            "typstBlock" => {
-                for line in plain_text(block).lines() {
-                    let c = run(
-                        line,
-                        RunStyle {
-                            code: true,
-                            ..Default::default()
-                        },
-                    );
-                    self.para(Some("Code"), "", &c);
+            "rBlock" => {
+                for part in children(block) {
+                    match node_type(part) {
+                        "rCode" if !crate::convert::shows_r_code(block, self.layout) => {}
+                        "rCode" => self.code_lines(&plain_text(part)),
+                        "rOutput" => {
+                            self.code_lines(part["attrs"]["text"].as_str().unwrap_or(""));
+                        }
+                        _ => self.block(part, rasterize),
+                    }
                 }
             }
+            "typstBlock" => self.code_lines(&plain_text(block)),
             "tableOfContents" => {
                 let depth = block["attrs"]["depth"].as_u64().unwrap_or(3).clamp(1, 4);
                 self.outline_heading(&self.contents_title());
@@ -685,6 +686,20 @@ impl<'a> Writer<'a> {
                 self.bibliography();
             }
             _ => {}
+        }
+    }
+
+    /// Code or printed output, line by line in a fixed-width font.
+    fn code_lines(&mut self, text: &str) {
+        for line in text.trim_end().lines() {
+            let c = run(
+                line,
+                RunStyle {
+                    code: true,
+                    ..Default::default()
+                },
+            );
+            self.para(Some("Code"), "", &c);
         }
     }
 

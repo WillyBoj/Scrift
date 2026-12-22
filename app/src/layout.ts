@@ -38,6 +38,8 @@ export type Layout = {
   styles: Styles;
   lineNumbers: LineNumbers;
   info: DocumentInfo;
+  /** R blocks show their code in the PDF unless a block says otherwise. */
+  rShowCode: boolean;
 };
 
 /** Layout → Line numbers. */
@@ -358,7 +360,7 @@ async function applyDesign(design: string) {
   const preset = await invoke<Layout>("layout_preset", { design });
   // The header and footer, and the style editor's changes, are the
   // document's own, not part of a design.
-  await save({ ...preset, headerText: before.headerText, header: before.header, footer: before.footer, mirrorEven: before.mirrorEven, styles: before.styles, lineNumbers: before.lineNumbers, info: before.info });
+  await save({ ...preset, headerText: before.headerText, header: before.header, footer: before.footer, mirrorEven: before.mirrorEven, styles: before.styles, lineNumbers: before.lineNumbers, info: before.info, rShowCode: before.rShowCode });
   const name = design[0].toUpperCase() + design.slice(1);
   hooks.status(`Design: ${name}.`, { label: "Undo", run: () => void save(before) });
 }

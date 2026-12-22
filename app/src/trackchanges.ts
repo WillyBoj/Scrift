@@ -7,7 +7,7 @@
 // How: after each edit (appendTransaction) the inserted text gets an
 // "insertion" mark, and deleted text is put back with a "deletion" mark.
 // Deleting your own suggested insertion really deletes it. Whole figures,
-// tables and equations, and joining or splitting paragraphs, are not
+// tables and equations, code, and joining or splitting paragraphs, are not
 // tracked.
 
 import { Extension, Mark } from "@tiptap/core";
@@ -238,6 +238,8 @@ export const TrackChanges = Extension.create({
               }
               if (to > from && !composing) {
                 const docBefore = tr.docs[i];
+                // Code (Typst, R) can't carry change marks: edited directly.
+                if (docBefore.resolve(from).parent.type.spec.code) return;
                 const removed = docBefore.slice(from, to);
                 if (!trackable(removed, author)) return;
                 const at = after.mapResult(from, -1);

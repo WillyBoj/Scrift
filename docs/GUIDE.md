@@ -410,6 +410,58 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   or rejects tracked changes, and replaces names with "Author", so you can
   send a clean copy.
 
+## R in the report
+
+**Insert → R code** puts an R block in the text. Write a script in it and
+press **Run** (Ctrl+Enter); the results appear right below the code:
+
+- **Plots** become figures and **data frames** become tables, like any
+  others in the document: write a caption, refer to them, change the table
+  design. All of that is kept when you run the block again.
+- Printed text is shown as R prints it. Warnings and messages are shown in
+  the editor only.
+- Numbers appear with as many digits as R prints. Use `round()` for fewer.
+- A printed data frame longer than 60 rows shows the first 60, with a note.
+
+Scrift uses the R installed on your computer, with your own packages. If it
+doesn't find R, choose its folder in **Insert → R settings**. Results are
+saved in the document, so people without R see them too; they just can't
+run the code.
+
+**One R for the whole report.** What one block makes, the blocks after it
+can use. Run also runs the blocks above that haven't run yet since you
+opened the document. **Run all** starts R afresh and runs everything from
+the top. **Stop** ends R; the blocks above then run again the next time.
+
+**Out of date.** A block is marked when its code, a block above it or a
+data file has changed since its results were made. Scrift also tells you
+when you export. It follows data files in the report's folder and attached
+ones, not files given with a full path such as `C:/data/file.csv`.
+
+**Code in the report.** The PDF and the Word copy show the results only.
+Turn the code on for the whole document in R settings, or for one block in
+the list at its top.
+
+**Data.** The **Data** button in a block writes the line that reads a file:
+
+- *Choose a file* leaves the file where it is. R runs in the report's
+  folder, so `read.csv("data.csv")` finds a file beside the report.
+- *Attach a file* stores a copy inside the document, read with
+  `attached_file("data.csv")`. Everyone who gets the document gets the
+  data too, so don't attach data about persons that others may not see.
+
+The same goes for what you print: a table of single persons in the results
+is in the document and in the PDF.
+
+**Packages.** If a package is missing, the error has an **Install** button.
+It downloads the package from CRAN. Nothing else here uses the internet,
+unless your own code does.
+
+**Safety.** R code can do anything you can do on your computer. Opening a
+document never runs any. Code you haven't written or run on this computer
+is shown first, and you are asked whether to run it. A startup file
+(`.Rprofile`) in the report's folder is not used.
+
 ## CVs
 
 ![The CV form and the typeset CV](images/cv-editor.png)
@@ -473,7 +525,7 @@ A tour of everything Scrift does, tab by tab. For installing, see the
 | Ctrl+, / Ctrl+. | Subscript / superscript |
 | Ctrl+Shift+8 / 7 | Bulleted / numbered list |
 | Tab / Shift+Tab | List level down / up |
-| Ctrl+Enter | Page break |
+| Ctrl+Enter | Page break; in an R block: run it |
 | Ctrl+Z / Ctrl+Y | Undo / redo |
 | Ctrl+Shift+F | Insert figure |
 | Ctrl+F / Ctrl+H | Find / find and replace |

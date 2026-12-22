@@ -74,6 +74,9 @@ pub struct Layout {
     /// the Word copy's metadata. Kept with the layout so that editing
     /// together shares them and a design change keeps them.
     pub info: DocumentInfo,
+    /// R blocks show their code as well as their results, unless a block
+    /// says otherwise. Off: most reports leave the code out.
+    pub r_show_code: bool,
 }
 
 /// Numbers in the margin beside the lines, as journals ask of manuscripts
@@ -565,6 +568,7 @@ impl Layout {
             styles: Styles::default(),
             line_numbers: LineNumbers::default(),
             info: DocumentInfo::default(),
+            r_show_code: false,
         };
         match design {
             "journal" => Layout {
