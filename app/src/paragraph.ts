@@ -1,7 +1,7 @@
 // Home → Paragraph: alignment, line spacing, space before and after, and
 // first-line indent for the paragraphs in the selection, as in Word. They
 // are attributes on the paragraph (or heading); left empty, the paragraph
-// follows its style (Layout → Styles).
+// follows its style (Home → Edit styles).
 
 import { Extension, type Editor } from "@tiptap/core";
 import { popover } from "./format";

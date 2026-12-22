@@ -45,7 +45,8 @@ import * as comments from "./comments";
 import { FILL_COLORS, Highlight, TextStyle, colorPicker, popover, setupFormatting } from "./format";
 import { documentText, getFonts, clearLayout, contentsDialog, headerFooterDialog, headingStylesDialog, listsDialog, loadLayout, paragraphDefaults, referencesDialog, setupLayout, styleEditorDialog } from "./layout";
 import { ParagraphFormatting, setupParagraph } from "./paragraph";
-import { setupSplitters, setupZoom } from "./panes";
+import { setupSidePanes, setupSplitters, setupZoom } from "./panes";
+import { NumbersInText } from "./numbers";
 import type { CollabHooks } from "./collab";
 import { aboutDialog, setupUpdates } from "./updates";
 import { countDialog, countDocument, loadExcluded, saveExcluded, statusLabel, type Kind } from "./count";
@@ -234,6 +235,7 @@ const editor = new Editor({
     TextStyle,
     Highlight,
     ParagraphFormatting,
+    NumbersInText,
   ],
   editorProps: {
     // Scrift checks spelling itself, in the document's language (spell.ts).
@@ -585,8 +587,8 @@ $("#replace-all").addEventListener("click", () => {
 const tablePicker = $("#table-picker");
 
 const commands: Record<string, () => void> = {
-  undo: () => editor.chain().focus().undo().run(),
-  redo: () => editor.chain().focus().redo().run(),
+  undo: () => (cvMode ? cvUndo("undo") : editor.chain().focus().undo().run()),
+  redo: () => (cvMode ? cvUndo("redo") : editor.chain().focus().redo().run()),
   bold: () => editor.chain().focus().toggleBold().run(),
   italic: () => editor.chain().focus().toggleItalic().run(),
   underline: () => editor.chain().focus().toggleUnderline().run(),
@@ -886,6 +888,7 @@ $("#btn-csl").addEventListener("click", async () => {
 setupFormatting(editor, { fonts: getFonts, defaults: documentText });
 setupParagraph(editor, { defaults: paragraphDefaults });
 setupSplitters();
+setupSidePanes({ nav: () => toggleNav(false, false), library: () => library.toggle(false), comments: () => comments.togglePane() });
 setupZoom();
 
 // ---- Comments ----
@@ -1355,6 +1358,23 @@ function openCount() {
 }
 wordsEl.addEventListener("click", openCount);
 
+langStatusEl.addEventListener("click", () => {
+  if (!hasDoc) return;
+  const r = langStatusEl.getBoundingClientRect();
+  contextMenu(
+    r.left,
+    r.top - 72,
+    [...languageSelect.options].map((o): [string, () => void] => [
+      `${o.selected ? "✓" : "\u2003"} ${o.text}`,
+      () => {
+        if (o.selected) return;
+        languageSelect.value = o.value;
+        languageSelect.dispatchEvent(new Event("change"));
+      },
+    ]),
+  );
+});
+
 function showLanguage(lang: string) {
   langStatusEl.textContent = lang === "da" ? "Dansk" : "English";
 }
@@ -1446,11 +1466,12 @@ function markCurrentHeading() {
   navList.querySelectorAll<HTMLElement>(".nav-item").forEach((b) => b.classList.toggle("current", Number(b.dataset.pos) === current));
 }
 
-function toggleNav(show = navPane.hidden) {
+/** Shows or hides the navigation pane (`keep`: also the next time Scrift starts). */
+function toggleNav(show = navPane.hidden, keep = true) {
   navPane.hidden = !show;
   $("#btn-nav").classList.toggle("active", show);
   try {
-    localStorage.setItem("scrift-nav", show ? "1" : "0");
+    if (keep) localStorage.setItem("scrift-nav", show ? "1" : "0");
   } catch {}
   if (show) updateNav();
 }
@@ -1634,7 +1655,7 @@ function actionButton(label: string, command: string, path: string) {
   });
 }
 
-/** What Export as makes: a PDF, a PDF/A for archiving, or a Word copy. */
+/** What Export makes: a PDF, a PDF/A for archiving, or a Word copy. */
 type ExportKind = "pdf" | "pdfa" | "docx";
 
 /** Asks where to save the export. Returns null if the user cancels. */
@@ -1653,22 +1674,53 @@ async function askExportPath(kind: ExportKind): Promise<string | null> {
   return path ?? null;
 }
 
-/** Export as: a small menu under the button (also F12). */
-function exportAsMenu() {
-  const r = $("#btn-export-as").getBoundingClientRect();
+/** The Export menu under its button (also F12). */
+function exportMenu() {
+  if (!hasDoc) return;
+  const r = $("#btn-export").getBoundingClientRect();
   const items: [string, () => void][] = [
-    ["PDF", () => void exportPdf(true, "pdf")],
-    ["PDF/A for archiving", () => void exportPdf(true, "pdfa")],
+    ["PDF to Downloads", () => void exportPdf(false)],
+    ["PDF, choose where…", () => void exportPdf(true, "pdf")],
+    ["PDF/A for archiving…", () => void exportPdf(true, "pdfa")],
   ];
   // A CV is a PDF only.
-  if (!cvMode) items.push(["Word document", () => void exportPdf(true, "docx")]);
-  contextMenu(r.left, r.bottom + 4, items);
+  if (!cvMode) items.push(["Word document…", () => void exportPdf(true, "docx")]);
+  contextMenu(r.right - 210, r.bottom + 4, items);
+}
+
+let noticeTimer = 0;
+
+/** A message under the Export button: what happened, and what to do next. */
+function showNotice(text: string, actions: HTMLElement[] = [], isError = false) {
+  document.querySelector(".notice")?.remove();
+  window.clearTimeout(noticeTimer);
+  const box = document.createElement("div");
+  box.className = `notice${isError ? " is-error" : ""}`;
+  box.setAttribute("role", isError ? "alert" : "status");
+  const close = () => box.remove();
+  const x = Object.assign(document.createElement("button"), { className: "small icon-x", textContent: "×", title: "Close", onclick: close });
+  x.setAttribute("aria-label", "Close");
+  const message = Object.assign(document.createElement("p"), { textContent: text });
+  box.append(message, x);
+  if (actions.length) {
+    const row = Object.assign(document.createElement("div"), { className: "notice-actions" });
+    row.append(...actions);
+    box.append(row);
+  }
+  box.style.top = `${$(".ribbon-tabs").getBoundingClientRect().bottom + 8}px`;
+  document.body.append(box);
+  // Goes away by itself, unless it is an error or the pointer is on it.
+  const later = () => {
+    if (!isError) noticeTimer = window.setTimeout(close, 12000);
+  };
+  box.addEventListener("mouseenter", () => window.clearTimeout(noticeTimer));
+  box.addEventListener("mouseleave", later);
+  later();
 }
 
 /**
- * Exports the PDF. Export PDF saves it in Downloads, named after the
- * document (replacing the previous export); Export as… asks for the name
- * and folder.
+ * Exports the document: as a PDF in Downloads, named after the document
+ * (replacing the previous export), or under a name and folder it asks for.
  */
 async function exportPdf(chooseLocation = false, kind: ExportKind = "pdf") {
   if (!hasDoc) return;
@@ -1686,23 +1738,29 @@ async function exportPdf(chooseLocation = false, kind: ExportKind = "pdf") {
       : await invoke<ExportResult>("export_pdf", { path, archival: kind === "pdfa" });
     if (chooseLocation && !word) exportSuggestion = result.path;
     const name = result.path.split(/[\\/]/).pop();
-    statusEl.className = "";
-    statusEl.replaceChildren(
-      chooseLocation
-        ? `Exported ${name}${kind === "pdfa" ? " (PDF/A)" : ""} in ${result.millis} ms `
-        : `Saved ${name} in Downloads (${result.millis} ms) `,
-      actionButton(word ? "Open in Word" : "Open PDF", "open_file", result.path),
-      " ",
-      actionButton("Show in folder", "show_in_folder", result.path),
-    );
+    const done = chooseLocation ? `Saved ${name}${kind === "pdfa" ? " (PDF/A)" : ""}` : `Saved ${name} in Downloads`;
+    setStatus(done);
+    const openIt = actionButton(word ? "Open in Word" : "Open PDF", "open_file", result.path);
+    openIt.className = "primary";
+    showNotice(done, [openIt, actionButton("Show in folder", "show_in_folder", result.path)]);
   } catch (e) {
     setStatus(String(e), true);
+    showNotice(`Nothing was exported. ${e}`, [], true);
   }
 }
 
 // ---- CVs: the form instead of the page, and the CV ribbon tab ----
 
 let cvMode = false;
+
+/** Undo or redo in a CV: the form is drawn again, and the box being typed in keeps the cursor. */
+function cvUndo(what: "undo" | "redo") {
+  const boxes = () => [...document.querySelectorAll<HTMLElement>("#cv-pane input, #cv-pane textarea, #cv-pane select")];
+  const at = boxes().indexOf(document.activeElement as HTMLElement);
+  editor.commands[what]();
+  if (at >= 0) boxes()[at]?.focus();
+}
+
 const cvPane = new CvPane($("#cv-pane"), {
   editor,
   setStatus: (msg, error) => setStatus(msg, error),
@@ -1744,7 +1802,7 @@ function showCvRibbon() {
   const designs = $("#cv-designs");
   if (!designs.childElementCount) {
     for (const d of CV_DESIGNS) {
-      const b = Object.assign(document.createElement("button"), { className: "cv-design", textContent: d.name, title: `${d.about}. Starts the version shown from this design; the text stays.` });
+      const b = Object.assign(document.createElement("button"), { className: "cv-design", innerHTML: `${d.picture}<span>${d.name}</span>`, title: `${d.about}. Starts the version shown from this design; the text stays.` });
       b.dataset.design = d.id;
       b.addEventListener("click", () => void cvPane.applyDesign(d.id));
       designs.append(b);
@@ -2284,12 +2342,16 @@ $("#btn-share").addEventListener("click", async () => {
   if (ok) await shareDocument().catch((e) => setStatus(String(e), true));
 });
 
-$("#btn-export").addEventListener("click", () => exportPdf(false));
-$("#btn-export-as").addEventListener("click", exportAsMenu);
+$("#btn-export").addEventListener("click", exportMenu);
 
 window.addEventListener("keydown", (e) => {
   const key = e.key.toLowerCase();
-  if (mod(e) && e.shiftKey && key === "e") {
+  if (cvMode && mod(e) && !e.altKey && (key === "z" || (key === "y" && !e.shiftKey)) && backstage.hidden && !document.querySelector(".modal-backdrop")) {
+    // The CV form has its own Undo: a box's own one would not know about
+    // added, moved and removed parts.
+    e.preventDefault();
+    commands[key === "y" || e.shiftKey ? "redo" : "undo"]();
+  } else if (mod(e) && e.shiftKey && key === "e") {
     e.preventDefault();
     void exportPdf(false);
   } else if (e.altKey && !mod(e) && (e.key === "=" || e.code === "Equal")) {
@@ -2306,7 +2368,7 @@ window.addEventListener("keydown", (e) => {
     footnoteDialog();
   } else if (e.key === "F12") {
     e.preventDefault();
-    exportAsMenu();
+    exportMenu();
   } else if (mod(e) && e.shiftKey && key === "f") {
     e.preventDefault();
     void pickFigure();
