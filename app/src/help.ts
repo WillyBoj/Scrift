@@ -38,8 +38,8 @@ const SHORTCUTS: [string, [string, string][]][] = [
     "Document",
     [
       ["Ctrl+N, Ctrl+O, Ctrl+S", "New, open, save"],
-      ["Ctrl+Shift+E", "Export PDF"],
-      ["F12", "Export as PDF, PDF/A or Word"],
+      ["Ctrl+Shift+E", "Export the PDF to Downloads"],
+      ["F12", "Export menu: PDF, PDF/A or Word"],
       ["Ctrl+\\", "Show or hide the preview"],
       ["Click on a typeset page", "Go to that place in the text"],
       ["Ctrl+plus, Ctrl+minus", "Zoom the editor"],

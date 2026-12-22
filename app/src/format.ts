@@ -1,6 +1,6 @@
 // Font, size, colour and highlight for selected text (Home → Font), as in
 // Word. They are marks on the text; the document's own font and size are
-// set in the styles (Layout → Styles…). In the PDF they become Typst's
+// set in the styles (Home → Edit styles). In the PDF they become Typst's
 // #text(font:, size:, fill:) and #highlight(fill:).
 
 import { mod } from "./platform";

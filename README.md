@@ -184,7 +184,7 @@ library can be exported as `.bib`, `.ris` or a Word source list.
 
 ![The reference library](docs/images/references.png)
 
-**Export.** Export PDF saves the PDF to Downloads. Export as can also make a
+**Export.** Export saves the PDF to Downloads, or where you choose. It can also make a
 PDF/A for archiving, which some universities require for theses, and an
 editable Word copy. Word files can be opened too; they are converted into
 a new document. Comments and tracked changes go both ways, so a
