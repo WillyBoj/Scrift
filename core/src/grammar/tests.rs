@@ -1,0 +1,409 @@
+use super::check;
+
+/// The rules found in `text`, with the text they point at and the first fix.
+fn found(lang: &str, text: &str) -> Vec<(String, String, String)> {
+    let units: Vec<u16> = text.encode_utf16().collect();
+    check(lang, text)
+        .into_iter()
+        .map(|i| {
+            (
+                i.rule,
+                String::from_utf16_lossy(&units[i.from..i.to]),
+                i.suggestions.first().cloned().unwrap_or_default(),
+            )
+        })
+        .collect()
+}
+
+fn has(lang: &str, text: &str, rule: &str, at: &str, fix: &str) {
+    let f = found(lang, text);
+    assert!(
+        f.iter().any(|(r, a, s)| r == rule && a == at && s == fix),
+        "expected {rule} at {at:?} → {fix:?} in {text:?}, found {f:?}"
+    );
+}
+
+fn clean(lang: &str, text: &str) {
+    let f = found(lang, text);
+    assert!(f.is_empty(), "expected nothing in {text:?}, found {f:?}");
+}
+
+#[test]
+fn english_finds() {
+    let en = |t, r, a, s| has("en", t, r, a, s);
+    en("This is an test.", "en.a_an", "an", "a");
+    en("It took a hour.", "en.a_an", "a", "an");
+    en("She is a honest person.", "en.a_an", "a", "an");
+    en("We used an unique method.", "en.a_an", "an", "a");
+    en("This is a MRI scan.", "en.a_an", "a", "an");
+    en("It was a 8% increase.", "en.a_an", "a", "an");
+    en(
+        "We could of done it.",
+        "en.phrase",
+        "could of",
+        "could have",
+    );
+    en("Their is a problem.", "en.phrase", "Their is", "There is");
+    en(
+        "The model is better then the old one.",
+        "en.phrase",
+        "better then",
+        "better than",
+    );
+    en(
+        "The tree lost it's own leaves.",
+        "en.phrase",
+        "it's own",
+        "its own",
+    );
+    en("He have a car.", "en.agreement", "have", "has");
+    en("They was late.", "en.agreement", "was", "were");
+    en("It don't matter.", "en.agreement", "don't", "doesn't");
+    en("We is ready.", "en.agreement", "is", "are");
+    en("We should has known.", "en.modal", "has", "have");
+    en("It can is done.", "en.modal", "is", "be");
+    en("You must to go.", "en.modal", "must to go", "must go");
+    en("They have went home.", "en.participle", "went", "gone");
+    en(
+        "She had already wrote it.",
+        "en.participle",
+        "wrote",
+        "written",
+    );
+    en("He didn't went home.", "en.base_form", "went", "go");
+    en("It doesn't works.", "en.base_form", "works", "work");
+    en(
+        "This is more better.",
+        "en.double_comparative",
+        "more better",
+        "better",
+    );
+    en(
+        "These finding are new.",
+        "en.number",
+        "These finding",
+        "These findings",
+    );
+    en(
+        "This findings are new.",
+        "en.number",
+        "This findings",
+        "These findings",
+    );
+    en(
+        "One of the participant was ill.",
+        "en.number",
+        "participant",
+        "participants",
+    );
+    en("Then i went home.", "en.capital_i", "i", "I");
+    en("We met on monday.", "en.proper_capital", "monday", "Monday");
+    en(
+        "Apples, pears etc are fruit.",
+        "en.abbreviation",
+        "etc",
+        "etc.",
+    );
+    en(
+        "As shown by Smith et al (2020).",
+        "en.abbreviation",
+        "et al",
+        "et al.",
+    );
+    en("Fruit, e.g apples.", "en.abbreviation", "e.g", "e.g.");
+    en(
+        "However we found no effect.",
+        "en.comma_intro",
+        "However",
+        "However,",
+    );
+    en(
+        "For example the results show this.",
+        "en.comma_intro",
+        "example",
+        "example,",
+    );
+    en(
+        "If the test fails we try again.",
+        "en.comma_clause",
+        "fails",
+        "fails,",
+    );
+    en(
+        "Although it rained heavily they went out.",
+        "en.comma_clause",
+        "heavily",
+        "heavily,",
+    );
+    en(
+        "The test failed, however we tried again.",
+        "en.comma_however",
+        ", however",
+        "; however,",
+    );
+    en(
+        "This however is not true.",
+        "en.comma_however",
+        " however",
+        ", however,",
+    );
+    en(
+        "The method is simple but it works well.",
+        "en.comma_but",
+        "simple but",
+        "simple, but",
+    );
+    en("This is is wrong.", "repeated_word", "is is", "is");
+    en(
+        "The the results are clear.",
+        "repeated_word",
+        "The the",
+        "The",
+    );
+    en("It is good .", "space_before_punctuation", " .", ".");
+    en(
+        "Words,without space.",
+        "space_after_punctuation",
+        ",without",
+        ", without",
+    );
+    en("Two  spaces here.", "spaces", "  ", " ");
+    en("A list,, with a typo.", "doubled_punctuation", ",,", ",");
+    en("We found it (see below.", "brackets", "(", "");
+    en("It works. it is good.", "sentence_capital", "it", "It");
+    en(
+        "We do this in order to win.",
+        "en.wordy",
+        "in order to",
+        "to",
+    );
+    en(
+        "Due to the fact that it rained, we stayed.",
+        "en.wordy",
+        "Due to the fact that",
+        "Because",
+    );
+    en(
+        "The end result was good.",
+        "en.redundant",
+        "end result",
+        "result",
+    );
+    en(
+        "Please revert back soon.",
+        "en.redundant",
+        "revert back",
+        "revert",
+    );
+    en(
+        "We discussed about the results.",
+        "en.phrase",
+        "discussed about",
+        "discussed",
+    );
+    en(
+        "It depends of the weather.",
+        "en.phrase",
+        "depends of",
+        "depends on",
+    );
+    en(
+        "We have lived here since three years.",
+        "en.phrase",
+        "since three years",
+        "for three years",
+    );
+    en(
+        "The informations were useful.",
+        "en.phrase",
+        "informations",
+        "information",
+    );
+    en(
+        "There is many reasons.",
+        "en.phrase",
+        "There is many",
+        "There are many",
+    );
+}
+
+#[test]
+fn english_stays_quiet() {
+    for t in [
+        "This is a test of a university, a European study and an hour.",
+        "An MRI and a PDF were used, and an X-ray; a NASA report too.",
+        "The results, however, were clear. However, we found no effect.",
+        "However much we tried, it failed.",
+        "If it rains, we stay at home.",
+        "When did they arrive?",
+        "Because of this, we stopped.",
+        "He has gone home, and they have come back.",
+        "They had had enough; that that was true is clear.",
+        "We let it have its way, and we made it do the work.",
+        "Does he have a car? Did they see it?",
+        "If he were here, he would help.",
+        "You and I are friends, and she and he are too.",
+        "The will to live is strong, and the can is empty.",
+        "In May we start. Will is my friend.",
+        "These sample sizes are small, and these results are new.",
+        "This results in a better model.",
+        "Each student's work was graded, and each of the students passed.",
+        "The value is 3.5 and the total is 1,000 people (approx. 20%).",
+        "See Fig. 3 and Table 2, e.g. the first column, i.e. the mean.",
+        "Smith et al. (2020) showed this, as did J. R. Tolkien.",
+        "Use file.docx or www.example.com, not user@mail.dk.",
+        "We compared the options: (a) first, (b) second, and c) third.",
+        "It was simple, but it worked. It was not cheap but fast.",
+        "We did it in 2019. The study was published in 2020.",
+        "The variable i is an index, and x is a value.",
+        "It is not only fast but also cheap.",
+        "In addition to the data, we used surveys.",
+        "Our approach is new. Its main idea is simple.",
+        "Their own results were better than ours.",
+        "A model with a 1:2 ratio was used, at 10:30 in the morning.",
+        "The mean was 5 mm. Next, we measured again.",
+        "He said that it was true. I think so too.",
+        "",
+    ] {
+        clean("en", t);
+    }
+}
+
+#[test]
+fn danish_finds() {
+    let da = |t, r, a, s| has("da", t, r, a, s);
+    da(
+        "Jeg prøvede at spiser det.",
+        "da.infinitive",
+        "spiser",
+        "spise",
+    );
+    da(
+        "Vi kan laver det i morgen.",
+        "da.infinitive",
+        "laver",
+        "lave",
+    );
+    da("Det er svært at har tid.", "da.infinitive", "har", "have");
+    da("Jeg spise ofte fisk.", "da.present", "spise", "spiser");
+    da("Vi skrive en opgave.", "da.present", "skrive", "skriver");
+    da("Jeg talte med de.", "da.object", "de", "dem");
+    da(
+        "Han kom sammen med jeg og Peter.",
+        "da.object",
+        "jeg",
+        "mig",
+    );
+    da(
+        "Det er mere bedre.",
+        "da.double_comparative",
+        "mere bedre",
+        "bedre",
+    );
+    da("Vi mødes på Mandag.", "da.lowercase", "Mandag", "mandag");
+    da("Vi ses idag.", "da.spacing", "idag", "i dag");
+    da(
+        "Det gør vi ihvertfald.",
+        "da.spacing",
+        "ihvertfald",
+        "i hvert fald",
+    );
+    da("Frugt, f.eks æbler.", "da.abbreviation", "f.eks", "f.eks.");
+    da("Det er dvs en fejl.", "da.abbreviation", "dvs", "dvs.");
+    da("Vi stoppede pga. af regnen.", "da.abbreviation", " af", "");
+    da(
+        "Når han kommer går vi.",
+        "da.comma_clause",
+        "kommer",
+        "kommer,",
+    );
+    da(
+        "Hvis du vil kan du komme.",
+        "da.comma_clause",
+        "vil",
+        "vil,",
+    );
+    da(
+        "Selvom det regnede gik vi en tur.",
+        "da.comma_clause",
+        "regnede",
+        "regnede,",
+    );
+    da(
+        "Han kom men hun gik.",
+        "da.comma_men",
+        "kom men",
+        "kom, men",
+    );
+    da(
+        "Derfor, er det vigtigt.",
+        "da.comma_adverb",
+        "Derfor,",
+        "Derfor",
+    );
+    da(
+        "For eksempel, kan man se det.",
+        "da.comma_adverb",
+        "eksempel,",
+        "eksempel",
+    );
+    da(
+        "Hvis at det regner, bliver vi hjemme.",
+        "da.phrase",
+        "Hvis at",
+        "Hvis",
+    );
+    da(
+        "Vi skal ligge mærke til det.",
+        "da.phrase",
+        "ligge mærke",
+        "lægge mærke",
+    );
+}
+
+#[test]
+fn danish_stays_quiet() {
+    for t in [
+        "Når han kommer, går vi.",
+        "Jeg ved, at han kommer i morgen.",
+        "Jeg ved at han kommer i morgen.",
+        "Han kom, men hun gik.",
+        "Det er ikke rødt men blåt.",
+        "Ikke kun hurtigt men også billigt.",
+        "Derfor er det vigtigt at læse teksten.",
+        "Kan du hjælpe mig? Skal vi gå?",
+        "Han siger, at de nye tal er gode.",
+        "For de store virksomheder er det svært.",
+        "Vi går, for jeg er træt.",
+        "Det er det, det handler om.",
+        "Den mand, der der står, er min far.",
+        "Siden 2010 har vi boet her.",
+        "Da var det for sent.",
+        "Om morgenen går vi en tur.",
+        "Den 1. januar starter vi, og den 3. maj slutter vi.",
+        "Se f.eks. kapitel 2, bl.a. afsnit 3, dvs. side 10 osv.",
+        "Undersøgelsen viser, at mange studerende bruger tid på at læse.",
+        "Mandag mødes vi. I går var vi i Aarhus.",
+        "Resultaterne er vist i tabel 2 og figur 3.",
+        "Vi har lagt mærke til, at prøver tager tid.",
+        "Lad os se på det. Vil du se det?",
+        "De vise mænd kom med gaver, og de få deltagere svarede.",
+        "",
+    ] {
+        clean("da", t);
+    }
+}
+
+#[test]
+fn utf16_positions() {
+    // "😀" is two UTF-16 units: "an" starts at 11.
+    let i = check("en", "😀 This is an test.");
+    let a = i.iter().find(|i| i.rule == "en.a_an").unwrap();
+    assert_eq!((a.from, a.to), (11, 13));
+}
+
+#[test]
+fn objects_are_not_words() {
+    clean("en", "As shown by \u{FFFC}, a \u{FFFC} is used.");
+    clean("en", "We found \u{FFFC} and an \u{FFFC} in the data.");
+}

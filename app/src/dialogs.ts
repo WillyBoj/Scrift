@@ -6,7 +6,7 @@ import type { Editor } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
 import { ensureLabel, targetName, targets, type BibEntry, type CitationAttrs, type Target } from "./references";
 
-function modal(title: string, onClose: () => void) {
+export function modal(title: string, onClose: () => void) {
   const backdrop = document.createElement("div");
   backdrop.className = "modal-backdrop";
   const box = document.createElement("div");

@@ -31,6 +31,7 @@ import { setupPreviewClicks } from "./jump";
 import { helpDialog } from "./help";
 import { button, dialog, textInput } from "./ui";
 import { showVersions, warnAboutBackup } from "./versions";
+import { GrammarCheck, applyFix, configureGrammar, grammarEnabled, grammarIssueAt, grammarSettingsDialog, ignoreIssue, ignoreRule, onGrammarChange, onGrammarNotice, setGrammarEnabled } from "./grammar";
 import { SpellCheck, changeDictionary, configureSpelling, dictionaryWords, ignoreWord, loadDictionary, misspellingAt, onNativeSpelling, suggestions, usingNativeSpelling } from "./spell";
 import { FindReplace, findNext, findState, replaceAll, replaceCurrent, scrollToCurrent, setSearch } from "./find";
 import { DRAG_TYPE, ImageLibrary, IMAGE_TYPES, importFile, isImageFile } from "./library";
@@ -227,6 +228,7 @@ const editor = new Editor({
     ...referenceExtensions,
     FindReplace,
     SpellCheck,
+    GrammarCheck,
     WordShortcuts,
     ListStyles,
     Footnote,
@@ -991,7 +993,7 @@ editor.view.dom.addEventListener("dblclick", (e) => {
 // installed app it has no "Inspect"). Citations and tables get Scrift's
 // own menu, and the ribbon, panes and preview get none.
 
-function contextMenu(x: number, y: number, items: ([string, () => void, boolean?] | "-")[]) {
+function contextMenu(x: number, y: number, items: ([string, () => void, boolean?] | "-" | { note: string })[]) {
   document.querySelectorAll(".ctx-menu").forEach((m) => m.remove());
   const menu = document.createElement("div");
   menu.className = "ctx-menu fmt-pop";
@@ -999,6 +1001,10 @@ function contextMenu(x: number, y: number, items: ([string, () => void, boolean?
   for (const item of items) {
     if (item === "-") {
       menu.append(Object.assign(document.createElement("div"), { className: "ctx-sep" }));
+      continue;
+    }
+    if ("note" in item) {
+      menu.append(Object.assign(document.createElement("div"), { className: "ctx-note", textContent: item.note }));
       continue;
     }
     const [label, run, disabled] = item;
@@ -1077,6 +1083,27 @@ document.addEventListener("contextmenu", (e) => {
         ["Paste", () => void clip.paste()],
       ]);
     });
+    return;
+  }
+  // A grammar or style problem: what is wrong, and the suggested fixes.
+  const issue = target.closest(".grammar-issue, .style-issue")
+    ? grammarIssueAt(editor, editor.view.posAtCoords({ left: e.clientX, top: e.clientY })?.pos ?? -1)
+    : null;
+  if (issue) {
+    e.preventDefault();
+    const fixes = issue.fixable ? issue.suggestions.slice(0, 5) : [];
+    contextMenu(e.clientX, e.clientY, [
+      { note: issue.message },
+      ...fixes.map((s): [string, () => void] => [s === "" ? `Remove “${issue.text.trim()}”` : s, () => applyFix(editor, issue, s)]),
+      "-",
+      ["Ignore", () => ignoreIssue(issue)],
+      ["Ignore rule", () => ignoreRule(issue.rule)],
+      ["Grammar settings…", () => grammarSettingsDialog(() => editor.commands.focus())],
+      "-",
+      ["Cut", clip.cut, editor.state.selection.empty],
+      ["Copy", clip.copy, editor.state.selection.empty],
+      ["Paste", () => void clip.paste()],
+    ]);
     return;
   }
   const chip = target.closest(".citation") as HTMLElement | null;
@@ -1472,6 +1499,7 @@ languageSelect.addEventListener("change", async () => {
   try {
     await invoke("set_language", { language });
     configureSpelling({ language });
+    configureGrammar({ language });
     applyEditorAttributes(language);
     setReferenceLanguage(language);
     showLanguage(language);
@@ -1490,6 +1518,18 @@ $("#btn-spell").addEventListener("click", () => {
   configureSpelling({ enabled: spellcheck });
   applyEditorAttributes(languageSelect.value);
 });
+
+// Grammar and style (grammar.ts): on or off, and which checker, in the settings.
+const grammarButton = $("#btn-grammar");
+const showGrammar = () => grammarButton.classList.toggle("active", grammarEnabled());
+onGrammarChange(showGrammar);
+onGrammarNotice((text, error) => setStatus(text, error));
+showGrammar();
+grammarButton.addEventListener("click", () => {
+  setGrammarEnabled(!grammarEnabled());
+  setStatus(grammarEnabled() ? "Grammar and style checking on" : "Grammar and style checking off");
+});
+$("#btn-grammar-settings").addEventListener("click", () => grammarSettingsDialog(() => editor.commands.focus()));
 
 // ---- Figures ----
 
@@ -1842,6 +1882,7 @@ function loadDoc(info: DocInfo) {
   setSaveState("saved");
   languageSelect.value = info.language;
   configureSpelling({ language: info.language });
+  configureGrammar({ language: info.language });
   applyEditorAttributes(info.language);
   setReferenceLanguage(info.language);
   showLanguage(info.language);

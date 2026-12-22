@@ -396,6 +396,8 @@ button.small { padding: 2px 8px; font-size: 12px; min-width: 0; }
 .tiptap .outline-head select { font: 12px "Segoe UI", sans-serif; padding: 1px 4px; }
 .tiptap .outline-row { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+.tiptap .grammar-issue { text-decoration: underline double #1a73e8; text-decoration-skip-ink: none; text-underline-offset: 3px; }
+.tiptap .style-issue { text-decoration: underline dotted #b58100; text-decoration-thickness: 2px; text-decoration-skip-ink: none; text-underline-offset: 3px; }
 .tiptap .spell-error { text-decoration: underline wavy #d93025; text-decoration-skip-ink: none; text-underline-offset: 2px; }
 .tiptap .find-match { background: var(--p-find); border-radius: 2px; }
 .tiptap .find-match.current { background: var(--p-find-current); color: #1a1a1a; box-shadow: 0 0 0 2px var(--p-find-ring); }
@@ -832,6 +834,13 @@ body.resizing iframe, body.resizing .preview-pane img { pointer-events: none; }
 .styles-row .styles-gallery { gap: 4px; }
 
 .ctx-menu { width: 210px; padding: 4px; }
+.ctx-menu:has(.ctx-note) { width: 300px; }
+.ctx-note { padding: 6px 10px 8px; font-size: 12.5px; line-height: 1.4; color: var(--muted); border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.grammar-options { display: flex; flex-direction: column; gap: 10px; }
+.grammar-option { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; cursor: pointer; }
+.grammar-option input[type="radio"] { margin-top: 3px; }
+.grammar-option .modal-note { margin-top: 2px; }
+.grammar-option .small-input { margin-top: 6px; width: 260px; }
 .ctx-menu .menu-item { padding: 5px 10px; font-size: 13px; }
 .ctx-menu .menu-item:disabled { opacity: 0.45; }
 .ctx-sep { height: 1px; background: var(--border); margin: 3px 4px; }

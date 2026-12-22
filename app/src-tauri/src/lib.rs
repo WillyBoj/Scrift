@@ -18,6 +18,7 @@ use tauri_plugin_opener::OpenerExt;
 
 mod collab;
 mod documents;
+mod grammar;
 mod references;
 mod spell;
 mod spell_backend;
@@ -2036,6 +2037,7 @@ fn open_project_page(app: AppHandle, page: String) -> Result<(), String> {
         "issues" => "https://github.com/WillyBoj/Scrift/issues",
         "guide" => "https://github.com/WillyBoj/Scrift/blob/main/docs/GUIDE.md",
         "releases" => "https://github.com/WillyBoj/Scrift/releases",
+        "languagetool" => "https://languagetool.org",
         _ => return Err("Unknown page".into()),
     };
     app.opener()
@@ -2179,6 +2181,7 @@ pub fn run() {
             set_language,
             spell::spell_check,
             spell::spell_suggest,
+            grammar::grammar_check,
             get_count_exclude,
             get_layout,
             export_word,

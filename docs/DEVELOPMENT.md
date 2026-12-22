@@ -60,7 +60,8 @@ app/                  The desktop app (Tauri 2)
                         preview, tables, references, comments, editing
                         together, updates)
   src-tauri/src/        Rust commands the UI calls: documents and saving,
-                        reference library, shared editing
+                        reference library, shared editing, spelling
+                        and grammar checking
 docs/GUIDE.md         user guide
 docs/example/         the example document (made by core/examples/demo.rs)
 docs/images/          screenshots for the README

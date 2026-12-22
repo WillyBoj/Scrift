@@ -281,7 +281,11 @@
                 <option value="da">Dansk</option>
               </select>
             </label>
-            <button id="btn-spell" class="sb active" title="Underline spelling mistakes"><svg viewBox="0 0 24 24"><path d="M4 16 8 6l4 10M5.5 12.5h5M14 13l3 3 5-6"/></svg>Spell check</button>
+            <div class="stack">
+              <button id="btn-spell" class="sb active" title="Underline spelling mistakes"><svg viewBox="0 0 24 24"><path d="M4 16 8 6l4 10M5.5 12.5h5M14 13l3 3 5-6"/></svg>Spell check</button>
+              <button id="btn-grammar" class="sb active" title="Underline grammar mistakes (blue) and style suggestions (dotted). Right-click one for fixes."><svg viewBox="0 0 24 24"><path d="M4 7h16M4 11h11M4 15h7"/><path d="M12 19c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0"/></svg>Grammar</button>
+              <button id="btn-grammar-settings" class="sb" title="Choose how grammar is checked: on this computer (English) or with LanguageTool (Danish and more)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Grammar settings</button>
+            </div>
             <button id="btn-dictionary" class="sb" title="The words you added to the dictionary: look them over, add or remove"><svg viewBox="0 0 24 24"><path d="M5 4h13v16H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h11"/><path d="M9 8h5"/></svg>My words</button>
           </div>
           <div class="group-label">Proofing</div>
