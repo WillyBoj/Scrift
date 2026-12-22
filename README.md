@@ -28,7 +28,7 @@ as in LaTeX, without writing any code.
 
 **Writing.** A Word-style editor with a ribbon, styles (Title, Heading 1–4,
 Body text, Quote), fonts, lists, footnotes, comments, track changes, find
-and replace, and a navigation pane. Documents are single `.scrift` files that save
+and replace, spelling and grammar checking, and a navigation pane. Documents are single `.scrift` files that save
 automatically. The app has light and dark modes and a choice of colours.
 
 **Layout.** A design (Paper, Journal, Thesis or Report) sets fonts, headings,
@@ -119,7 +119,8 @@ Linux AppImage.
 - The Word copy is one-way: changes made in Word come back by opening the
   Word file in Scrift, and equations and drawings become pictures in Word.
 - Spell checking and hyphenation in English and Danish; the interface is in
-  English.
+  English. Grammar checking is built in for English and Danish and works
+  offline; it follows rules and does not understand whole sentences.
 - Drawings have boxes, ellipses, diamonds, text and straight or bent
   arrows; there are no curved lines or freehand drawing.
 - Front page templates are fixed layouts with fields; there is no free

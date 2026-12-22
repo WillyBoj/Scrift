@@ -200,6 +200,36 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   check is turned off and on. Right-click an underlined word for
   suggestions or **Ignore all**. If the system has no dictionary for the
   language, Scrift falls back to the webview's own checking.
+- **Grammar** (Review tab): grammar mistakes get a blue double underline
+  and style suggestions a dotted one. Right-click one to see what is wrong
+  and pick a fix, or **Ignore** it or **Ignore rule** for the rest of the
+  session. Scrift's own checker works in English and Danish and finds, among
+  other things:
+  - verb forms: *he have*, *they was*, *have went*, *didn't went*, *must
+    to go*; in Danish *at spiser*, *kan laver*, *jeg spise*;
+  - a/an (*a hour*, *an university*), *these finding*, *this results*,
+    *more better*, and mix-ups such as *could of*, *their is*, *then/than*,
+    *it's own*; in Danish *med de.* (dem), *ligge mærke til*, *hvis at*,
+    and words written together that are written apart (*idag*, *ihvertfald*);
+  - commas it is fairly sure about: after an opening phrase (*However,*)
+    or clause (*If it rains, we stay*), before *but* between two clauses;
+    in Danish the comma after an opening subordinate clause (*Når han
+    kommer, går vi*), before *men*, and no comma after an opening adverb
+    (*Derfor er det*). The comma before a subordinate clause in Danish
+    (startkomma) is optional, so it is never asked for;
+  - spacing and punctuation: a space before a comma, two spaces, doubled
+    punctuation, a missing capital after a full stop, a bracket that is not
+    closed, *etc*/*f.eks* without the full stop;
+  - style: wordy phrases (*in order to*, *due to the fact that*, *gøre brug
+    af*), words that say the same thing twice (*end result*, *revert back*)
+    and sentences over 50 words.
+
+  It doesn't understand the whole sentence, so it misses mistakes that
+  need that, and it stays quiet when unsure. **Grammar settings** can
+  instead use *LanguageTool on this computer*, which has many more English
+  rules: install LanguageTool's free server (it needs Java) and enter its
+  address (usually `http://localhost:8081`). Only addresses on this
+  computer are accepted; nothing is sent online.
 - **Word count**: click the word count in the status bar (or Review → Word
   count). It shows words, characters with and without spaces, and
   paragraphs. Untick the parts that should not count (the title/front
@@ -318,8 +348,9 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   or the slider in the status bar (click the percentage for 100 %). It is
   remembered; the PDF is not affected.
 - **Right-click** a citation to edit or delete it, or a table cell for
-  table actions. On a misspelled word you get suggestions; on other text
-  the usual menu.
+  table actions. On a misspelled word you get suggestions, on a grammar
+  or style underline what is wrong and the fixes; on other text the usual
+  menu.
 - In two- or three-column layouts, set a figure or table to **Across all
   columns** to span the page.
 - **Home → Paragraph**: the arrow next to the bullet and numbering buttons

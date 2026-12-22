@@ -13,6 +13,7 @@ pub mod docx_import;
 pub mod drawing;
 pub mod export;
 pub mod frontpage;
+pub mod grammar;
 pub mod layout;
 pub mod package;
 pub mod refs;
