@@ -32,6 +32,8 @@ let mode: "own" | "native" | "unknown" = "unknown";
 const cache = new Map<string, Map<string, boolean>>();
 /** Ignore all (until Scrift closes). */
 const ignored = new Set<string>();
+/** The user's own words (Add to dictionary), kept on this computer. */
+let own = new Set<string>();
 let onNative: () => void = () => {};
 let view: EditorView | null = null;
 let timer = 0;
@@ -70,7 +72,7 @@ function decorations(state: EditorState, all: Word[]): DecorationSet {
   const known = cache.get(language);
   if (!enabled || mode !== "own" || !known) return DecorationSet.empty;
   const decos = all
-    .filter((w) => known.get(w.word) && !ignored.has(w.word) && !(typingAt >= w.from && typingAt <= w.to))
+    .filter((w) => known.get(w.word) && !ignored.has(w.word) && !inDictionary(w.word) && !(typingAt >= w.from && typingAt <= w.to))
     .map((w) => Decoration.inline(w.from, w.to, { class: "spell-error" }, { word: w.word }));
   return DecorationSet.create(state.doc, decos);
 }
@@ -213,6 +215,30 @@ export async function suggestions(word: string): Promise<string[]> {
   } catch {
     return [];
   }
+}
+
+/** Whether the user added this word to the dictionary. A word added in small letters also covers it with a capital. */
+export function inDictionary(word: string) {
+  const w = word.replace(/’/g, "'");
+  const base = w.replace(/'s$/, "");
+  return [w, base].some((x) => own.has(x) || own.has(x.toLowerCase()));
+}
+
+export function dictionaryWords() {
+  return [...own];
+}
+
+/** Reads the words again: another window may have added some. */
+export async function loadDictionary() {
+  const words = await invoke<string[]>("get_dictionary").catch(() => null);
+  if (!words || (words.length === own.size && words.every((w) => own.has(w)))) return;
+  own = new Set(words);
+  schedule(0);
+}
+
+export async function changeDictionary(word: string, remove = false) {
+  own = new Set(await invoke<string[]>("change_dictionary", { word, remove }));
+  schedule(0);
 }
 
 /** Ignore all: stops marking this word until Scrift closes. */

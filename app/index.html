@@ -11,6 +11,10 @@
   <body>
     <header class="titlebar">
       <img class="logo" src="/logo.svg" alt="" aria-hidden="true">
+      <div class="title-undo">
+        <button data-cmd="undo" class="title-btn" aria-label="Undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+        <button data-cmd="redo" class="title-btn" aria-label="Redo" title="Redo (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+      </div>
       <div class="title-center">
         <span id="doc-name" class="doc-name">Scrift</span>
         <button id="save-state" class="save-state" hidden></button>
@@ -36,9 +40,8 @@
       <button id="btn-preview" class="pill toggle active" title="Show or hide the typeset preview (Ctrl+\). While hidden, nothing is typeset.">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Preview
       </button>
-      <button id="btn-export-as" class="pill" title="Save a PDF, a PDF/A for archiving, or an editable Word copy, under a name and folder you choose (F12)">Export as</button>
-      <button id="btn-export" class="primary" title="Save the PDF in your Downloads folder (Ctrl+Shift+E)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Export PDF
+      <button id="btn-export" class="primary" aria-haspopup="menu" title="Save as a PDF, a PDF/A for archiving, or an editable Word copy (F12). Ctrl+Shift+E saves the PDF in Downloads at once.">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Export ▾
       </button>
     </nav>
 
@@ -73,13 +76,6 @@
       <!-- ================= Home ================= -->
       <div class="panel" data-panel="home">
         <div class="group">
-          <div class="group-body">
-            <button data-cmd="undo" class="sb" aria-label="Undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
-            <button data-cmd="redo" class="sb" aria-label="Redo" title="Redo (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
-          </div>
-          <div class="group-label">Undo</div>
-        </div>
-        <div class="group">
           <div class="group-body styles-row">
           <div class="styles-gallery" id="styles-gallery">
             <button data-style="paragraph" title="Body text (Ctrl+0)"><span class="s-sample s-body">Aa</span><span>Body text</span></button>
@@ -91,15 +87,15 @@
             <button data-style="quote" title="Quote"><span class="s-sample s-quote">Aa</span><span>Quote</span></button>
           </div>
           <div class="stack styles-side">
-            <button data-cmd="styleEditor" class="sb" title="Font, size, colour, alignment and spacing of every style (or right-click a style)"><svg viewBox="0 0 24 24"><path d="M4 19 9.5 5h1L16 19M6.5 14h7"/><path d="m15 15 4-4 2 2-4 4h-2z"/></svg>Modify</button>
-            <button id="btn-numbering" class="sb" title="Heading numbers: style, how many levels, chapters on new pages"><svg viewBox="0 0 24 24"><path d="M4 6h2v4M4 10h3M10 7h10M10 13h10M10 19h10M4 14h3l-3 4h3"/></svg>Numbers ▾</button>
+            <button data-cmd="styleEditor" class="sb" title="Font, size, colour, alignment and spacing of every style (or right-click a style)"><svg viewBox="0 0 24 24"><path d="M4 19 9.5 5h1L16 19M6.5 14h7"/><path d="m15 15 4-4 2 2-4 4h-2z"/></svg>Edit styles</button>
+            <button id="btn-numbering" class="sb" title="Heading numbers: style, how many levels, chapters on new pages"><svg viewBox="0 0 24 24"><path d="M4 6h2v4M4 10h3M10 7h10M10 13h10M10 19h10M4 14h3l-3 4h3"/></svg>Heading numbers ▾</button>
           </div>
           </div>
           <div class="group-label">Styles</div>
         </div>
         <div class="group">
           <div class="group-body font-group"><div class="row-tight font-row">
-              <input id="font-name" class="fmt-input fmt-font-name" spellcheck="false" title="Font of the selected text. Type to search; the document's own font is set in Layout → Styles." aria-label="Font" />
+              <input id="font-name" class="fmt-input fmt-font-name" spellcheck="false" title="Font of the selected text. Type to search; the document's own font is set with Edit styles." aria-label="Font" />
               <input id="font-size" class="fmt-input fmt-font-size" inputmode="decimal" title="Size of the selected text in points (any size). Ctrl+Shift+&gt; and Ctrl+Shift+&lt; step up and down." aria-label="Font size" />
             </div><div class="row-tight"><button data-cmd="bold" class="sb glyph" aria-label="Bold" title="Bold (Ctrl+B)"><b>B</b></button>
             <button data-cmd="italic" class="sb glyph" aria-label="Italic" title="Italic (Ctrl+I)"><i class="serif">I</i></button>
@@ -274,7 +270,7 @@
             <div class="stack">
               <button data-cmd="lof" class="sb" title="Insert a list of figures"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="7" height="6" rx="1"/><path d="M13 7h8M13 10h5M3 15h18M3 19h12"/></svg>List of figures</button>
               <button data-cmd="lot" class="sb" title="Insert a list of tables"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="11" rx="1"/><path d="M3 8h18M9 8v7M3 19h12"/></svg>List of tables</button>
-              <button data-cmd="contentsStyle" class="sb" title="Title, dots, page numbers and indents of the table of contents"><svg viewBox="0 0 24 24"><path d="M4 6h10M4 11h8M7 16h8M18 6h2M18 11h2M18 16h2"/></svg>Design</button>
+              <button data-cmd="contentsStyle" class="sb" title="Title, dots, page numbers and indents of the table of contents"><svg viewBox="0 0 24 24"><path d="M4 6h10M4 11h8M7 16h8M18 6h2M18 11h2M18 16h2"/></svg>Contents design</button>
             </div>
           </div>
           <div class="group-label">Table of contents</div>
@@ -296,6 +292,7 @@
               <button id="btn-grammar" class="sb active" title="Underline grammar mistakes (blue) and style suggestions (dotted). Right-click one for fixes."><svg viewBox="0 0 24 24"><path d="M4 7h16M4 11h11M4 15h7"/><path d="M12 19c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0"/></svg>Grammar</button>
               <button id="btn-grammar-settings" class="sb" title="Choose how grammar is checked: on this computer (English) or with LanguageTool (Danish and more)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Grammar settings</button>
             </div>
+            <button id="btn-dictionary" class="sb" title="The words you added to the dictionary: look them over, add or remove"><svg viewBox="0 0 24 24"><path d="M5 4h13v16H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h11"/><path d="M9 8h5"/></svg>My words</button>
           </div>
           <div class="group-label">Proofing</div>
         </div>
@@ -380,7 +377,7 @@
         <div class="group">
           <div class="group-body column">
             <button data-cmd="toggleHeaderRow" class="sb" title="Make the first row a header row (or not)"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9h16" stroke-width="3"/></svg>Header row</button>
-            <button data-cmd="deleteTable" class="sb" title="Delete the whole table"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1"/><path d="M4 10h16M10 10v9"/><path d="m15 13 4 4M19 13l-4 4"/></svg>Delete table</button>
+            <button data-cmd="deleteTable" class="sb danger" title="Delete the whole table"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1"/><path d="M4 10h16M10 10v9"/><path d="m15 13 4 4M19 13l-4 4"/></svg>Delete table</button>
           </div>
           <div class="group-label">Table</div>
         </div>
@@ -388,10 +385,10 @@
           <div class="group-body tbl-look-row">
           <button data-cmd="tableDesign" class="rb" title="Pick a ready-made look and see every table setting with a preview"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 10h18M9 10v9"/><path d="M4 6h16v3H4z" fill="currentColor" stroke="none"/></svg>Design</button>
           <div class="tbl-look">
-            <select data-table-attr="style" title="Table style"><option value="booktabs">Three lines</option><option value="striped">Striped</option><option value="grid">Grid</option></select>
-            <select data-table-attr="placement" title="Where the table goes on the page"><option value="here">In the text</option><option value="top">Top of page</option><option value="bottom">Bottom of page</option></select>
-            <select data-table-attr="fontSize" title="Text size of this table (As style: Layout → Styles → Table text)"><option value="normal">Text as style</option><option value="small">Smaller text</option><option value="7">7 pt text</option><option value="8">8 pt text</option><option value="9">9 pt text</option><option value="10">10 pt text</option><option value="11">11 pt text</option><option value="12">12 pt text</option></select>
-            <select data-table-attr="width" title="Table width"><option value="natural">Fit content</option><option value="full">Full width</option><option value="75">75% width</option><option value="50">50% width</option><option value="span">Across columns</option></select>
+            <label class="field cap"><span>Style</span><select data-table-attr="style" title="Table style"><option value="booktabs">Three lines</option><option value="striped">Striped</option><option value="grid">Grid</option></select></label>
+            <label class="field cap"><span>Position</span><select data-table-attr="placement" title="Where the table goes on the page"><option value="here">In the text</option><option value="top">Top of page</option><option value="bottom">Bottom of page</option></select></label>
+            <label class="field cap"><span>Text size</span><select data-table-attr="fontSize" title="Text size of this table (As style: Home → Edit styles → Table text)"><option value="normal">As style</option><option value="small">Smaller</option><option value="7">7 pt</option><option value="8">8 pt</option><option value="9">9 pt</option><option value="10">10 pt</option><option value="11">11 pt</option><option value="12">12 pt</option></select></label>
+            <label class="field cap"><span>Width</span><select data-table-attr="width" title="Table width"><option value="natural">Fit content</option><option value="full">Full width</option><option value="75">75% width</option><option value="50">50% width</option><option value="span">Across columns</option></select></label>
           </div>
           </div>
           <div class="group-label">Look</div>
@@ -454,35 +451,45 @@
       <nav class="bs-menu">
         <button id="bs-back" class="bs-back" title="Back to the document (Esc)">← Back</button>
         <button id="bs-new" title="A new document (Ctrl+N)">New document</button>
-        <button id="bs-new-cv" title="A CV from a form, in a design you can change freely">New CV</button>
         <button id="bs-open" title="Ctrl+O">Open</button>
         <button id="bs-info" class="needs-doc" title="Title, authors and keywords for the PDF and Word copy; facts about the file; Inspect before sharing">Info</button>
+        <button id="bs-versions" class="needs-doc" title="Earlier versions of this document: what changed, restore one; and backup copies as Scrift, PDF or Word">Version history</button>
         <button id="bs-save" class="needs-doc" title="Ctrl+S">Save</button>
         <button id="bs-saveas" class="needs-doc">Save as</button>
         <button id="bs-close" class="needs-doc">Close</button>
         <div class="bs-sep"></div>
+        <button id="bs-new-cv" title="A résumé made by filling in a form, exported as a PDF. For anything you write, use New document.">New CV (a form)</button>
         <button id="bs-convert" title="Turn a document folder from an earlier Scrift version into a .scrift file">Open old document folder</button>
         <div class="bs-sep"></div>
+        <button id="bs-help" title="Keyboard shortcuts and the user guide (F1)">Help</button>
         <button id="bs-about" title="Version, and look for updates">About &amp; updates</button>
       </nav>
       <section class="bs-main bs-info-page" id="bs-info-page" hidden></section>
+      <section class="bs-main" id="bs-versions-page" hidden></section>
       <section class="bs-main" id="bs-start">
         <h1 id="bs-title">Scrift</h1>
         <p class="bs-lead">Each document is one <b>.scrift</b> file. Keep it in OneDrive and open it on any PC, like a Word file. Each document opens in its own window.</p>
         <div class="bs-actions">
-          <button id="bs-new-big" class="bs-card"><b>New document</b><span>Choose a name and where to keep it</span></button>
-          <button id="bs-new-cv-big" class="bs-card"><b>New CV</b><span>Fill in a form; pick and change the design</span></button>
+          <button id="bs-new-big" class="bs-card bs-main-card"><b>New document</b><span>For everything you write: papers, reports, letters, notes. A page to type on, as in Word.</span></button>
           <button id="bs-open-big" class="bs-card"><b>Open</b><span>A .scrift file, or a Word file to convert</span></button>
+        </div>
+        <h2>Or start a document from a template</h2>
+        <div class="bs-starters">
+          <button data-starter="paper"><span class="mini mini-paper"><i></i><b></b><b></b><b></b><b></b></span><b>Paper</b><span>Abstract, introduction, methods, results, discussion</span></button>
+          <button data-starter="thesis"><span class="mini mini-thesis"><i></i><b></b><b></b></span><b>Thesis</b><span>Front page, summary, contents and chapters</span></button>
+          <button data-starter="report"><span class="mini mini-report"><i></i><b></b><b></b><b></b></span><b>Report</b><span>Front page, summary, findings, recommendations</span></button>
+          <button data-starter="example"><span class="mini mini-journal"><i></i><b></b><b></b><b></b><b></b><b></b><b></b></span><b>Example paper</b><span>A finished paper to look around in and try things on</span></button>
         </div>
         <h2>Recent</h2>
         <div id="bs-recent" class="bs-recent"></div>
+        <p class="bs-cv">Need a CV? <button id="bs-new-cv-big" class="link-btn">New CV</button> is not a page to write on but a form: fill in your jobs, education and skills, and Scrift lays them out as a PDF.</p>
       </section>
     </div>
 
     <footer class="statusbar">
       <span id="pages"></span>
       <button id="words" class="status-btn" title="Word and character count: choose which parts count"></button>
-      <span id="lang-status"></span>
+      <button id="lang-status" class="status-btn" title="Language of the document: spelling, hyphenation and words such as Figure/Figur. Click to change it."></button>
       <button id="track-status" class="status-btn" hidden title="Track changes is on: edits are kept as suggestions. Click to turn it off.">Tracking changes</button>
       <span id="status">Starting…</span>
       <div class="spacer"></div>

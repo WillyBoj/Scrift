@@ -15,7 +15,7 @@ use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 /// Files and folders in a working copy that belong in the `.scrift` file.
 /// Everything else (`build/`, temporary files) stays out.
-const PACKED: &[&str] = &[
+pub const PACKED: &[&str] = &[
     "document.json",
     "comments.json",
     "document.backup.json",

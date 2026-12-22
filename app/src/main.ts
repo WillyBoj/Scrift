@@ -27,8 +27,12 @@ import {
   setThumbnailLoader,
 } from "./extensions";
 import { rowLine, tableExtensions, tableFigureAttrs } from "./tables";
+import { setupPreviewClicks } from "./jump";
+import { helpDialog } from "./help";
+import { button, dialog, textInput } from "./ui";
+import { showVersions, warnAboutBackup } from "./versions";
 import { GrammarCheck, applyFix, configureGrammar, grammarEnabled, grammarIssueAt, grammarSettingsDialog, ignoreIssue, ignoreRule, onGrammarChange, onGrammarNotice, setGrammarEnabled } from "./grammar";
-import { SpellCheck, configureSpelling, ignoreWord, misspellingAt, onNativeSpelling, suggestions, usingNativeSpelling } from "./spell";
+import { SpellCheck, changeDictionary, configureSpelling, dictionaryWords, ignoreWord, loadDictionary, misspellingAt, onNativeSpelling, suggestions, usingNativeSpelling } from "./spell";
 import { FindReplace, findNext, findState, replaceAll, replaceCurrent, scrollToCurrent, setSearch } from "./find";
 import { DRAG_TYPE, ImageLibrary, IMAGE_TYPES, importFile, isImageFile } from "./library";
 import { QUICK_EVENT, type QuickTool } from "./quick";
@@ -45,7 +49,8 @@ import * as comments from "./comments";
 import { FILL_COLORS, Highlight, TextStyle, colorPicker, popover, setupFormatting } from "./format";
 import { documentText, getFonts, clearLayout, contentsDialog, headerFooterDialog, headingStylesDialog, listsDialog, loadLayout, paragraphDefaults, referencesDialog, setupLayout, styleEditorDialog } from "./layout";
 import { ParagraphFormatting, setupParagraph } from "./paragraph";
-import { setupSplitters, setupZoom } from "./panes";
+import { setupSidePanes, setupSplitters, setupZoom } from "./panes";
+import { NumbersInText } from "./numbers";
 import type { CollabHooks } from "./collab";
 import { aboutDialog, setupUpdates } from "./updates";
 import { countDialog, countDocument, loadExcluded, saveExcluded, statusLabel, type Kind } from "./count";
@@ -62,7 +67,7 @@ import { checkBeforeExport, rDocumentOpened, rExtensions, rSettingsDialog, runR,
 type Problem = { error: boolean; message: string; line: number | null; hints: string[] };
 type CompileResult = { ok: boolean; pages: (string | null)[]; hashes: string[]; problems: Problem[]; millis: number; words: number; blocks: [number, number, number][] };
 type DocInfo = { file: string; name: string; recovered: boolean; doc: JSONContent | null; language: string; export_suggestion: string };
-type Saved = { file: string; name: string; conflict: string | null };
+type Saved = { file: string; name: string; conflict: string | null; notice?: string | null };
 type RecentDoc = { path: string; name: string; folder: string; exists: boolean };
 type ExportResult = { path: string; millis: number; needs_location: boolean };
 type ImportedFigure = { src: string; label: string };
@@ -236,6 +241,7 @@ const editor = new Editor({
     TextStyle,
     Highlight,
     ParagraphFormatting,
+    NumbersInText,
   ],
   editorProps: {
     // Scrift checks spelling itself, in the document's language (spell.ts).
@@ -418,6 +424,8 @@ editor.on("selectionUpdate", () => {
   showTrackState();
 });
 
+setupPreviewClicks(preview, editor, () => hasDoc && !preview.classList.contains("stale") && !document.body.classList.contains("cv-mode"));
+
 /** Track changes on or off for this document (kept with it, as in Word). */
 async function setTracking(on: boolean, save = true) {
   editor.storage.trackChanges.author = myName;
@@ -587,8 +595,8 @@ $("#replace-all").addEventListener("click", () => {
 const tablePicker = $("#table-picker");
 
 const commands: Record<string, () => void> = {
-  undo: () => editor.chain().focus().undo().run(),
-  redo: () => editor.chain().focus().redo().run(),
+  undo: () => (cvMode ? cvUndo("undo") : editor.chain().focus().undo().run()),
+  redo: () => (cvMode ? cvUndo("redo") : editor.chain().focus().redo().run()),
   bold: () => editor.chain().focus().toggleBold().run(),
   italic: () => editor.chain().focus().toggleItalic().run(),
   underline: () => editor.chain().focus().toggleUnderline().run(),
@@ -891,6 +899,7 @@ $("#btn-csl").addEventListener("click", async () => {
 setupFormatting(editor, { fonts: getFonts, defaults: documentText });
 setupParagraph(editor, { defaults: paragraphDefaults });
 setupSplitters();
+setupSidePanes({ nav: () => toggleNav(false, false), library: () => library.toggle(false), comments: () => comments.togglePane() });
 setupZoom();
 
 // ---- Comments ----
@@ -1087,6 +1096,7 @@ document.addEventListener("contextmenu", (e) => {
       contextMenu(e.clientX, e.clientY, [
         ...(list.length ? list.map((s): [string, () => void] => [s, fix(s)]) : [["No suggestions", () => {}, true] as [string, () => void, boolean]]),
         "-",
+        ["Add to dictionary", () => void changeDictionary(word).then(() => setStatus(`“${word}” is in your dictionary.`)).catch((err) => setStatus(String(err), true))],
         ["Ignore all", () => ignoreWord(word)],
         "-",
         ["Cut", clip.cut, editor.state.selection.empty],
@@ -1373,6 +1383,23 @@ function openCount() {
 }
 wordsEl.addEventListener("click", openCount);
 
+langStatusEl.addEventListener("click", () => {
+  if (!hasDoc) return;
+  const r = langStatusEl.getBoundingClientRect();
+  contextMenu(
+    r.left,
+    r.top - 72,
+    [...languageSelect.options].map((o): [string, () => void] => [
+      `${o.selected ? "✓" : "\u2003"} ${o.text}`,
+      () => {
+        if (o.selected) return;
+        languageSelect.value = o.value;
+        languageSelect.dispatchEvent(new Event("change"));
+      },
+    ]),
+  );
+});
+
 function showLanguage(lang: string) {
   langStatusEl.textContent = lang === "da" ? "Dansk" : "English";
 }
@@ -1464,11 +1491,12 @@ function markCurrentHeading() {
   navList.querySelectorAll<HTMLElement>(".nav-item").forEach((b) => b.classList.toggle("current", Number(b.dataset.pos) === current));
 }
 
-function toggleNav(show = navPane.hidden) {
+/** Shows or hides the navigation pane (`keep`: also the next time Scrift starts). */
+function toggleNav(show = navPane.hidden, keep = true) {
   navPane.hidden = !show;
   $("#btn-nav").classList.toggle("active", show);
   try {
-    localStorage.setItem("scrift-nav", show ? "1" : "0");
+    if (keep) localStorage.setItem("scrift-nav", show ? "1" : "0");
   } catch {}
   if (show) updateNav();
 }
@@ -1652,7 +1680,7 @@ function actionButton(label: string, command: string, path: string) {
   });
 }
 
-/** What Export as makes: a PDF, a PDF/A for archiving, or a Word copy. */
+/** What Export makes: a PDF, a PDF/A for archiving, or a Word copy. */
 type ExportKind = "pdf" | "pdfa" | "docx";
 
 /** Asks where to save the export. Returns null if the user cancels. */
@@ -1671,22 +1699,53 @@ async function askExportPath(kind: ExportKind): Promise<string | null> {
   return path ?? null;
 }
 
-/** Export as: a small menu under the button (also F12). */
-function exportAsMenu() {
-  const r = $("#btn-export-as").getBoundingClientRect();
+/** The Export menu under its button (also F12). */
+function exportMenu() {
+  if (!hasDoc) return;
+  const r = $("#btn-export").getBoundingClientRect();
   const items: [string, () => void][] = [
-    ["PDF", () => void exportPdf(true, "pdf")],
-    ["PDF/A for archiving", () => void exportPdf(true, "pdfa")],
+    ["PDF to Downloads", () => void exportPdf(false)],
+    ["PDF, choose where…", () => void exportPdf(true, "pdf")],
+    ["PDF/A for archiving…", () => void exportPdf(true, "pdfa")],
   ];
   // A CV is a PDF only.
-  if (!cvMode) items.push(["Word document", () => void exportPdf(true, "docx")]);
-  contextMenu(r.left, r.bottom + 4, items);
+  if (!cvMode) items.push(["Word document…", () => void exportPdf(true, "docx")]);
+  contextMenu(r.right - 210, r.bottom + 4, items);
+}
+
+let noticeTimer = 0;
+
+/** A message under the Export button: what happened, and what to do next. */
+function showNotice(text: string, actions: HTMLElement[] = [], isError = false) {
+  document.querySelector(".notice")?.remove();
+  window.clearTimeout(noticeTimer);
+  const box = document.createElement("div");
+  box.className = `notice${isError ? " is-error" : ""}`;
+  box.setAttribute("role", isError ? "alert" : "status");
+  const close = () => box.remove();
+  const x = Object.assign(document.createElement("button"), { className: "small icon-x", textContent: "×", title: "Close", onclick: close });
+  x.setAttribute("aria-label", "Close");
+  const message = Object.assign(document.createElement("p"), { textContent: text });
+  box.append(message, x);
+  if (actions.length) {
+    const row = Object.assign(document.createElement("div"), { className: "notice-actions" });
+    row.append(...actions);
+    box.append(row);
+  }
+  box.style.top = `${$(".ribbon-tabs").getBoundingClientRect().bottom + 8}px`;
+  document.body.append(box);
+  // Goes away by itself, unless it is an error or the pointer is on it.
+  const later = () => {
+    if (!isError) noticeTimer = window.setTimeout(close, 12000);
+  };
+  box.addEventListener("mouseenter", () => window.clearTimeout(noticeTimer));
+  box.addEventListener("mouseleave", later);
+  later();
 }
 
 /**
- * Exports the PDF. Export PDF saves it in Downloads, named after the
- * document (replacing the previous export); Export as… asks for the name
- * and folder.
+ * Exports the document: as a PDF in Downloads, named after the document
+ * (replacing the previous export), or under a name and folder it asks for.
  */
 async function exportPdf(chooseLocation = false, kind: ExportKind = "pdf") {
   if (!hasDoc) return;
@@ -1705,23 +1764,29 @@ async function exportPdf(chooseLocation = false, kind: ExportKind = "pdf") {
       : await invoke<ExportResult>("export_pdf", { path, archival: kind === "pdfa" });
     if (chooseLocation && !word) exportSuggestion = result.path;
     const name = result.path.split(/[\\/]/).pop();
-    statusEl.className = "";
-    statusEl.replaceChildren(
-      chooseLocation
-        ? `Exported ${name}${kind === "pdfa" ? " (PDF/A)" : ""} in ${result.millis} ms `
-        : `Saved ${name} in Downloads (${result.millis} ms) `,
-      actionButton(word ? "Open in Word" : "Open PDF", "open_file", result.path),
-      " ",
-      actionButton("Show in folder", "show_in_folder", result.path),
-    );
+    const done = chooseLocation ? `Saved ${name}${kind === "pdfa" ? " (PDF/A)" : ""}` : `Saved ${name} in Downloads`;
+    setStatus(done);
+    const openIt = actionButton(word ? "Open in Word" : "Open PDF", "open_file", result.path);
+    openIt.className = "primary";
+    showNotice(done, [openIt, actionButton("Show in folder", "show_in_folder", result.path)]);
   } catch (e) {
     setStatus(String(e), true);
+    showNotice(`Nothing was exported. ${e}`, [], true);
   }
 }
 
 // ---- CVs: the form instead of the page, and the CV ribbon tab ----
 
 let cvMode = false;
+
+/** Undo or redo in a CV: the form is drawn again, and the box being typed in keeps the cursor. */
+function cvUndo(what: "undo" | "redo") {
+  const boxes = () => [...document.querySelectorAll<HTMLElement>("#cv-pane input, #cv-pane textarea, #cv-pane select")];
+  const at = boxes().indexOf(document.activeElement as HTMLElement);
+  editor.commands[what]();
+  if (at >= 0) boxes()[at]?.focus();
+}
+
 const cvPane = new CvPane($("#cv-pane"), {
   editor,
   setStatus: (msg, error) => setStatus(msg, error),
@@ -1763,7 +1828,7 @@ function showCvRibbon() {
   const designs = $("#cv-designs");
   if (!designs.childElementCount) {
     for (const d of CV_DESIGNS) {
-      const b = Object.assign(document.createElement("button"), { className: "cv-design", textContent: d.name, title: `${d.about}. Starts the version shown from this design; the text stays.` });
+      const b = Object.assign(document.createElement("button"), { className: "cv-design", innerHTML: `${d.picture}<span>${d.name}</span>`, title: `${d.about}. Starts the version shown from this design; the text stays.` });
       b.dataset.design = d.id;
       b.addEventListener("click", () => void cvPane.applyDesign(d.id));
       designs.append(b);
@@ -1874,6 +1939,7 @@ async function flush() {
     showName(saved.name);
     setSaveState("saved");
     if (saved.conflict) setStatus(saved.conflict, true);
+    else if (saved.notice) setStatus(saved.notice, true);
   } catch (e) {
     setSaveState("error");
     setStatus(String(e), true);
@@ -1926,6 +1992,7 @@ function loadDoc(info: DocInfo) {
   if (previewVisible) void compileNow();
   else void saveOnly();
   if (library.visible) void library.refresh();
+  void warnAboutBackup(setStatus);
   if (info.recovered) {
     setStatus("Scrift closed without saving last time; your unsaved changes were recovered.");
     scheduleFlush();
@@ -1936,10 +2003,12 @@ function loadDoc(info: DocInfo) {
 
 /** Shows the start screen (no document) or the File menu (with one). */
 /** The backstage's start page (new, open, recent) or File → Info. */
-function backstagePage(which: "start" | "info") {
+function backstagePage(which: "start" | "info" | "versions") {
   $("#bs-start").hidden = which !== "start";
   $("#bs-info-page").hidden = which !== "info";
   $("#bs-info").classList.toggle("active", which === "info");
+  $("#bs-versions-page").hidden = which !== "versions";
+  $("#bs-versions").classList.toggle("active", which === "versions");
 }
 
 async function showBackstage() {
@@ -2051,23 +2120,26 @@ function showImportNotes(path: string, notes: string[]) {
   (box.querySelector("button.primary") as HTMLButtonElement).focus();
 }
 
-/** New document, or with `cv` a new CV (in the Ink design to start with). */
-async function newDialog(cv = false) {
+/** What a new document can start from; without one it is (nearly) empty. */
+type Starter = "cv" | "paper" | "thesis" | "report" | "example";
+const STARTER_NAMES: Record<Starter, string> = { cv: "CV", paper: "Paper", thesis: "Thesis", report: "Report", example: "Example paper" };
+
+async function newDialog(starter?: Starter) {
   const docs = await documentDir().catch(() => "");
-  const name = cv ? "CV.scrift" : "Untitled.scrift";
+  const name = `${starter ? STARTER_NAMES[starter] : "Untitled"}.scrift`;
   const path = await save({
-    title: cv ? "New CV: choose a name and where to keep it" : "New document: choose a name and where to keep it",
+    title: `New ${starter === "cv" ? "CV" : "document"}: choose a name and where to keep it`,
     defaultPath: docs ? await join(docs, name) : name,
     filters: [{ name: "Scrift document", extensions: ["scrift"] }],
   });
   if (!path) return;
   if (hasDoc) {
-    await invoke("open_window", { path, create: true, cv }).catch((e) => setStatus(String(e), true));
+    await invoke("open_window", { path, create: true, starter }).catch((e) => setStatus(String(e), true));
     hideBackstage();
     return;
   }
   try {
-    loadDoc(await invoke<DocInfo>("new_document", { path, cv: cv ? "ink" : null }));
+    loadDoc(await invoke<DocInfo>("new_document", { path, starter }));
   } catch (e) {
     setStatus(String(e), true);
   }
@@ -2141,7 +2213,8 @@ async function convertFolder(folder?: string) {
 $("#btn-file").addEventListener("click", () => void showBackstage());
 $("#bs-back").addEventListener("click", hideBackstage);
 for (const id of ["#bs-new", "#bs-new-big"]) $(id).addEventListener("click", () => void newDialog());
-for (const id of ["#bs-new-cv", "#bs-new-cv-big"]) $(id).addEventListener("click", () => void newDialog(true));
+for (const id of ["#bs-new-cv", "#bs-new-cv-big"]) $(id).addEventListener("click", () => void newDialog("cv"));
+document.querySelectorAll<HTMLElement>("[data-starter]").forEach((b) => b.addEventListener("click", () => void newDialog(b.dataset.starter as Starter)));
 for (const id of ["#bs-open", "#bs-open-big"]) $(id).addEventListener("click", () => void openDialog());
 $("#bs-save").addEventListener("click", async () => {
   await syncText();
@@ -2180,6 +2253,63 @@ $("#bs-info").addEventListener("click", () => {
     status: setStatus,
     showInFolder: (path) => void invoke("show_in_folder", { path }).catch((e) => setStatus(String(e), true)),
   });
+});
+
+$("#bs-versions").addEventListener("click", () => {
+  if (!hasDoc) return;
+  backstagePage("versions");
+  void showVersions($("#bs-versions-page"), {
+    current: () => editor.getJSON(),
+    sync: syncText,
+    restore: async (id) => {
+      await syncText();
+      loadDoc(await invoke<DocInfo>("restore_version", { id }));
+      setStatus("The version is restored. The text from before is kept in Version history.");
+    },
+    basePath: () => currentFile.replace(/\.(scrift|typedown)$/i, ""),
+    isCv: () => document.body.classList.contains("cv-mode"),
+    status: setStatus,
+  });
+});
+
+// ---- Help and the user's own words ----
+
+$("#bs-help").addEventListener("click", () => helpDialog(setStatus));
+
+void loadDictionary();
+window.addEventListener("focus", () => void loadDictionary());
+$("#btn-dictionary").addEventListener("click", () => {
+  const d = dialog("My words", { note: "Words the spell checker accepts, in English and Danish and in every document on this computer." });
+  const word = textInput("", "Add a word");
+  const list = document.createElement("div");
+  list.className = "word-list";
+  const change = (w: string, remove: boolean) => void changeDictionary(w, remove).then(show).catch((e) => setStatus(String(e), true));
+  const show = () => {
+    list.replaceChildren(
+      ...dictionaryWords().map((w) => {
+        const row = document.createElement("div");
+        const x = button("×", () => change(w, true), false, `Remove ${w}`);
+        x.className = "small";
+        x.setAttribute("aria-label", `Remove ${w}`);
+        row.append(w, x);
+        return row;
+      }),
+    );
+    if (!list.children.length) list.textContent = "No words yet. Right-click an underlined word and choose Add to dictionary.";
+  };
+  const add = () => {
+    if (word.value.trim()) change(word.value.trim(), false);
+    word.value = "";
+    word.focus();
+  };
+  word.addEventListener("keydown", (e) => e.key === "Enter" && add());
+  const row = document.createElement("div");
+  row.className = "row-tight";
+  row.append(word, button("Add", add));
+  d.body.append(row, list);
+  d.buttons.append(button("Close", d.close, true));
+  show();
+  word.focus();
 });
 
 // Save before the window closes; the working copy is then removed.
@@ -2305,12 +2435,16 @@ $("#btn-share").addEventListener("click", async () => {
   if (ok) await shareDocument().catch((e) => setStatus(String(e), true));
 });
 
-$("#btn-export").addEventListener("click", () => exportPdf(false));
-$("#btn-export-as").addEventListener("click", exportAsMenu);
+$("#btn-export").addEventListener("click", exportMenu);
 
 window.addEventListener("keydown", (e) => {
   const key = e.key.toLowerCase();
-  if (mod(e) && e.shiftKey && key === "e") {
+  if (cvMode && mod(e) && !e.altKey && (key === "z" || (key === "y" && !e.shiftKey)) && backstage.hidden && !document.querySelector(".modal-backdrop")) {
+    // The CV form has its own Undo: a box's own one would not know about
+    // added, moved and removed parts.
+    e.preventDefault();
+    commands[key === "y" || e.shiftKey ? "redo" : "undo"]();
+  } else if (mod(e) && e.shiftKey && key === "e") {
     e.preventDefault();
     void exportPdf(false);
   } else if (e.altKey && !mod(e) && (e.key === "=" || e.code === "Equal")) {
@@ -2325,9 +2459,12 @@ window.addEventListener("keydown", (e) => {
     // Word's footnote shortcut.
     e.preventDefault();
     footnoteDialog();
+  } else if (e.key === "F1") {
+    e.preventDefault();
+    helpDialog(setStatus);
   } else if (e.key === "F12") {
     e.preventDefault();
-    exportAsMenu();
+    exportMenu();
   } else if (mod(e) && e.shiftKey && key === "f") {
     e.preventDefault();
     void pickFigure();
@@ -2368,10 +2505,10 @@ window.addEventListener("keydown", (e) => {
 // Start: open the file this window was started for, or show the start screen.
 editor.setEditable(false);
 invoke<string | null>("startup_file").then(async (file) => {
-  if (file?.startsWith("new:") || file?.startsWith("new-cv:")) {
-    const cv = file.startsWith("new-cv:");
+  const fresh = /^new(?:-([a-z]+))?:(.*)$/s.exec(file ?? "");
+  if (fresh) {
     try {
-      loadDoc(await invoke<DocInfo>("new_document", { path: file.slice(cv ? 7 : 4), cv: cv ? "ink" : null }));
+      loadDoc(await invoke<DocInfo>("new_document", { path: fresh[2], starter: fresh[1] }));
     } catch (e) {
       setStatus(String(e), true);
       void showBackstage();

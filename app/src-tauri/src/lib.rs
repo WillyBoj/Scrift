@@ -10,7 +10,7 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use base64::Engine as _;
 use scrift_core::layout::Layout;
-use scrift_core::{Engine, Problem, assets, bib, convert, cv, package, template};
+use scrift_core::{Engine, Problem, assets, bib, convert, cv, locate, package, starters, template};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder, Window};
@@ -23,6 +23,7 @@ mod r;
 mod references;
 mod spell;
 mod spell_backend;
+mod versions;
 
 use documents::OpenDoc;
 
@@ -69,6 +70,9 @@ struct DocSettings {
     /// Design and Layout tab settings. Missing in older documents: Paper.
     #[serde(default)]
     layout: Option<Layout>,
+    /// The name of the document's version history on this computer.
+    #[serde(default)]
+    history_id: Option<String>,
 }
 
 impl DocSettings {
@@ -191,13 +195,7 @@ fn doc_info(doc: &mut OpenDoc, recovered: bool) -> Result<DocInfo, String> {
                 ]})
             }),
     };
-    // Only the languages Scrift knows, whatever the file says.
-    doc.language = if DocSettings::load(folder).language.as_deref() == Some("da") {
-        "da"
-    } else {
-        "en"
-    }
-    .into();
+    doc.language = language_of(folder);
     Ok(DocInfo {
         file: doc.file.display().to_string(),
         name: doc.name(),
@@ -206,6 +204,16 @@ fn doc_info(doc: &mut OpenDoc, recovered: bool) -> Result<DocInfo, String> {
         language: doc.language.clone(),
         export_suggestion: export_suggestion(doc),
     })
+}
+
+/// A document's language: only those Scrift knows, whatever the file says.
+fn language_of(folder: &Path) -> String {
+    if DocSettings::load(folder).language.as_deref() == Some("da") {
+        "da"
+    } else {
+        "en"
+    }
+    .into()
 }
 
 /// File endings of Scrift documents: `.scrift`, and `.typedown` from
@@ -282,6 +290,10 @@ fn open_here(
     {
         r::remove_unused_plots(&doc.folder, &content.to_string());
     }
+    versions::attach(&mut doc);
+    if !create {
+        versions::opened(&doc);
+    }
     documents::add_recent(&doc.file);
     if let Some(w) = app.get_webview_window(label) {
         let _ = w.set_title(&format!("{} — Scrift", doc.name()));
@@ -322,24 +334,43 @@ fn open_document(
 }
 
 /// Creates a new document at `path` (chosen in a save dialog) in this window.
-/// With `cv` (a CV design), the new document is a CV with sample content.
+/// With `starter`, it starts from one of the start screen's documents: `cv`
+/// (a CV with sample content), `paper`, `thesis`, `report` or `example`.
 #[tauri::command]
 fn new_document(
     app: AppHandle,
     window: Window,
     state: State<AppState>,
     path: String,
-    cv: Option<String>,
+    starter: Option<String>,
 ) -> Result<DocInfo, String> {
-    let mut info = open_here(&app, &state, window.label(), with_extension(path), true)?;
-    if let Some(design) = cv {
-        let doc = cv::sample_doc(&design);
-        let mut guard = state.docs.lock().unwrap();
-        let open = guard.get_mut(window.label()).ok_or("No document is open")?;
-        save_json(open, &doc)?;
-        documents::save(open)?;
-        info.doc = Some(doc);
+    let path = with_extension(path);
+    if starter.as_deref() == Some("example") {
+        if focus_if_open(&app, &state, &path, "") {
+            return Err("already-open".into());
+        }
+        write_whole(&path, starters::EXAMPLE)?;
+        return open_here(&app, &state, window.label(), path, false);
     }
+    let mut info = open_here(&app, &state, window.label(), path, true)?;
+    let (doc, layout) = match starter.as_deref() {
+        Some("cv") => (cv::sample_doc("ink"), None),
+        Some(id) => match starters::starter(id, &info.name) {
+            Some(s) => (s.doc, Some(s.layout)),
+            None => return Ok(info),
+        },
+        None => return Ok(info),
+    };
+    let mut guard = state.docs.lock().unwrap();
+    let open = guard.get_mut(window.label()).ok_or("No document is open")?;
+    if layout.is_some() {
+        let mut settings = DocSettings::load(&open.folder);
+        settings.layout = layout;
+        settings.save(&open.folder)?;
+    }
+    save_json(open, &doc)?;
+    documents::save(open)?;
+    info.doc = Some(doc);
     Ok(info)
 }
 
@@ -350,7 +381,7 @@ fn open_window(
     state: State<AppState>,
     path: Option<String>,
     create: Option<bool>,
-    cv: Option<bool>,
+    starter: Option<String>,
 ) -> Result<(), String> {
     if let Some(p) = &path
         && !create.unwrap_or(false)
@@ -361,30 +392,24 @@ fn open_window(
     new_window(
         &app,
         &state,
-        path.map(|p| {
-            (
-                PathBuf::from(p),
-                create.unwrap_or(false),
-                cv.unwrap_or(false),
-            )
-        }),
+        path.map(|p| (PathBuf::from(p), create.unwrap_or(false), starter)),
     )
 }
 
 fn new_window(
     app: &AppHandle,
     state: &AppState,
-    file: Option<(PathBuf, bool, bool)>,
+    file: Option<(PathBuf, bool, Option<String>)>,
 ) -> Result<(), String> {
     let n = state.next_window.fetch_add(1, Ordering::SeqCst) + 1;
     let label = format!("doc-{n}");
-    if let Some((path, create, new_cv)) = file {
+    if let Some((path, create, starter)) = file {
         // A new window creating a file gets the path with a marker
-        // (`new-cv:` for a new CV).
+        // (`new-cv:` for a new CV, `new-thesis:` for a thesis…).
         let path = if create {
             PathBuf::from(format!(
-                "{}{}",
-                if new_cv { "new-cv:" } else { "new:" },
+                "new{}:{}",
+                starter.map(|s| format!("-{s}")).unwrap_or_default(),
                 with_extension(path.display().to_string()).display()
             ))
         } else {
@@ -406,7 +431,11 @@ fn new_window(
 #[tauri::command]
 fn save_now(window: Window, state: State<AppState>) -> Result<documents::Saved, String> {
     with_doc(&state, &window, |doc| {
-        let saved = documents::save(doc)?;
+        let changed = doc.dirty;
+        let mut saved = documents::save(doc)?;
+        if changed {
+            saved.notice = versions::after_save(doc, false);
+        }
         if saved.conflict.is_some() {
             documents::add_recent(&doc.file);
         }
@@ -453,6 +482,10 @@ fn save_as(
         doc.file = target.clone();
         doc.file_stamp = documents::stamp(&target);
         doc.dirty = false;
+        // A document of its own from here on, also in its history.
+        versions::attach(doc);
+        doc.dirty = true;
+        documents::save(doc)?;
         documents::add_recent(&target);
         if let Some(w) = app.get_webview_window(window.label()) {
             let _ = w.set_title(&format!("{} — Scrift", doc.name()));
@@ -461,6 +494,7 @@ fn save_as(
             file: target.display().to_string(),
             name: doc.name(),
             conflict: None,
+            notice: None,
         })
     })
 }
@@ -554,6 +588,56 @@ fn save_document(window: Window, state: State<AppState>, doc: Value) -> Result<S
     })
 }
 
+/// The document as Typst. `markers`: with the invisible marks the preview
+/// uses to find its way back to the text.
+fn typst_source(open: &mut OpenDoc, doc: &Value, markers: bool) -> String {
+    // A CV is typeset from its own layout, not the document's.
+    if let Some(block) = cv::block_of(doc) {
+        return cv_source(&open.folder, &cv::Cv::of(&block["attrs"]));
+    }
+    let options = convert::Options {
+        markers,
+        ..convert_options(open)
+    };
+    // Crops from the image library go onto the figures that use them.
+    let cropped = assets::apply_crops(doc, &open.folder);
+    template::document(
+        &convert::to_typst_with(&cropped, &options),
+        &options.layout,
+        &open.language,
+    )
+}
+
+/// The document as a PDF, for backup copies and saving earlier versions.
+fn pdf_bytes(open: &mut OpenDoc, doc: &Value) -> Result<Vec<u8>, String> {
+    let source = typst_source(open, doc, false);
+    let first = |p: Vec<Problem>| {
+        p.first()
+            .map(|p| p.message.clone())
+            .unwrap_or_else(|| "The document could not be typeset".into())
+    };
+    let compiled = open.engine.compile(&source).map_err(first)?;
+    Engine::pdf_bytes_as(&compiled, false).map_err(first)
+}
+
+/// What is at a point of the typeset pages (click the preview to jump to
+/// the text); `x` and `y` are shares of the page's width and height.
+#[tauri::command]
+fn locate_click(
+    window: Window,
+    state: State<AppState>,
+    page: usize,
+    x: f64,
+    y: f64,
+) -> Result<Option<locate::Hit>, String> {
+    with_doc(&state, &window, |open| {
+        Ok(open
+            .last
+            .as_ref()
+            .and_then(|compiled| locate::hit(compiled, page, x, y)))
+    })
+}
+
 /// Saves the document if it changed, converts it to Typst and compiles it.
 /// With `pages`, also returns the preview pages (skipped when the preview
 /// is hidden and only an export is wanted).
@@ -570,27 +654,7 @@ fn compile(
     save_json(open, &doc)?;
 
     let start = Instant::now();
-    let layout = DocSettings::load(&open.folder)
-        .layout
-        .unwrap_or_default()
-        .sanitized();
-    let options = convert::Options {
-        lang: open.language.clone(),
-        bibliography: sync_bibliography(open),
-        layout: layout.clone(),
-        markers: true,
-    };
-    // Crops from the image library go onto the figures that use them.
-    let cropped = assets::apply_crops(&doc, &open.folder);
-    let source = match cv::block_of(&doc) {
-        // A CV is typeset from its own layout, not the document's.
-        Some(block) => cv_source(&open.folder, &cv::Cv::of(&block["attrs"])),
-        None => template::document(
-            &convert::to_typst_with(&cropped, &options),
-            &layout,
-            &open.language,
-        ),
-    };
+    let source = typst_source(open, &doc, true);
     let words = convert::word_count(&doc);
     // Line numbers refer to generated source, which the user never sees.
     let strip_lines = |mut problems: Vec<Problem>| {
@@ -1794,31 +1858,8 @@ fn open_math_help(app: AppHandle) -> Result<(), String> {
         .map_err(|e| format!("Could not open the browser: {e}"))
 }
 
-/// Saves an editable Word copy (.docx) of the document at `path`.
-#[tauri::command]
-fn export_word(
-    window: Window,
-    state: State<AppState>,
-    doc: Value,
-    path: String,
-) -> Result<ExportResult, String> {
-    if cv::block_of(&doc).is_some() {
-        return Err("A CV is exported as a PDF only".into());
-    }
-    let mut guard = state.docs.lock().unwrap();
-    let open = guard.get_mut(window.label()).ok_or("No document is open")?;
-    save_json(open, &doc)?;
-    let start = Instant::now();
-    let mut target = PathBuf::from(path);
-    if target
-        .extension()
-        .map(|e| !e.eq_ignore_ascii_case("docx"))
-        .unwrap_or(true)
-    {
-        let mut name = target.file_name().unwrap_or_default().to_os_string();
-        name.push(".docx");
-        target.set_file_name(name);
-    }
+/// The document as a Word file.
+fn word_bytes(open: &mut OpenDoc, doc: &Value) -> Result<Vec<u8>, String> {
     let settings = DocSettings::load(&open.folder);
     let layout = settings.layout.clone().unwrap_or_default().sanitized();
     let bib = sync_bibliography(open);
@@ -1859,10 +1900,39 @@ fn export_word(
             engine.rasterize(src, width)
         }
     };
-    let cropped = assets::apply_crops(&doc, &folder);
+    let cropped = assets::apply_crops(doc, &folder);
     let bytes = scrift_core::docx::export(&cropped, &folder, &options, &mut raster)?;
     // The engine typeset a picture; the next preview typesets the document again.
     open.last = None;
+    Ok(bytes)
+}
+
+/// Saves an editable Word copy (.docx) of the document at `path`.
+#[tauri::command]
+fn export_word(
+    window: Window,
+    state: State<AppState>,
+    doc: Value,
+    path: String,
+) -> Result<ExportResult, String> {
+    if cv::block_of(&doc).is_some() {
+        return Err("A CV is exported as a PDF only".into());
+    }
+    let mut guard = state.docs.lock().unwrap();
+    let open = guard.get_mut(window.label()).ok_or("No document is open")?;
+    save_json(open, &doc)?;
+    let start = Instant::now();
+    let mut target = PathBuf::from(path);
+    if target
+        .extension()
+        .map(|e| !e.eq_ignore_ascii_case("docx"))
+        .unwrap_or(true)
+    {
+        let mut name = target.file_name().unwrap_or_default().to_os_string();
+        name.push(".docx");
+        target.set_file_name(name);
+    }
+    let bytes = word_bytes(open, &doc)?;
     // Written beside the target first, so a failed save never leaves half a file.
     let tmp = target.with_extension("docx.part");
     fs::write(&tmp, &bytes)
@@ -1976,6 +2046,7 @@ fn open_project_page(app: AppHandle, page: String) -> Result<(), String> {
     let url = match page.as_str() {
         "home" => "https://github.com/WillyBoj/Scrift",
         "issues" => "https://github.com/WillyBoj/Scrift/issues",
+        "guide" => "https://github.com/WillyBoj/Scrift/blob/main/docs/GUIDE.md",
         "releases" => "https://github.com/WillyBoj/Scrift/releases",
         "languagetool" => "https://languagetool.org",
         _ => return Err("Unknown page".into()),
@@ -2021,7 +2092,7 @@ fn open_system_file(app: &AppHandle, file: PathBuf) {
         return;
     }
     if !focus_if_open(app, &state, &file, "") {
-        let _ = new_window(app, &state, Some((file, false, false)));
+        let _ = new_window(app, &state, Some((file, false, None)));
     }
 }
 
@@ -2099,6 +2170,19 @@ pub fn run() {
             forget_recent,
             convert_folder,
             compile,
+            locate_click,
+            versions::list_versions,
+            versions::keep_version,
+            versions::rename_version,
+            versions::delete_version,
+            versions::version_text,
+            versions::save_version_as,
+            versions::restore_version,
+            versions::backup_info,
+            versions::set_backup_settings,
+            versions::back_up_now,
+            spell::get_dictionary,
+            spell::change_dictionary,
             import_figure,
             import_figure_bytes,
             list_assets,

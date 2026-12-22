@@ -1211,6 +1211,132 @@ body.cv-mode #words, body.cv-mode #lang-status { display: none !important; }
 .info-facts .bs-lead { font-size: 13px; margin-bottom: 10px; }
 .info-props .bs-lead { font-size: 13px; }
 
+/* Start screen: templates */
+.bs-starters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; max-width: 760px; }
+.bs-starters button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+.bs-starters button:hover { border-color: var(--accent); }
+.bs-starters .mini { margin-bottom: 6px; }
+.bs-starters button > span:last-child { color: var(--muted); font-size: 12px; line-height: 1.4; }
+
+/* Preview: click to go to the text */
+.preview-pane .page { cursor: pointer; }
+.preview-pane.stale .page, .cv-mode .preview-pane .page { cursor: default; }
+.tiptap .jumped-to { background: color-mix(in srgb, var(--p-accent, #8a6d3b) 18%, transparent); }
+
+/* File → Version history */
+.vh-top { margin: 20px 0 16px; }
+.vh-top input { width: 280px; padding: 6px 9px; }
+.vh-cols { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; max-width: 1100px; }
+.vh-list { max-height: 460px; overflow: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 6px; }
+.vh-list h3 { margin: 10px 8px 4px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.vh-list .bs-lead { padding: 10px; font-size: 13px; }
+.vh-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 8px; width: 100%; text-align: left; padding: 7px 8px; border: 0; background: none; border-radius: 6px; font-size: 13px; }
+.vh-row:hover { background: var(--row-hover); }
+.vh-row.active { background: var(--hover); box-shadow: inset 3px 0 0 var(--accent); }
+.vh-row .vh-time { font-variant-numeric: tabular-nums; }
+.vh-row b { font-weight: 600; overflow-wrap: anywhere; }
+.vh-row .vh-words { grid-column: 2; color: var(--muted); font-size: 12px; }
+.vh-detail h2 { margin-top: 4px; }
+.vh-detail h3 { font-size: 13px; margin: 18px 0 4px; }
+.vh-diff { max-height: 360px; overflow: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 16px; font-size: 13.5px; line-height: 1.5; }
+.vh-diff p { margin: 8px 0; overflow-wrap: anywhere; }
+.vh-diff .vh-same { color: var(--muted); }
+.vh-diff .vh-gap { color: var(--muted); text-align: center; }
+.vh-diff .vh-new, .vh-diff ins, .vh-key ins { background: color-mix(in srgb, #2e8b57 22%, transparent); text-decoration: none; border-radius: 3px; }
+.vh-diff .vh-gone, .vh-diff del, .vh-key del { background: color-mix(in srgb, #c0392b 20%, transparent); text-decoration: line-through; border-radius: 3px; }
+.vh-key { margin: 0 0 8px; }
+.vh-key ins, .vh-key del { padding: 1px 5px; }
+.vh-backup { max-width: 1100px; margin-top: 36px; padding-bottom: 40px; }
+.vh-backup .bs-lead { margin-bottom: 12px; }
+.vh-set { border: 0; padding: 0; margin: 10px 0 0; }
+.vh-set:disabled { opacity: 0.55; }
+.vh-setting .row-tight { gap: 10px; }
+.vh-setting { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; min-height: 34px; font-size: 13px; }
+.modal-note.error { color: var(--error); }
+
+/* Help and My words */
+.help-list { max-height: 420px; overflow: auto; }
+.help-list h3 { font-size: 13px; margin: 14px 0 4px; }
+.help-list dl { display: grid; grid-template-columns: 1fr 190px; gap: 5px 20px; margin: 0; font-size: 13px; }
+.help-list dd { margin: 0; color: var(--muted); }
+.word-list { max-height: 300px; overflow: auto; font-size: 13px; color: var(--text); }
+.word-list > div { display: flex; justify-content: space-between; align-items: center; padding: 3px 4px; border-bottom: 1px solid var(--border); }
+.bs-main-card { flex: 0 0 380px; background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.bs-main-card b { font-size: 17px; }
+.bs-main-card span { color: var(--on-brand); opacity: 0.85; }
+.bs-main-card:hover { background: var(--brand); filter: brightness(1.12); }
+.bs-cv { color: var(--muted); font-size: 12.5px; margin: 22px 0 0; max-width: 760px; }
+.bs-cv .link-btn { font-size: inherit; padding: 0; }
+/* Undo and Redo, always at hand in the title bar */
+.title-undo { display: flex; gap: 2px; }
+.title-btn { display: grid; place-items: center; width: 30px; height: 28px; padding: 0; border-color: transparent; background: transparent; }
+
+/* The ribbon in smaller windows: tighter first, then a second row (never cut off) */
+.ribbon { height: auto; }
+.ribbon .col-tight .sb { height: 24px; }
+@media (max-width: 1320px) {
+  .group { padding: 0 7px; }
+  .styles-gallery button { width: 54px; font-size: 10px; }
+  .fmt-font-name { width: 130px; }
+  .ribbon .rb { padding: 6px 5px; }
+  .ribbon .tbl-look select { width: 112px; }
+}
+[data-panel="table"] .field.cap { font-size: 12px; }
+.ribbon .danger { color: var(--error); }
+.ribbon .danger:hover { background: color-mix(in srgb, var(--error) 12%, transparent); }
+
+/* Side panes give way before the text does (the widths panes.ts counts with) */
+.panes > aside { flex: 0 1 auto; }
+#nav { min-width: 160px; }
+#library { min-width: 220px; }
+#comments { min-width: 200px; }
+#nav, #preview { flex-shrink: 1 !important; }
+.editor-pane { min-width: 340px; }
+.preview-pane { min-width: 200px; }
+.editor-pane.narrow { padding-left: 12px; padding-right: 12px; }
+.editor-pane.narrow .tiptap { padding-left: 28px; padding-right: 28px; }
+
+/* Buttons on a figure: a second row when they don't fit */
+.tiptap .figure-header { flex-wrap: wrap; row-gap: 4px; }
+.tiptap .figure-header button { white-space: nowrap; flex: none; }
+.tiptap .figure-title { flex: 1 1 60px; }
+
+/* Numbers in the text, as in the PDF (numbers.ts) */
+.tiptap :is(h1, h2, h3, h4).numbered::before { content: var(--number); margin-right: 0.5em; color: var(--p-muted); font-variant-numeric: tabular-nums; }
+.tiptap .figure-card.numbered figcaption::before,
+.tiptap .table-figure.numbered .table-caption::before { content: var(--number); margin-right: 0.35em; font-weight: 600; color: var(--p-muted); }
+.tiptap .figure-card.numbered.is-empty figcaption::before { content: var(--number) " Write a caption…"; font-weight: 400; }
+.tiptap .outline-block.numbered .outline-head::before { content: var(--number); margin-right: -4px; color: var(--p-muted); }
+
+/* A dialog taller than the window scrolls, with its buttons always in view */
+.modal.layout-dialog > .modal-foot { position: sticky; bottom: -18px; z-index: 1; margin: 0 -20px -18px; padding: 10px 20px 18px; background: var(--panel); }
+.modal.signature-dialog > .modal-foot { border-top: 1px solid var(--border); }
+
+/* What an export did, under the Export button */
+.notice {
+  position: fixed; right: 12px; z-index: 45; width: 320px; padding: 12px 14px; display: grid; grid-template-columns: 1fr auto; gap: 10px 8px;
+  background: var(--panel); border: 1px solid var(--accent); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); font-size: 13px;
+}
+.notice p { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.notice.is-error { border-color: var(--error); }
+.notice.is-error p { color: var(--error); font-weight: 500; }
+.notice .icon-x { align-self: start; }
+.notice-actions { grid-column: 1 / -1; display: flex; gap: 6px; }
+
+/* CV → designs, each with a small picture */
+.ribbon .cv-design {
+  width: 62px; height: 72px; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px;
+  padding: 4px 0 3px; font-size: 11px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+}
+.ribbon .cv-design:hover { border-color: var(--border-strong); background: var(--surface); }
+.ribbon .cv-design.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--surface); color: var(--text); }
+.cv-mini { width: 34px; height: 44px; background: #fff; stroke: none; box-shadow: 0 0 0 1px #d8d2cb; }
+.cv-mini .ink { fill: #3a332e; }
+.cv-mini .line { fill: #c9c1b8; }
+.cv-mini .side { fill: #e6e2dd; }
+.cv-mini .band { fill: #6b5e55; }
+.cv-mini .dot { fill: #e6ded7; }
+
 /* ---- R in the report ---- */
 .tiptap .r-block { margin: 1em 0; border: 1px solid var(--p-border); border-radius: 8px; background: var(--p-bg); overflow: hidden; }
 .tiptap .r-block.ProseMirror-selectednode { outline: 2px solid var(--p-accent); }

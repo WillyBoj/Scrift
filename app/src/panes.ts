@@ -88,6 +88,43 @@ export function setupSplitters() {
   });
 }
 
+/** The least width of the text and of the preview (also in style.css). */
+const TEXT_MIN = 340;
+const PREVIEW_MIN = 200;
+
+/**
+ * Keeps room for the text: when the navigation, image and comment panes
+ * don't all fit, the one just opened stays and the others close (the
+ * navigation pane first). `close` closes each pane.
+ */
+export function setupSidePanes(close: { nav: () => void; library: () => void; comments: () => void }) {
+  const panes = document.querySelector<HTMLElement>("#panes")!;
+  const editor = document.querySelector<HTMLElement>(".editor-pane")!;
+  const side = (["nav", "library", "comments"] as const).map((id) => ({ id, el: document.querySelector<HTMLElement>(`#${id}`)! }));
+  const shown = (el: HTMLElement) => el.getClientRects().length > 0;
+  const buttons = { nav: "nav", library: "library", comments: "toggleComments" };
+  const makeRoom = (opened?: HTMLElement) => {
+    // No text on screen (Preview only, or the window is minimised).
+    if (!shown(editor) || !panes.clientWidth) return;
+    const need = () =>
+      TEXT_MIN + (panes.classList.contains("view-split") ? PREVIEW_MIN : 0) + side.reduce((sum, { el }) => sum + (shown(el) ? parseFloat(getComputedStyle(el).minWidth) || 0 : 0), 0);
+    for (const { id, el } of side) {
+      if (need() <= panes.clientWidth) return;
+      if (el !== opened && shown(el)) close[id]();
+    }
+  };
+  new MutationObserver((records) => {
+    for (const { id, el } of side) {
+      document.querySelectorAll(`.ribbon [data-cmd="${buttons[id]}"]`).forEach((b) => b.classList.toggle("active", !el.hidden));
+    }
+    const opened = records.map((r) => r.target as HTMLElement).filter((el) => !el.hidden).pop();
+    if (opened) makeRoom(opened);
+  }).observe(panes, { subtree: true, attributeFilter: ["hidden"] });
+  new ResizeObserver(() => makeRoom()).observe(panes);
+  // A narrow page has narrower margins, so the lines stay readable.
+  new ResizeObserver(() => editor.classList.toggle("narrow", editor.clientWidth < 460)).observe(editor);
+}
+
 const ZOOMS = [50, 60, 70, 75, 80, 90, 100, 110, 125, 150, 175, 200];
 
 /** Zoom of the editor page (not the preview). */

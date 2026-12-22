@@ -9,11 +9,20 @@ A tour of everything Scrift does, tab by tab. For installing, see the
 - Scrift was called Typedown before; documents from then end in
   `.typedown`. They open, save and convert exactly as `.scrift` files do
   (double-click works too), and keep their ending.
-- **File** (blue tab): New (Ctrl+N), New CV (see [CVs](#cvs)), Open (Ctrl+O), Save (Ctrl+S), Save
+- **File** (blue tab): New document (Ctrl+N), Open (Ctrl+O), Save (Ctrl+S), Save
   as, Close, and your recent documents. **About & updates** shows the
   version, looks for a new one at once and installs it (Install and
-  restart), and links to the website and to report a problem. When Scrift starts without a
+  restart), and links to the website and to report a problem. **New CV**
+  further down makes a CV from a form (see [CVs](#cvs)). When Scrift starts without a
   document, the same screen is the start screen.
+- **Start from a template** (start screen): *Paper*, *Thesis* and *Report*
+  come with the usual sections in place, a matching design and a note in
+  italics on what goes where; write over the notes. *Example paper* is a
+  finished paper to look around in: you get a copy of your own.
+- **Help** (F1, or File → Help) lists the keyboard shortcuts, with a search,
+  and opens this guide.
+- **Undo** and **Redo** are the two arrows at the top left, on every tab and
+  in CVs.
 - **Each document has its own window**, as in Word. Opening a document that
   is already open brings its window forward. Double-clicking a `.scrift`
   file in Explorer opens it.
@@ -27,6 +36,29 @@ A tour of everything Scrift does, tab by tab. For installing, see the
 - If the file was changed on another PC while you had it open (OneDrive
   synced a newer version), Scrift never overwrites it: your version is
   saved next to it as "*name* (my version *date*).scrift".
+- **Version history** (File → Version history): Scrift keeps earlier
+  versions of each document by itself, when you open it, about every ten
+  minutes while you work, and when you close it. *Save a version now* keeps
+  one under a name, such as "Sent to supervisor".
+  - Pick a version to see what has changed since then. **Restore this
+    version** brings it back; the text as it was just before is kept as a
+    version too, so you can always go back. **Save as a file** saves the
+    version as a Scrift document, a PDF or a Word document of its own.
+  - All versions from the last day are kept, then the last of each day for
+    a month, then one a week. Versions with a name stay until you delete them.
+  - The versions are kept on this computer, not in the `.scrift` file:
+    sending the file never sends old drafts, and another PC has a history
+    of its own. They follow the file when you move or rename it.
+  - A document you edit together with others can't be restored over
+    everyone's text; save the version as a file instead.
+- **Backup copies** (on the same page, off until you turn them on): ordinary
+  files in a folder you choose. Choose the format (**Scrift**, **PDF**,
+  **Word**, or several), how often (each time you close the document, every
+  hour, or once a day) and how many to keep of each document. *Make a copy
+  now* makes one at once. The settings are for all your documents. Each
+  document gets a folder of its own there, and Scrift only ever deletes
+  copies it made itself. If a copy can't be made, saving still works and
+  Scrift tells you.
 - Documents from earlier Scrift versions (folders ending in `.scrift`):
   **File → Open old document folder** makes a single file next to the
   folder and leaves the folder as it was.
@@ -44,8 +76,8 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   Paragraphs are not indented unless you ask: **Tab** indents the first
   line of a paragraph and **Shift+Tab** takes it out, as in Word (in lists
   and tables Tab works as before).
-  **Styles → Modify** opens the style editor (or right-click a style in
-  the gallery to change just that one); **Numbers** sets the heading
+  **Styles → Edit styles** opens the style editor (or right-click a style in
+  the gallery to change just that one); **Heading numbers** sets the heading
   numbers, how many levels are numbered, and chapters on new pages.
 - **Insert** tab, in Word's order: *Pages* (front page, page break),
   *Tables*, *Illustrations* (figure, figure panels, drawing, image
@@ -60,7 +92,7 @@ A tour of everything Scrift does, tab by tab. For installing, see the
 - **Table** tab (appears when the cursor is in a table): add and delete rows
   and columns, merge and split cells (drag across cells to select them),
   header row, alignment, style (Three lines, Striped, Grid), text size,
-  width (fit, 50 %, 75 %, full) and placement (in the text, or at the top or
+  width (fit, 50 %, 75 %, full) and position (in the text, or at the top or
   bottom of a page). **Shading** fills the selected cells or the whole row
   or column. **Line below** (the button after Shading, or right-click) puts
   a line under the cursor's row, for example to separate groups of rows;
@@ -183,13 +215,16 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   - **Cross-reference** (Ctrl+Shift+R): refer to a figure, a captioned
     table or a heading. It shows "Figure 2" and renumbers when things move.
     A reference to something deleted shows ??.
-  - **Table of contents**, **List of figures**, **List of tables**.
+  - **Table of contents**, **List of figures**, **List of tables**;
+    **Contents design** sets how they look.
+- The numbers of headings, figures and tables are shown in the text while
+  you write, as in the PDF. Scrift keeps them right by itself.
 - Click the grey bar of a figure to select it, then cut, copy, delete or
   drag it.
 - **Preview** button (Ctrl+\\): hide the typeset pages. While hidden,
   Scrift only saves, so typing in long documents stays fast; showing the
   preview again or exporting typesets everything first.
-- **Review** tab: document language (English or Dansk) for spell checking,
+- **Review** tab: document language (English or Dansk; also in the status bar) for spell checking,
   hyphenation and words like "Figure"/"Figur"; spell check on or off.
   Spell checking uses the system's own spell checker. On Windows, add
   Danish under *Windows Settings → Time & language → Language & region*
@@ -198,7 +233,10 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   Scrift tells the spell checker the document's language, so an English
   document is checked in English on a Danish PC too, also after spell
   check is turned off and on. Right-click an underlined word for
-  suggestions or **Ignore all**. If the system has no dictionary for the
+  suggestions, **Add to dictionary** or **Ignore all** (until Scrift
+  closes). Words in the dictionary are accepted in English and Danish, in
+  every document on this computer; **My words** (Review tab) lists them, to
+  add more or take some out. If the system has no dictionary for the
   language, Scrift falls back to the webview's own checking.
 - **Grammar** (Review tab): grammar mistakes get a blue double underline
   and style suggestions a dotted one. Right-click one to see what is wrong
@@ -243,10 +281,13 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   stays white, like paper, and the PDF never changes.
 - **View** tab: editor and preview side by side, or either one alone, and
   the **Navigation** pane listing the headings (click one to go there).
-- **Export PDF** (Ctrl+Shift+E) saves the PDF in your Downloads folder,
-  named after the document; exporting again replaces it. **Export as**
-  (F12) offers a PDF, a **PDF/A for archiving** or a Word document, and
-  asks for a name and folder every time. PDF/A (PDF/A-2b) is the format
+  In a small window, opening a pane closes another one when there would be
+  too little room for the text.
+- **Export** (F12) opens a menu. **PDF to Downloads** (Ctrl+Shift+E) saves
+  the PDF in your Downloads folder, named after the document; exporting
+  again replaces it. The other choices, a PDF, a **PDF/A for archiving** or
+  a Word document, ask for a name and folder every time. A message then
+  offers to open the file or show its folder. PDF/A (PDF/A-2b) is the format
   many universities require for theses: fonts are embedded and the file
   stays readable for decades. PDF figures can't go into a PDF/A file as
   they are, so Scrift converts them to vector drawings for it: they stay
@@ -255,13 +296,13 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   into a new `.scrift` file next to it (the Word file is not changed):
   headings, lists, tables with merged cells, pictures with captions,
   footnotes and Word cross-references come across; a short report lists
-  anything left behind (equations are converted, text boxes are left out).
+  anything left behind (equations are converted).
   Citations made with Zotero, Mendeley or EndNote, or with Word's own
   References → Insert Citation, become Scrift citations (with their page
   numbers), the works they cite go into the reference library, and the
   reference list becomes Scrift's own. The citation style comes along
   when Scrift has it (Zotero and Word's own).
-  **Export as → Word document** saves an editable Word copy for
+  **Export → Word document** saves an editable Word copy for
   co-authors: Word heading styles, a real table of contents, captions and
   cross-references Word can update, pictures, and citations in your style.
 - **Footnotes**: Insert → Footnote (Ctrl+Alt+F). Click the number to edit.
@@ -309,12 +350,12 @@ A tour of everything Scrift does, tab by tab. For installing, see the
   - Whole figures, tables and equations, and splitting or joining
     paragraphs, are not tracked: they change directly.
 - **Layout** tab: pick a design (Paper, Journal, Thesis, Report) to restyle
-  the whole document at once; **Undo** in the status bar takes it back.
+  the whole document at once; **Undo** beside the message in the status bar takes it back.
   Then change paper size, margins, 1–3 columns and the title page by hand.
   **Page numbers** shows small pages to pick where the number goes, how it
   looks ("Page 3 of 12") and whether the first page has one.
   Everything is saved in the document.
-- **Styles** (Home → Styles → Modify): font (bundled: New Computer Modern,
+- **Styles** (Home → Styles → Edit styles): font (bundled: New Computer Modern,
   Libertinus, Source Serif 4, Source Sans 3; or any font installed on the
   PC; *Use for all headings* sets the headings at once), size, colour, bold/italic/small caps,
   alignment, spacing, first-line indent and line spacing of body text,
@@ -328,7 +369,8 @@ A tour of everything Scrift does, tab by tab. For installing, see the
 - **Reference list**: the title is a numbered Heading 1 (in the contents
   and the navigation pane) unless you turn that off.
 - The preview keeps its place while you write and follows the cursor to
-  the page it is on.
+  the page it is on. **Click anywhere on a typeset page** to go to that
+  place in the text (not in a CV, which is a form).
 - **Edit together** (Review → Edit together): several people edit the same
   document through OneDrive. Scrift makes a folder next to the document
   (`<name>.scrift-shared`); keep both in a OneDrive folder you share with
@@ -449,6 +491,8 @@ the list at its top.
 - *Attach a file* stores a copy inside the document, read with
   `attached_file("data.csv")`. Everyone who gets the document gets the
   data too, so don't attach data about persons that others may not see.
+  Earlier versions (File → Version history) keep an attached file on this
+  computer, also after you remove it from the document.
 
 The same goes for what you print: a table of single persons in the results
 is in the document and in the PDF.
@@ -493,7 +537,7 @@ is shown first, and you are asked whether to run it. A startup file
   and *One page*. **New version** copies the one shown. Each version has
   its own layout and its own choice of what is shown: untick **Show** on a
   section, entry, skill or line to leave it out of this version only. The
-  text is written once, so a correction shows in every version. Export PDF
+  text is written once, so a correction shows in every version. Export
   exports the version shown.
 - **Designs** (CV tab): Ink, Margin, Bold and Column are starting points.
   Picking one changes the look of the version shown and keeps where the
@@ -534,8 +578,9 @@ is shown first, and you are asked whether to run it. A startup file
 | Ctrl+Shift+R | Insert cross-reference |
 | Ctrl+K | Insert or edit a link |
 | Ctrl+\\ | Show or hide the preview |
-| Ctrl+Shift+E | Export PDF |
-| F12 | Export as (PDF, PDF/A or Word) |
+| F1 | Help: the shortcuts and the user guide |
+| Ctrl+Shift+E | Export the PDF to Downloads |
+| F12 | Export menu (PDF, PDF/A or Word) |
 | Ctrl+N | New document |
 | Ctrl+O | Open document |
 | Ctrl+S | Save now |

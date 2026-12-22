@@ -28,8 +28,9 @@ as in LaTeX, without writing any code.
 
 **Writing.** A Word-style editor with a ribbon, styles (Title, Heading 1–4,
 Body text, Quote), fonts, lists, footnotes, comments, track changes, find
-and replace, spelling and grammar checking, and a navigation pane. Documents are single `.scrift` files that save
-automatically. The app has light and dark modes and a choice of colours.
+and replace, spelling and grammar checking, and a navigation pane. Click the typeset page to jump to that place
+in the text. Documents are single `.scrift` files that save
+automatically, with a version history to go back in and optional backup copies as Scrift, PDF or Word. The app has light and dark modes and a choice of colours.
 
 **Layout.** A design (Paper, Journal, Thesis or Report) sets fonts, headings,
 margins and columns for the whole document, and each style can be adjusted.
@@ -190,7 +191,7 @@ library can be exported as `.bib`, `.ris` or a Word source list.
 
 ![The reference library](docs/images/references.png)
 
-**Export.** Export PDF saves the PDF to Downloads. Export as can also make a
+**Export.** Export saves the PDF to Downloads, or where you choose. It can also make a
 PDF/A for archiving, which some universities require for theses, and an
 editable Word copy. Word files can be opened too; they are converted into
 a new document. Comments and tracked changes go both ways, so a
@@ -218,9 +219,7 @@ Scrift was made with [Claude](https://claude.ai) (Anthropic).
 ## Contributing and building
 
 Bug reports and ideas are welcome as
-[issues](https://github.com/WillyBoj/Scrift/issues). Building and the
-project layout are described in [DEVELOPMENT.md](docs/DEVELOPMENT.md); see
-also [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems
+[issues](https://github.com/WillyBoj/Scrift/issues). Please report security problems
 privately, as described in [SECURITY.md](SECURITY.md).
 
 ## Licence and credits
