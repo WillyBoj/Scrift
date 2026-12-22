@@ -222,7 +222,7 @@ export async function showVersions(page: HTMLElement, deps: VersionDeps) {
       const label = v.name || (v.kind === "restore" ? "Before restoring a version" : "");
       b.append(el("span", { className: "vh-time", textContent: clock(v.at) }));
       if (label) b.append(el("b", { textContent: label }));
-      b.append(el("span", { className: "vh-words", textContent: `${v.words.toLocaleString("en-GB")} words` }));
+      if (!deps.isCv()) b.append(el("span", { className: "vh-words", textContent: `${v.words.toLocaleString("en-GB")} words` }));
       b.onclick = () => {
         picked = v.id;
         list.querySelectorAll(".vh-row").forEach((r) => {
