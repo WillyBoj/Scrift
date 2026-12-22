@@ -28,8 +28,9 @@ as in LaTeX, without writing any code.
 
 **Writing.** A Word-style editor with a ribbon, styles (Title, Heading 1–4,
 Body text, Quote), fonts, lists, footnotes, comments, track changes, find
-and replace, and a navigation pane. Documents are single `.scrift` files that save
-automatically. The app has light and dark modes and a choice of colours.
+and replace, and a navigation pane. Click the typeset page to jump to that place
+in the text. Documents are single `.scrift` files that save
+automatically, with a version history to go back in and optional backup copies as Scrift, PDF or Word. The app has light and dark modes and a choice of colours.
 
 **Layout.** A design (Paper, Journal, Thesis or Report) sets fonts, headings,
 margins and columns for the whole document, and each style can be adjusted.

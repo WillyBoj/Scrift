@@ -51,6 +51,9 @@ core/                 Rust library: the engine, with no window
   src/bib.rs, refs.rs   reference library and citation styles
   src/docx.rs           Word copy;  src/docx_import.rs  Word import
   fonts/                bundled Source Serif 4 and Source Sans 3
+  src/history.rs        earlier versions of a document
+  src/locate.rs         click the preview to find the text
+  src/starters.rs       the templates on the start screen
   tests/, examples/     converter and Word tests; command-line tools
 app/                  The desktop app (Tauri 2)
   src/                  window UI in TypeScript (TipTap editor, ribbon,

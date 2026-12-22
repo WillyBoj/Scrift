@@ -105,3 +105,69 @@ pub async fn spell_suggest(
     })
     .await
 }
+
+// ---- My dictionary ----
+// Words the user added: one per line in a text file with Scrift's settings
+// on this computer, for every language and document.
+
+fn dictionary_file() -> std::path::PathBuf {
+    dirs::config_dir()
+        .unwrap_or_else(std::env::temp_dir)
+        .join("Scrift")
+        .join("dictionary.txt")
+}
+
+fn read_words(file: &std::path::Path) -> Vec<String> {
+    let mut words: Vec<String> = std::fs::read_to_string(file)
+        .unwrap_or_default()
+        .lines()
+        .map(|w| w.trim().to_string())
+        .filter(|w| !w.is_empty())
+        .collect();
+    words.sort_by_key(|w| w.to_lowercase());
+    words.dedup();
+    words
+}
+
+#[tauri::command]
+pub fn get_dictionary() -> Vec<String> {
+    read_words(&dictionary_file())
+}
+
+/// Adds a word, or with `remove` takes it out. Returns the words after.
+#[tauri::command]
+pub fn change_dictionary(word: String, remove: bool) -> Result<Vec<String>, String> {
+    change_words(&dictionary_file(), &word, remove)
+}
+
+fn change_words(file: &std::path::Path, word: &str, remove: bool) -> Result<Vec<String>, String> {
+    // Read first: another window may have changed it.
+    let mut words = read_words(file);
+    let word = word.trim();
+    words.retain(|w| w != word);
+    if !remove && !word.is_empty() && word.chars().count() <= 100 && !word.contains('\n') {
+        words.push(word.to_string());
+        words.sort_by_key(|w| w.to_lowercase());
+    }
+    if let Some(dir) = file.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    crate::write_whole(file, words.join("\n").as_bytes())?;
+    Ok(words)
+}
+
+#[cfg(test)]
+mod dictionary_tests {
+    use super::*;
+
+    #[test]
+    fn words_are_added_once_and_removed() {
+        let file = std::env::temp_dir().join(format!("scrift-words-{}.txt", std::process::id()));
+        change_words(&file, "metformin", false).unwrap();
+        change_words(&file, " Aarhus ", false).unwrap();
+        change_words(&file, "metformin", false).unwrap();
+        assert_eq!(read_words(&file), ["Aarhus", "metformin"]);
+        assert_eq!(change_words(&file, "metformin", true).unwrap(), ["Aarhus"]);
+        let _ = std::fs::remove_file(file);
+    }
+}

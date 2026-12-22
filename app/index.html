@@ -282,6 +282,7 @@
               </select>
             </label>
             <button id="btn-spell" class="sb active" title="Underline spelling mistakes"><svg viewBox="0 0 24 24"><path d="M4 16 8 6l4 10M5.5 12.5h5M14 13l3 3 5-6"/></svg>Spell check</button>
+            <button id="btn-dictionary" class="sb" title="The words you added to the dictionary: look them over, add or remove"><svg viewBox="0 0 24 24"><path d="M5 4h13v16H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h11"/><path d="M9 8h5"/></svg>My words</button>
           </div>
           <div class="group-label">Proofing</div>
         </div>
@@ -440,28 +441,38 @@
       <nav class="bs-menu">
         <button id="bs-back" class="bs-back" title="Back to the document (Esc)">← Back</button>
         <button id="bs-new" title="A new document (Ctrl+N)">New document</button>
-        <button id="bs-new-cv" title="A CV from a form, in a design you can change freely">New CV</button>
         <button id="bs-open" title="Ctrl+O">Open</button>
         <button id="bs-info" class="needs-doc" title="Title, authors and keywords for the PDF and Word copy; facts about the file; Inspect before sharing">Info</button>
+        <button id="bs-versions" class="needs-doc" title="Earlier versions of this document: what changed, restore one; and backup copies as Scrift, PDF or Word">Version history</button>
         <button id="bs-save" class="needs-doc" title="Ctrl+S">Save</button>
         <button id="bs-saveas" class="needs-doc">Save as</button>
         <button id="bs-close" class="needs-doc">Close</button>
         <div class="bs-sep"></div>
+        <button id="bs-new-cv" title="A résumé made by filling in a form, exported as a PDF. For anything you write, use New document.">New CV (a form)</button>
         <button id="bs-convert" title="Turn a document folder from an earlier Scrift version into a .scrift file">Open old document folder</button>
         <div class="bs-sep"></div>
+        <button id="bs-help" title="Keyboard shortcuts and the user guide (F1)">Help</button>
         <button id="bs-about" title="Version, and look for updates">About &amp; updates</button>
       </nav>
       <section class="bs-main bs-info-page" id="bs-info-page" hidden></section>
+      <section class="bs-main" id="bs-versions-page" hidden></section>
       <section class="bs-main" id="bs-start">
         <h1 id="bs-title">Scrift</h1>
         <p class="bs-lead">Each document is one <b>.scrift</b> file. Keep it in OneDrive and open it on any PC, like a Word file. Each document opens in its own window.</p>
         <div class="bs-actions">
-          <button id="bs-new-big" class="bs-card"><b>New document</b><span>Choose a name and where to keep it</span></button>
-          <button id="bs-new-cv-big" class="bs-card"><b>New CV</b><span>Fill in a form; pick and change the design</span></button>
+          <button id="bs-new-big" class="bs-card bs-main-card"><b>New document</b><span>For everything you write: papers, reports, letters, notes. A page to type on, as in Word.</span></button>
           <button id="bs-open-big" class="bs-card"><b>Open</b><span>A .scrift file, or a Word file to convert</span></button>
+        </div>
+        <h2>Or start a document from a template</h2>
+        <div class="bs-starters">
+          <button data-starter="paper"><span class="mini mini-paper"><i></i><b></b><b></b><b></b><b></b></span><b>Paper</b><span>Abstract, introduction, methods, results, discussion</span></button>
+          <button data-starter="thesis"><span class="mini mini-thesis"><i></i><b></b><b></b></span><b>Thesis</b><span>Front page, summary, contents and chapters</span></button>
+          <button data-starter="report"><span class="mini mini-report"><i></i><b></b><b></b><b></b></span><b>Report</b><span>Front page, summary, findings, recommendations</span></button>
+          <button data-starter="example"><span class="mini mini-journal"><i></i><b></b><b></b><b></b><b></b><b></b><b></b></span><b>Example paper</b><span>A finished paper to look around in and try things on</span></button>
         </div>
         <h2>Recent</h2>
         <div id="bs-recent" class="bs-recent"></div>
+        <p class="bs-cv">Need a CV? <button id="bs-new-cv-big" class="link-btn">New CV</button> is not a page to write on but a form: fill in your jobs, education and skills, and Scrift lays them out as a PDF.</p>
       </section>
     </div>
 

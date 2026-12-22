@@ -38,9 +38,30 @@ pub struct OpenDoc {
     /// changes behind our back (OneDrive brought another PC's version), we
     /// save to a copy instead of overwriting.
     pub file_stamp: Option<u128>,
+    /// Where earlier versions of it are kept (see `versions.rs`).
+    pub history: Option<PathBuf>,
 }
 
 impl OpenDoc {
+    /// The document `file`, unpacked in `folder`.
+    pub fn in_folder(file: &Path, folder: PathBuf) -> OpenDoc {
+        OpenDoc {
+            file: file.to_path_buf(),
+            engine: Engine::new(folder.clone()),
+            folder,
+            last: None,
+            last_source: String::new(),
+            saved_json: None,
+            language: "en".into(),
+            thumbs: None,
+            thumb_cache: HashMap::new(),
+            bib: references::BibCache::default(),
+            dirty: false,
+            file_stamp: stamp(file),
+            history: None,
+        }
+    }
+
     pub fn name(&self) -> String {
         file_title(&self.file)
     }
@@ -128,20 +149,8 @@ pub fn open(file: &Path, create: bool) -> Result<Opened, String> {
         }
     }
 
-    let mut doc = OpenDoc {
-        file: file.to_path_buf(),
-        engine: Engine::new(folder.clone()),
-        folder,
-        last: None,
-        last_source: String::new(),
-        saved_json: None,
-        language: "en".into(),
-        thumbs: None,
-        thumb_cache: HashMap::new(),
-        bib: references::BibCache::default(),
-        dirty,
-        file_stamp: stamp(file),
-    };
+    let mut doc = OpenDoc::in_folder(file, folder);
+    doc.dirty = dirty;
     if create {
         // Write the file at once, so it exists where the user chose.
         save(&mut doc)?;
@@ -156,6 +165,8 @@ pub struct Saved {
     pub name: String,
     /// Set when the file had been changed elsewhere and a copy was saved.
     pub conflict: Option<String>,
+    /// Saved, but a version or backup copy could not be made.
+    pub notice: Option<String>,
 }
 
 /// Writes the working copy into the `.scrift` file if anything changed.
@@ -174,6 +185,7 @@ pub fn save(doc: &mut OpenDoc) -> Result<Saved, String> {
             file: doc.file.display().to_string(),
             name: doc.name(),
             conflict: None,
+            notice: None,
         });
     }
     if doc.dirty {
@@ -197,6 +209,7 @@ pub fn save(doc: &mut OpenDoc) -> Result<Saved, String> {
         file: doc.file.display().to_string(),
         name: doc.name(),
         conflict,
+        notice: None,
     })
 }
 
@@ -252,7 +265,8 @@ fn chrono_like_now() -> String {
 
 /// Saves and removes the working copy after a clean close.
 pub fn close(mut doc: OpenDoc) -> Result<Saved, String> {
-    let saved = save(&mut doc)?;
+    let mut saved = save(&mut doc)?;
+    saved.notice = crate::versions::after_save(&mut doc, true);
     let folder = doc.folder.clone();
     drop(doc);
     let _ = fs::remove_dir_all(folder);

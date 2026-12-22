@@ -1201,3 +1201,59 @@ body.cv-mode #words, body.cv-mode #lang-status { display: none !important; }
 .info-path { color: var(--muted); font-size: 12px; }
 .info-facts .bs-lead { font-size: 13px; margin-bottom: 10px; }
 .info-props .bs-lead { font-size: 13px; }
+
+/* Start screen: templates */
+.bs-starters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; max-width: 760px; }
+.bs-starters button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+.bs-starters button:hover { border-color: var(--accent); }
+.bs-starters .mini { margin-bottom: 6px; }
+.bs-starters button > span:last-child { color: var(--muted); font-size: 12px; line-height: 1.4; }
+
+/* Preview: click to go to the text */
+.preview-pane .page { cursor: pointer; }
+.preview-pane.stale .page, .cv-mode .preview-pane .page { cursor: default; }
+.tiptap .jumped-to { background: color-mix(in srgb, var(--p-accent, #8a6d3b) 18%, transparent); }
+
+/* File → Version history */
+.vh-top { margin: 20px 0 16px; }
+.vh-top input { width: 280px; padding: 6px 9px; }
+.vh-cols { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; max-width: 1100px; }
+.vh-list { max-height: 460px; overflow: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 6px; }
+.vh-list h3 { margin: 10px 8px 4px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.vh-list .bs-lead { padding: 10px; font-size: 13px; }
+.vh-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 8px; width: 100%; text-align: left; padding: 7px 8px; border: 0; background: none; border-radius: 6px; font-size: 13px; }
+.vh-row:hover { background: var(--row-hover); }
+.vh-row.active { background: var(--hover); box-shadow: inset 3px 0 0 var(--accent); }
+.vh-row .vh-time { font-variant-numeric: tabular-nums; }
+.vh-row b { font-weight: 600; overflow-wrap: anywhere; }
+.vh-row .vh-words { grid-column: 2; color: var(--muted); font-size: 12px; }
+.vh-detail h2 { margin-top: 4px; }
+.vh-detail h3 { font-size: 13px; margin: 18px 0 4px; }
+.vh-diff { max-height: 360px; overflow: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 16px; font-size: 13.5px; line-height: 1.5; }
+.vh-diff p { margin: 8px 0; overflow-wrap: anywhere; }
+.vh-diff .vh-same { color: var(--muted); }
+.vh-diff .vh-gap { color: var(--muted); text-align: center; }
+.vh-diff .vh-new, .vh-diff ins, .vh-key ins { background: color-mix(in srgb, #2e8b57 22%, transparent); text-decoration: none; border-radius: 3px; }
+.vh-diff .vh-gone, .vh-diff del, .vh-key del { background: color-mix(in srgb, #c0392b 20%, transparent); text-decoration: line-through; border-radius: 3px; }
+.vh-key { margin: 0 0 8px; }
+.vh-key ins, .vh-key del { padding: 1px 5px; }
+.vh-backup { max-width: 1100px; margin-top: 36px; padding-bottom: 40px; }
+.vh-backup .bs-lead { margin-bottom: 12px; }
+.vh-set { border: 0; padding: 0; margin: 10px 0 0; }
+.vh-set:disabled { opacity: 0.55; }
+.vh-setting { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; min-height: 34px; font-size: 13px; }
+.modal-note.error { color: var(--error); }
+
+/* Help and My words */
+.help-list { max-height: 420px; overflow: auto; }
+.help-list h3 { font-size: 13px; margin: 14px 0 4px; }
+.help-list dl { display: grid; grid-template-columns: 1fr auto; gap: 5px 20px; margin: 0; font-size: 13px; }
+.help-list dd { margin: 0; color: var(--muted); }
+.word-list { max-height: 300px; overflow: auto; font-size: 13px; color: var(--text); }
+.word-list > div { display: flex; justify-content: space-between; align-items: center; padding: 3px 4px; border-bottom: 1px solid var(--border); }
+.bs-main-card { flex: 0 0 380px; background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.bs-main-card b { font-size: 17px; }
+.bs-main-card span { color: var(--on-brand); opacity: 0.85; }
+.bs-main-card:hover { background: var(--brand); filter: brightness(1.12); }
+.bs-cv { color: var(--muted); font-size: 12.5px; margin: 22px 0 0; max-width: 760px; }
+.bs-cv .link-btn { font-size: inherit; padding: 0; }

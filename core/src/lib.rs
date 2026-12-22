@@ -13,9 +13,12 @@ pub mod docx_import;
 pub mod drawing;
 pub mod export;
 pub mod frontpage;
+pub mod history;
 pub mod layout;
+pub mod locate;
 pub mod package;
 pub mod refs;
+pub mod starters;
 pub mod template;
 
 use std::collections::HashMap;
@@ -38,6 +41,16 @@ use typst_layout::PagedDocument;
 pub fn iso_utc(t: SystemTime) -> String {
     chrono::DateTime::<Utc>::from(t)
         .format("%Y-%m-%dT%H:%M:%SZ")
+        .to_string()
+}
+
+/// A time (seconds since 1970) in this computer's time zone, for file names:
+/// `2026-12-22 23.15`.
+pub fn local_time(secs: i64) -> String {
+    chrono::DateTime::from_timestamp(secs, 0)
+        .unwrap_or_default()
+        .with_timezone(&Local)
+        .format("%Y-%m-%d %H.%M")
         .to_string()
 }
 
