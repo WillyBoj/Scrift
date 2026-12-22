@@ -3,7 +3,7 @@
 New to Scrift? Follow [Your first document](#your-first-document); it takes
 about ten minutes. After that, use this page to look things up.
 
-To install Scrift, see [Installing Scrift](INSTALL.md). For a tour with
+To install Scrift, see [Install](../README.md#install). For a tour with
 pictures, see [What Scrift can do](FEATURES.md). On a Mac, use ⌘ where this
 guide says Ctrl.
 
@@ -619,7 +619,7 @@ CVs are exported as PDF or PDF/A, not Word.
 ## Problems and answers
 
 **Windows or macOS says it can't check Scrift.**
-See [Installing Scrift](INSTALL.md#why-is-there-a-warning).
+See [Why the warnings?](../README.md#why-the-warnings).
 
 **No spelling mistakes are found, or the wrong ones.**
 Check the document's language at the bottom of the window. Scrift uses your
