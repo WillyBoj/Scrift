@@ -212,9 +212,7 @@ Scrift was made with [Claude](https://claude.ai) (Anthropic).
 ## Contributing and building
 
 Bug reports and ideas are welcome as
-[issues](https://github.com/WillyBoj/Scrift/issues). Building and the
-project layout are described in [DEVELOPMENT.md](docs/DEVELOPMENT.md); see
-also [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems
+[issues](https://github.com/WillyBoj/Scrift/issues). Please report security problems
 privately, as described in [SECURITY.md](SECURITY.md).
 
 ## Licence and credits
