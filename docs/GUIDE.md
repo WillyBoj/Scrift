@@ -502,9 +502,23 @@ If you want more English rules, **Grammar settings** can use
 
 ### Word count
 
-Click the word count at the bottom of the window. Untick the parts that
-shouldn't count, such as the front page, the appendix, captions or tables. The
-choice is saved in the document.
+![The word count, with a tick box for each section](images/word-count.png)
+
+You can choose which sections count towards a word or character limit.
+
+1. Click the word count at the bottom of the window, or choose **Review → Word
+   count**.
+2. Under **Count these parts**, untick what shouldn't count. Each section is
+   listed with its number of words, and so are the front page, captions and
+   tables.
+3. Click **Done**.
+
+The words, characters (with and without spaces) and paragraphs change as you
+tick. A section you leave out says "not counted" at its heading, and the bottom
+of the window says "(selected parts)". The choice is saved in the document.
+
+The reference list, Typst code and text deleted with track changes are never
+counted.
 
 ## Comments and tracked changes
 

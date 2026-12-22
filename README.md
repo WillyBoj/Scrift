@@ -35,6 +35,7 @@ as in LaTeX, without writing any code.
 - **Word citations stay citations.** Open a `.docx` made with Zotero, Mendeley or EndNote and keep working.
 - **Grammar checking in English and Danish** that works offline and never sends your text anywhere.
 - **Write together through OneDrive**, with no new account and no server.
+- **Choose what counts in the word count.** Tick the sections that count towards your word or character limit.
 - **Go back to any earlier version**, and see what changed since.
 - **Free and open source.** Your documents are ordinary files that you keep.
 
@@ -152,9 +153,16 @@ drafts are never sent along with the file.
 
 ![The version history, showing what was added and removed](docs/images/history.png)
 
-**Ready to hand in.** Line numbers for manuscripts under review, a word count
-of only the parts that count, and *Inspect before sharing*, which removes
-comments, tracked changes and names before you send the file.
+**Word and character count.** Choose which sections count towards your limit.
+Untick a section, the front page, captions or tables, and the number of words
+and characters, with and without spaces, changes at once. The choice is saved
+in the document, and the word count is always shown at the bottom of the window.
+
+<img src="docs/images/word-count.png" alt="The word count, with a tick box for each section" width="640">
+
+**Ready to hand in.** Line numbers for manuscripts under review, and *Inspect
+before sharing*, which removes comments, tracked changes and names before you
+send the file.
 
 ### CVs
 
