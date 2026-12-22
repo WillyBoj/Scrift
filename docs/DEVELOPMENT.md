@@ -62,9 +62,10 @@ app/                  The desktop app (Tauri 2)
   src-tauri/src/        Rust commands the UI calls: documents and saving,
                         reference library, shared editing, spelling
                         and grammar checking
-docs/GUIDE.md         user guide
+docs/GUIDE.md         user guide (File → Help opens it on GitHub)
+docs/FEATURES.md      every feature with pictures;  docs/INSTALL.md  installing
 docs/example/         the example document (made by core/examples/demo.rs)
-docs/images/          screenshots for the README
+docs/images/          screenshots for the README, features and guide
 ```
 
 ## Publishing a release (maintainers)
@@ -86,7 +87,7 @@ they start. Left unticked, the run only builds: the installer and the
 `.dmg` and the Linux files are on the run's page under Artifacts.
 
 The Mac app is signed ad hoc only, not by Apple, so macOS asks people to
-allow it once (see the README). Signing it properly would need an Apple
+allow it once (see [INSTALL.md](INSTALL.md)). Signing it properly would need an Apple
 Developer account.
 
 Signing needs the repository secret `TAURI_SIGNING_PRIVATE_KEY`: the update
