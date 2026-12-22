@@ -10,8 +10,7 @@ paperwork that I don't want to spend on a free spare-time project. That is why
 Windows and macOS warn you the first time you open it.
 
 You should never run something you aren't confident is safe. The source code is
-all here, so you can see what it does, or
-[build it yourself](DEVELOPMENT.md).
+all here, so you can see what it does, or build it yourself.
 
 Scrift is provided as it is, without any warranty. You use it on your own
 responsibility, so keep backups of work that matters.

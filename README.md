@@ -82,8 +82,7 @@ matters. [What it can't do yet](docs/FEATURES.md#what-scrift-cant-do-yet).
 ## Contributing
 
 Bug reports and ideas are welcome as
-[issues](https://github.com/WillyBoj/Scrift/issues). To build Scrift yourself,
-see [DEVELOPMENT.md](docs/DEVELOPMENT.md) and
+[issues](https://github.com/WillyBoj/Scrift/issues); see also
 [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems as
 described in [SECURITY.md](SECURITY.md).
 
