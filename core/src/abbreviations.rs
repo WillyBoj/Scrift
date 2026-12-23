@@ -280,7 +280,7 @@ fn collect(node: &Value, lang: &str, prose: bool, out: &mut Vec<Paragraph>) {
     let lang = language::own(node).unwrap_or(lang);
     let children = node["content"].as_array().map(Vec::as_slice).unwrap_or(&[]);
     match kind {
-        "rCode" | "rOutput" | "typstBlock" => {}
+        "rCode" | "rOutput" | "typstBlock" | "latexCode" => {}
         "paragraph" | "heading" | "title" | "figure" | "tableCaption" => {
             let mut text = String::new();
             for c in children {

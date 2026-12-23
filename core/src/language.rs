@@ -30,7 +30,7 @@ pub fn of_block(node: &Value) -> Option<&'static str> {
 fn shared(node: &Value, found: &mut Option<&'static str>) -> bool {
     for child in node["content"].as_array().map(Vec::as_slice).unwrap_or(&[]) {
         let kind = child["type"].as_str().unwrap_or("");
-        if matches!(kind, "rCode" | "rOutput" | "typstBlock") {
+        if matches!(kind, "rCode" | "rOutput" | "typstBlock" | "latexCode") {
             continue;
         }
         let is_text = matches!(

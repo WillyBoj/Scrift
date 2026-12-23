@@ -745,6 +745,37 @@ couldn't come along.
 Citations made with Zotero, Mendeley, EndNote or Word itself become Scrift
 citations, and their sources go into your reference library.
 
+### Open a LaTeX document or template
+
+Choose **File → Open** and pick a `.tex` file, or a `.zip` such as the source of a
+project downloaded from Overleaf. As with Word, Scrift makes a new
+`.scrift` file next to it, leaves the LaTeX files as they were, and lists what
+needs your attention.
+
+- **A project in several files.** Pick the main file, the one with
+  `\documentclass`. Chapters, pictures, `.bib` files and the template's own
+  `.cls` and `.sty` files are found from there, as long as they are in the same
+  folder or below it. In a zip, Scrift finds the main file itself.
+- **What comes across.** Title and authors, text, lists, footnotes, theorems,
+  equations, figures with their panels, tables with merged cells, citations and
+  cross-references. Commands you made with `\newcommand` are understood.
+- **The template's look.** Fonts, text size, columns, margins, headings and
+  their numbering, line spacing, page header, colours and citation style are set in
+  **Layout**, where you can change them. Scrift knows the common classes, such as
+  article, report, book, KOMA-Script, IEEEtran, elsarticle, acmart, llncs and
+  revtex. For other templates it reads the `.cls` file, so keep that in the
+  project. Scrift's settings are fewer than LaTeX's, so expect a close look and not
+  an identical page. Logos and special title pages don't come across.
+- **What stays as LaTeX.** Drawings made in code (TikZ) and algorithms are kept
+  at their place in a dashed box. The box is not printed. Put a picture there
+  and delete it.
+
+LaTeX files can contain programs. Scrift only reads the text of the files, never
+runs them, and never opens files outside the project's folder.
+
+To use a template for a new document, open the template's sample `.tex` file and
+write over its text.
+
 ### Work with someone who uses Word
 
 1. Choose **Export → Word document** and send them the file.

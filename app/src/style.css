@@ -330,15 +330,17 @@ button.small { padding: 2px 8px; font-size: 12px; min-width: 0; }
 .tiptap[lang="da"] > [data-lang="en"]:first-child::after,
 .tiptap[lang="da"] > :not([data-lang="en"], :has([data-lang="en"])) + [data-lang="en"]::after { content: "English"; }
 
-.tiptap pre.typst-block {
+.tiptap pre.typst-block, .tiptap pre.latex-code {
   position: relative; margin: 0.8em 0; padding: 22px 12px 10px; background: var(--p-card);
   border: 1px solid var(--p-border); border-radius: 6px; white-space: pre-wrap;
   font: 13px/1.5 Consolas, "Cascadia Mono", monospace;
 }
-.tiptap pre.typst-block code { background: none; padding: 0; font: inherit; }
-.tiptap pre.typst-block::before {
+.tiptap pre.typst-block code, .tiptap pre.latex-code code { background: none; padding: 0; font: inherit; }
+.tiptap pre.typst-block::before, .tiptap pre.latex-code::before {
   content: attr(data-label); position: absolute; top: 4px; left: 12px; font: 11px "Segoe UI", sans-serif; color: var(--p-muted);
 }
+/* LaTeX the import could not convert: there to be replaced, never printed. */
+.tiptap pre.latex-code { border-style: dashed; color: var(--p-muted); max-height: 14em; overflow: auto; }
 
 .tiptap figure.figure-card { margin: 1em 0; padding: 10px 14px; border: 1px solid var(--p-border); border-radius: 8px; background: var(--p-card); }
 .tiptap .figure-card.ProseMirror-selectednode { outline: 2px solid var(--p-accent); }

@@ -86,6 +86,35 @@ export const TypstBlock = Node.create({
   },
 });
 
+/**
+ * LaTeX that Scrift could not convert (a TikZ drawing, an algorithm), kept
+ * at its place by the import. It is not printed or exported.
+ */
+export const LatexCode = Node.create({
+  name: "latexCode",
+  group: "block",
+  content: "text*",
+  marks: "",
+  code: true,
+  defining: true,
+  addAttributes: () => ({
+    kind: {
+      default: "code",
+      parseHTML: (el) => el.getAttribute("data-kind") ?? "code",
+      renderHTML: (attrs) => ({ "data-kind": attrs.kind }),
+    },
+  }),
+  parseHTML: () => [{ tag: "pre.latex-code", preserveWhitespace: "full" }],
+  renderHTML: ({ HTMLAttributes, node }) => [
+    "pre",
+    mergeAttributes(HTMLAttributes, {
+      class: "latex-code",
+      "data-label": `LaTeX ${node.attrs.kind}, not printed. Delete it when you have replaced it.`,
+    }),
+    ["code", 0],
+  ],
+});
+
 /** Loads a thumbnail image URL for a figure's file (set by the app). */
 let thumbnailLoader: (src: string) => Promise<string | null> = async () => null;
 export function setThumbnailLoader(fn: (src: string) => Promise<string | null>) {

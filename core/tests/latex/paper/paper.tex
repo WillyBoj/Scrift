@@ -1,0 +1,119 @@
+% A short paper in LaTeX's own article class.
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amsthm,booktabs,multirow,graphicx,siunitx,xcolor}
+\usepackage[numbers]{natbib}
+\usepackage{hyperref}
+\usepackage[capitalise]{cleveref}
+
+\newcommand{\HR}[2][95]{HR #2 (#1\,\% CI)}
+\newcommand{\E}{\mathbb{E}}
+\DeclareMathOperator{\var}{Var}
+\newcommand{\be}{\begin{equation}}
+\newcommand{\ee}{\end{equation}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+
+\title{Infections and later dementia:\\ a register study\thanks{Funded by nobody.}}
+\author{Ada Example\thanks{Corresponding author: \texttt{ada@example.org}} \and Bo S\o rensen}
+\date{March 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We followed \num{12345} people for \SI{10.5}{\year}. Infections were common, and
+the risk of dementia rose with each of them.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+Infections are common ``in old age'' --- and not only there. Earlier work
+\citep{smith2020,jones2019} found a higher risk; \citet{smith2020} say why, and
+see \citep[e.g.][p.~12]{jones2019}. The effect was \textbf{large} and
+\emph{consistent}, 50\,\% higher \& more. % not this
+We use the methods of \cref{sec:methods}.
+
+This paragraph has a footnote.\footnote{With \emph{emphasis} and a percent sign: 5\%.}
+It also has a \href{https://example.org/a?b=1&c=2}{link}, code \verb|x <- 1|,
+H$_2$O, m$^2$, and an equation $\E[X] = \mu$ in the text.
+
+\section{Methods}\label{sec:methods}
+\subsection{Design}
+We did the following:
+\begin{enumerate}
+  \item Found people with
+    \begin{enumerate}
+      \item a hospital contact, or
+      \item a prescription.
+    \end{enumerate}
+  \item Matched them\label{it:match}.
+\end{enumerate}
+\begin{itemize}
+  \item First point
+  \item[--] Second point
+\end{itemize}
+\begin{description}
+  \item[Exposure] Any infection.
+  \item[Outcome] Dementia.
+\end{description}
+
+\paragraph{Statistics.} The model was
+\be\label{eq:cox}
+  h(t \mid x) = h_0(t)\exp\left(\beta^{\top} x\right),
+\ee
+as in \eqref{eq:cox}. In general
+\begin{align}
+  \var(X) &= \E[X^2] - \E[X]^2 \nonumber\\
+          &\ge 0. \label{eq:var}
+\end{align}
+Equation~\ref{eq:var} is well known, and so is step \ref{it:match}.
+
+\begin{definition}[Exposed]\label{def:exp}
+A person is \emph{exposed} from the first infection.
+\end{definition}
+\begin{theorem}\label{thm:main}
+If $x>0$ then $x+1>1$.
+\end{theorem}
+\begin{proof}
+Add one on both sides.
+\end{proof}
+By Theorem~\ref{thm:main} we are done.
+
+\section{Results}
+\Cref{fig:risk} and Table~\ref{tab:base} show it.
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.6\textwidth]{risk}
+  \caption{Risk by \textit{age}, $n=100$.}
+  \label{fig:risk}
+\end{figure}
+
+\begin{table}[ht]
+  \centering
+  \caption{Characteristics of the people.}
+  \label{tab:base}
+  \begin{tabular}{@{}llrr@{}}
+    \toprule
+    & & \multicolumn{2}{c}{Infection} \\
+    \cmidrule(l){3-4}
+    Group & Level & Yes & No \\
+    \midrule
+    \multirow{2}{*}{Sex} & Women & 510 (51.0) & 490 \\
+                         & Men   & 480 (48.0) & 520 \\
+    \midrule
+    Age & Mean & 71.2 & 70.9 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{tikzpicture}
+  \draw (0,0) -- (1,1);
+\end{tikzpicture}
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}

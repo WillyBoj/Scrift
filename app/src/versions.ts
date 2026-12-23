@@ -40,7 +40,7 @@ function dayName(at: number) {
 
 // ---- What changed ----
 
-const LINES = new Set(["paragraph", "heading", "title", "tableCaption", "typstBlock"]);
+const LINES = new Set(["paragraph", "heading", "title", "tableCaption", "typstBlock", "latexCode"]);
 
 /** The document as lines of text, one per paragraph, heading, cell or item. */
 export function linesOf(doc: JSONContent): string[] {
