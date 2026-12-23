@@ -15,6 +15,7 @@ pub mod export;
 pub mod frontpage;
 pub mod grammar;
 pub mod history;
+pub mod latex_import;
 pub mod latex_math;
 pub mod layout;
 pub mod locate;

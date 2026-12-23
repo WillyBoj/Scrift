@@ -573,7 +573,7 @@ fn write_block(out: &mut String, block: &Value, indent: usize) {
                 // of space in the PDF too, also right after a heading (weak
                 // spacing would vanish there).
                 let _ = writeln!(out, "{pad}#v(1.25em)");
-            } else if let Some(code) = styled_paragraph(&block["attrs"], &text) {
+            } else if let Some(code) = styled_paragraph(&block["attrs"], &guard_line_start(&text)) {
                 let _ = writeln!(out, "{pad}{code}");
             } else {
                 let _ = writeln!(out, "{pad}{}", guard_line_start(&text));

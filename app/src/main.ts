@@ -19,6 +19,7 @@ import {
   Figure,
   PageBreak,
   Title,
+  LatexCode,
   TypstBlock,
   WordShortcuts,
   ListStyles,
@@ -223,6 +224,7 @@ const editor = new Editor({
     TrackChanges,
     PageBreak,
     TypstBlock,
+    LatexCode,
     ...rExtensions,
     Figure,
     TextBox,
@@ -2071,44 +2073,68 @@ async function openPath(path: string) {
 async function openDialog() {
   const path = await open({
     multiple: false,
-    title: "Open a Scrift or Word document",
+    title: "Open a Scrift, Word or LaTeX document",
     filters: [
-      { name: "Scrift or Word document", extensions: ["scrift", "typedown", "docx"] },
+      { name: "Scrift, Word or LaTeX document", extensions: ["scrift", "typedown", "docx", "tex", "zip"] },
       { name: "Scrift document", extensions: ["scrift", "typedown"] },
       { name: "Word document", extensions: ["docx"] },
+      { name: "LaTeX document or zipped project", extensions: ["tex", "zip"] },
     ],
   });
   if (typeof path !== "string") return;
-  if (path.toLowerCase().endsWith(".docx")) await importWord(path);
+  const kind = path.toLowerCase().match(/\.(docx|tex|zip)$/)?.[1];
+  if (kind) await importOther(path, kind === "docx" ? "word" : "latex");
   else await openPath(path);
 }
 
+/** What the import dialogs say about each kind of document. */
+const IMPORTS = {
+  word: {
+    command: "import_docx",
+    busy: "Converting the Word document…",
+    done: "Word document converted",
+    beside: "next to the Word file",
+    lead: "Headings, lists, tables, pictures, captions, footnotes and cross-references came across.",
+    kept: "The Word file itself was not changed.",
+  },
+  latex: {
+    command: "import_latex",
+    busy: "Converting the LaTeX document…",
+    done: "LaTeX document converted",
+    beside: "next to the LaTeX file",
+    lead: "The text, equations, figures, tables, citations and cross-references came across, and the template’s look as far as Scrift’s Layout settings go.",
+    kept: "The LaTeX files were not changed.",
+  },
+};
+
 /**
- * Converts a Word document into a new .scrift file beside it, shows what
- * came across, and opens it. The Word file is not changed.
+ * Converts a Word or LaTeX document into a new .scrift file beside it, shows
+ * what came across, and opens it. The file itself is not changed.
  */
-async function importWord(path: string) {
-  setStatus("Converting the Word document…");
+async function importOther(path: string, kind: keyof typeof IMPORTS) {
+  const words = IMPORTS[kind];
+  setStatus(words.busy);
   try {
-    const result = await invoke<{ path: string; notes: string[] }>("import_docx", { source: path });
+    const result = await invoke<{ path: string; notes: string[] }>(words.command, { source: path });
     setStatus("");
     await openPath(result.path);
-    showImportNotes(result.path, result.notes);
+    showImportNotes(result.path, result.notes, kind);
   } catch (e) {
     setStatus(String(e), true);
   }
 }
 
-function showImportNotes(path: string, notes: string[]) {
+function showImportNotes(path: string, notes: string[], kind: keyof typeof IMPORTS) {
+  const words = IMPORTS[kind];
   const backdrop = document.createElement("div");
   backdrop.className = "modal-backdrop";
   const box = document.createElement("div");
   box.className = "modal layout-dialog";
   box.setAttribute("role", "dialog");
   const name = path.split(/[\\/]/).pop();
-  box.innerHTML = `<div class="modal-head"><strong>Word document converted</strong></div><p class="import-lead"></p><ul class="import-notes"></ul>
-    <div class="modal-foot"><p class="modal-note">The Word file itself was not changed.</p><button class="primary">OK</button></div>`;
-  box.querySelector(".import-lead")!.textContent = `Saved as ${name}, next to the Word file. Headings, lists, tables, pictures, captions, footnotes and cross-references came across.`;
+  box.innerHTML = `<div class="modal-head"><strong>${words.done}</strong></div><p class="import-lead"></p><ul class="import-notes"></ul>
+    <div class="modal-foot"><p class="modal-note">${words.kept}</p><button class="primary">OK</button></div>`;
+  box.querySelector(".import-lead")!.textContent = `Saved as ${name}, ${words.beside}. ${words.lead}`;
   const ul = box.querySelector("ul")!;
   for (const n of notes) ul.append(Object.assign(document.createElement("li"), { textContent: n }));
   const close = () => backdrop.remove();
