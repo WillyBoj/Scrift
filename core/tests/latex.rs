@@ -187,6 +187,16 @@ fn a_thesis_in_several_files_comes_across() {
     assert!(!words.contains("Kun i kladden"));
     assert!(words.contains("summary(fit) # 100% \\sikker"));
 
+    // `\appendix` starts the lettered chapters.
+    let blocks = d["content"].as_array().unwrap();
+    let i = blocks
+        .iter()
+        .position(|b| b["type"] == "partStart")
+        .unwrap();
+    assert_eq!(blocks[i]["attrs"]["kind"], "appendix");
+    assert_eq!(text(&blocks[i + 1]), "Koder");
+    assert!(!has_note(&p, "ppendi"));
+
     // Two panels, one of which has no file; the reference is to panel b.
     let f = all(d, "figure");
     assert_eq!(f.len(), 1);

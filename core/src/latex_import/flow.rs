@@ -501,8 +501,8 @@ impl Importer<'_, '_> {
                 cur.skip_all_space();
             }
             "appendix" | "appendices" => {
-                out.end_paragraph();
-                self.report.appendix = true;
+                out.block(json!({"type": "partStart",
+                    "attrs": {"kind": "appendix", "title": "", "newPage": false}}));
             }
             "maketitle" | "IEEEmaketitle" => {
                 self.made_title = true;

@@ -528,6 +528,13 @@ impl Importer<'_, '_> {
         {
             blocks.remove(i - 1);
         }
+        // An appendix starts once.
+        let mut parts = 0;
+        blocks.retain(|b| {
+            let part = b["type"] == "partStart";
+            parts += usize::from(part);
+            !part || parts == 1
+        });
         for b in blocks.iter_mut() {
             if b["type"] == "_keywords" {
                 *b = json!({"type": "paragraph", "content": [
@@ -545,6 +552,8 @@ impl Importer<'_, '_> {
         let Some(arr) = v.get_mut("content").and_then(Value::as_array_mut) else {
             return;
         };
+        // Parts stand between the document's own blocks only.
+        arr.retain(|x| x["type"] != "partStart");
         for i in 0..arr.len() {
             let pending = arr[i]
                 .as_object_mut()
