@@ -273,6 +273,7 @@ export const Figure = Node.create({
         }
         if (json === shownPanels) picture.replaceChildren(grid);
       };
+      const caption = document.createElement("figcaption");
       const show = (n: typeof node) => {
         const panelled = !!n.attrs.panels;
         const drawn = !!n.attrs.drawing && !panelled;
@@ -299,6 +300,10 @@ export const Figure = Node.create({
           : drawn
             ? "A drawing. Double-click it or press Edit drawing to change it."
             : `${n.attrs.src}. The typeset figure is shown in the preview.`;
+        // The caption's language (language.ts).
+        if (n.attrs.lang) dom.dataset.lang = n.attrs.lang;
+        else delete dom.dataset.lang;
+        caption.lang = n.attrs.lang ?? "";
         width.value = n.attrs.width;
         placement.value = n.attrs.placement;
       };
@@ -306,7 +311,6 @@ export const Figure = Node.create({
       void loadThumb();
       document.addEventListener("scrift:thumbnails", loadThumb);
 
-      const caption = document.createElement("figcaption");
       dom.append(header, picture, caption);
       return {
         dom,

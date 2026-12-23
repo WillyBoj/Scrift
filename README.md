@@ -32,6 +32,9 @@ as in LaTeX, without writing any code.
 - **Run R inside the document.** The plots and tables appear under your code, numbered and captioned.
 - **Journal-ready tables**, fitted to the page by themselves.
 - **STROBE and CONSORT flowcharts** drawn inside the document.
+- **Equations built with buttons, or pasted as LaTeX.**
+- **Supplements and appendices** with their own numbers: Table S1, Figure A1.
+- **A list of abbreviations that builds itself**, with a warning when one isn't explained.
 - **Citations from Zotero, a DOI, a PubMed ID or an ISBN**, in any journal's style.
 - **Word citations stay citations.** Open a `.docx` made with Zotero, Mendeley or EndNote and keep working.
 - **Grammar checking in English and Danish** that works offline and never sends your text anywhere.
@@ -55,13 +58,18 @@ automatically, with a version history to go back in and optional backup copies a
 **Layout.** A design (Paper, Journal, Thesis or Report) sets fonts, headings,
 margins and columns for the whole document, and each style can be adjusted.
 Headings, figures, tables and equations are numbered and cross-referenced
-automatically, and the table of contents builds itself.
+automatically, and the table of contents builds itself. After a "supplement
+starts here" mark the numbers are S1, S2 and so on, and appendices are A, B.
 
 ![One document in the four designs: Paper, Journal, Thesis and Report](docs/images/designs.png)
 
 **Grammar.** Right-click an underlined word to see what is wrong and fix it.
 The checker is Scrift's own. It finds wrong verb forms, mix-ups such as
-*could of*, missing commas and wordy phrases, in English and in Danish.
+*could of*, missing commas and wordy phrases, in English and in Danish. A
+section in the other language, such as a Danish summary, is checked in that one.
+
+**Abbreviations.** The list of abbreviations is built from what the text
+explains, and one that is used before it is explained is underlined.
 
 ![A grammar mistake explained in English and in Danish](docs/images/grammar.png)
 
@@ -99,8 +107,8 @@ figure, without an image editor, and refer to a single panel ("Figure 2B").
 Any figure can also be saved on its own as PDF, SVG, PNG or TIFF, up to
 1200 dpi, when a journal asks for separate files.
 
-**Equations.** Type an equation and see it typeset at once, with buttons for
-the common symbols. Equations are numbered and can be referred to in the text.
+**Equations.** Build an equation with buttons for fractions, sums, matrices and
+symbols, or paste it as LaTeX, and see it typeset at once. Equations are numbered and can be referred to in the text.
 
 <img src="docs/images/panels.png" alt="Two figures put together as panels A and B" width="49%"> <img src="docs/images/equation.png" alt="An equation with its live preview" width="49%">
 
@@ -275,7 +283,8 @@ Linux AppImage.
   Windows one.
 - Track changes covers text. Whole figures, tables and equations, and
   splitting or joining paragraphs, are changed directly.
-- Equations are written in Typst's math notation, with a live preview.
+- Equations are kept in Typst's math notation. Most LaTeX can be pasted, but
+  not your own LaTeX macros.
 - The Word copy is one-way: changes made in Word come back by opening the
   Word file in Scrift, and equations and drawings become pictures in Word.
 - Spell checking and hyphenation in English and Danish; the interface is in
@@ -305,7 +314,8 @@ Scrift is free software under the [GNU General Public License v3.0](LICENSE).
 
 It is built on [Typst](https://typst.app) (typesetting),
 [Tauri](https://tauri.app) (the app), [TipTap](https://tiptap.dev) and
-ProseMirror (the editor), [Yjs](https://yjs.dev) (merging shared edits) and
+ProseMirror (the editor), [Yjs](https://yjs.dev) (merging shared edits),
+[MathLive](https://mathlive.io) (the visual equation field) and
 [Hayagriva](https://github.com/typst/hayagriva) with CSL styles (citations).
 The bundled Source Serif 4 and Source Sans 3 fonts are by Adobe, under the
 [SIL Open Font License](core/fonts/LICENSE.md); New Computer Modern and

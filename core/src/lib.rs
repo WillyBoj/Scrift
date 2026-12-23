@@ -4,6 +4,7 @@
 //! The rest of the app only talks to [`Engine`]; nothing outside this
 //! crate needs to know how Typst works.
 
+pub mod abbreviations;
 pub mod assets;
 pub mod bib;
 pub mod convert;
@@ -15,9 +16,11 @@ pub mod export;
 pub mod frontpage;
 pub mod grammar;
 pub mod history;
+pub mod language;
 pub mod latex_math;
 pub mod layout;
 pub mod locate;
+pub mod numbering;
 pub mod package;
 pub mod refs;
 pub mod starters;
@@ -333,8 +336,10 @@ impl Engine {
             return Err("The equation is empty".into());
         }
         let body = convert::math_source(math);
+        // In running text a tall equation reaches into the space between the
+        // lines; without any, the page is as tall as all of it.
         let source = format!(
-            "#set page(width: auto, height: auto, margin: (x: 1pt, y: 2pt), fill: none)\n#set text(font: \"New Computer Modern\", size: {:.1}pt)\n{}",
+            "#set page(width: auto, height: auto, margin: (x: 1pt, y: 2pt), fill: none)\n#set par(leading: 0pt)\n#set text(font: \"New Computer Modern\", size: {:.1}pt)\n{}",
             size_pt.clamp(6.0, 40.0),
             if display {
                 format!("$ {body} $")

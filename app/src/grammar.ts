@@ -16,6 +16,7 @@ import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { invoke } from "@tauri-apps/api/core";
 import { modal } from "./dialogs";
+import { ownLanguage } from "./language";
 
 export type Issue = {
   from: number;
@@ -31,6 +32,8 @@ export type PlacedIssue = Issue & { docFrom: number; docTo: number; text: string
 
 type Paragraph = {
   text: string;
+  /** The document's language, or the one the paragraph is marked with (language.ts). */
+  lang: string;
   /** Document position of each character of `text`. */
   map: number[];
   /** Characters that stand for something that is not text (a citation, an equation). */
@@ -71,8 +74,8 @@ let notify: (text: string, error?: boolean) => void = () => {};
 let lastNotice = "";
 let onChange: () => void = () => {};
 
-function cacheKey() {
-  return `${server || "scrift"}|${language}`;
+function cacheKey(lang = language) {
+  return `${server || "scrift"}|${lang}`;
 }
 
 function paragraphs(doc: PMNode): Paragraph[] {
@@ -105,7 +108,7 @@ function paragraphs(doc: PMNode): Paragraph[] {
         text += ATOM;
       }
     });
-    if (/\p{L}/u.test(text)) out.push({ text, map, atoms });
+    if (/\p{L}/u.test(text)) out.push({ text, lang: ownLanguage(node) ?? language, map, atoms });
     return false;
   });
   return out;
@@ -123,11 +126,10 @@ function place(p: Paragraph, issue: Issue): PlacedIssue | null {
 }
 
 function decorations(state: EditorState, paras: Paragraph[]): DecorationSet {
-  const known = cache.get(cacheKey());
-  if (!enabled || !known) return DecorationSet.empty;
+  if (!enabled) return DecorationSet.empty;
   const decos: Decoration[] = [];
   for (const p of paras) {
-    for (const issue of known.get(p.text) ?? []) {
+    for (const issue of cache.get(cacheKey(p.lang))?.get(p.text) ?? []) {
       if (ignoredRules.has(issue.rule)) continue;
       const placed = place(p, issue);
       if (!placed) continue;
@@ -164,17 +166,20 @@ async function recheck() {
     return;
   }
   const k = cacheKey();
-  let known = cache.get(k);
-  if (!known) cache.set(k, (known = new Map()));
   // Paragraphs near the cursor first.
   const head = v.state.selection.head;
   const near = paragraphs(v.state.doc).sort((a, b) => distance(a, head) - distance(b, head));
-  const texts = [...new Set(near.map((p) => p.text))].filter((t) => !known.has(t));
-  if (texts.length) {
+  const jobs = [...new Set(near.map((p) => p.lang))].flatMap((lang) => {
+    let known = cache.get(cacheKey(lang));
+    if (!known) cache.set(cacheKey(lang), (known = new Map()));
+    const texts = [...new Set(near.filter((p) => p.lang === lang).map((p) => p.text))].filter((t) => !known.has(t));
+    return texts.length ? batches(texts).map((batch) => ({ lang, known, batch })) : [];
+  });
+  if (jobs.length) {
     running = true;
     try {
-      for (const batch of batches(texts)) {
-        const found = await invoke<Issue[][]>("grammar_check", { language, texts: batch, server: server || null });
+      for (const { lang, known, batch } of jobs) {
+        const found = await invoke<Issue[][]>("grammar_check", { language: lang, texts: batch, server: server || null });
         if (k !== cacheKey()) break;
         batch.forEach((t, j) => known.set(t, found[j] ?? []));
         if (view) show(view);

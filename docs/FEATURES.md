@@ -110,7 +110,8 @@ wide tables fit the page.
 
 ### Equations
 
-Type an equation and see it at once, with buttons for the common symbols.
+Build an equation with buttons for fractions, sums, matrices and symbols, or
+paste it as LaTeX. The equation as it will be printed is shown as you write.
 Equations are numbered and can be referred to in the text.
 
 ![An equation with its live preview](images/equation.png)
@@ -120,6 +121,15 @@ Equations are numbered and can be referred to in the text.
 Headings, figures, tables, equations and text boxes are numbered as you write.
 Move a figure, and every "see Figure 2" in the text follows. The table of
 contents and the lists of figures and tables build themselves.
+
+Mark where the supplement starts, and what follows is numbered S1, S2 and so
+on. Appendices become Appendix A and B, with Figure A1 and Table B1.
+
+### Abbreviations
+
+Scrift builds the list of abbreviations from what the text explains, as in
+"hazard ratio (HR)", and points out an abbreviation that is used before it is
+explained.
 
 ## References
 
@@ -138,6 +148,10 @@ Grammar mistakes get a blue double line, and style suggestions a dotted one.
 Right-click to see what is wrong and fix it. The checker is Scrift's own, for
 English and Danish. It runs on your computer and works offline, so your text is
 never sent anywhere.
+
+A section can be in the other language, such as a Danish summary in an English
+thesis. It gets its own spell check and hyphenation, and its figures are called
+"Figur".
 
 ![A grammar mistake explained in English and in Danish](images/grammar.png)
 
@@ -212,7 +226,8 @@ document.
 - The Mac and Linux versions have had less testing than the Windows one.
 - Track changes covers text. Whole figures, tables and equations, and splitting
   or joining paragraphs, are changed directly.
-- Equations are written in Typst's notation, not LaTeX's.
+- Equations are kept in Typst's notation. Most LaTeX can be pasted, but not
+  your own LaTeX macros.
 - In the Word copy, equations and drawings are pictures and citations are plain
   text. Changes made in Word come back when you open the Word file in Scrift.
 - Spelling, grammar and hyphenation are for English and Danish. The app itself

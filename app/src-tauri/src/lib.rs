@@ -10,7 +10,9 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use base64::Engine as _;
 use scrift_core::layout::Layout;
-use scrift_core::{Engine, Problem, assets, bib, convert, cv, locate, package, starters, template};
+use scrift_core::{
+    Engine, Problem, abbreviations, assets, bib, convert, cv, locate, package, starters, template,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder, Window};
@@ -1725,6 +1727,30 @@ async fn render_math(math: String, display: bool) -> Result<String, String> {
     .map_err(|e| e.to_string())?
 }
 
+/// An equation written in LaTeX, as Typst math for the document.
+#[tauri::command]
+fn latex_to_math(latex: String) -> Result<scrift_core::latex_math::Converted, String> {
+    scrift_core::latex_math::to_typst(&latex)
+}
+
+/// An equation of the document as LaTeX, for the visual equation editor;
+/// None if it uses something LaTeX has no counterpart for.
+#[tauri::command]
+fn math_to_latex(math: String) -> Option<String> {
+    scrift_core::latex_math::from_typst(&math)
+}
+
+/// The document's abbreviations, and those not explained before their use.
+/// The editor sends the text, so marks fit what is on screen.
+#[tauri::command(async)]
+fn check_abbreviations(
+    paragraphs: Vec<abbreviations::Paragraph>,
+    settings: abbreviations::Settings,
+    language: String,
+) -> abbreviations::Report {
+    abbreviations::check(&paragraphs, &settings, &language)
+}
+
 // ---- Reference manager ----
 
 #[tauri::command]
@@ -2155,6 +2181,9 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             startup_file,
+            latex_to_math,
+            math_to_latex,
+            check_abbreviations,
             cv_layout_preset,
             cv_fit,
             table_preview,

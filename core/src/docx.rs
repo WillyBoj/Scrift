@@ -8,7 +8,7 @@
 //! numbering (SEQ fields) and the table of contents is a real Word field,
 //! so Word can update them.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 use std::io::Write as _;
 use std::path::Path;
@@ -22,7 +22,9 @@ use hayagriva::{
 };
 use serde_json::Value;
 
+use crate::language;
 use crate::layout::{Layout, ResolvedStyle};
+use crate::numbering::{self, Kind, Numbers, Part, Target};
 
 /// What the Word copy is made from, besides the document itself.
 pub struct WordOptions<'a> {
@@ -59,12 +61,28 @@ pub fn export(
             w.comment_data.insert(id.to_string(), c.clone());
         }
     }
-    w.number_targets(doc);
     w.render_citations(doc, root, options.bibliography);
+    w.targets = numbering::targets(doc, &layout, w.lang(), !w.bib_items.is_empty());
+    w.find_cross_language(doc);
+    let places_bibliography = has_node(doc, "bibliography");
+    if has_node(doc, "abbreviationList") {
+        w.abbreviations = ["en", "da"].map(|l| {
+            crate::abbreviations::list(doc, &layout.abbreviations, lang_code(w.doc_da), l)
+        });
+    }
     w.prerender_math(doc, rasterize);
 
     let blocks = children(doc);
     for block in blocks {
+        if let Some(part) = Part::of(block) {
+            // The reference list belongs to the main text, unless placed
+            // elsewhere.
+            if !places_bibliography && !w.bib_written && !w.bib_items.is_empty() {
+                w.bibliography();
+            }
+            w.part_start(block, part);
+            continue;
+        }
         w.block(block, rasterize);
     }
     // A reference list is added at the end when something is cited and
@@ -83,6 +101,39 @@ fn children(node: &Value) -> &[Value] {
 
 fn node_type(node: &Value) -> &str {
     node["type"].as_str().unwrap_or("")
+}
+
+fn has_node(node: &Value, kind: &str) -> bool {
+    node_type(node) == kind || children(node).iter().any(|c| has_node(c, kind))
+}
+
+/// Tells Word that these runs are in another language than the document, so
+/// it checks their spelling in that one.
+fn with_language(content: &str, da: bool) -> String {
+    let mark = format!(r#"<w:lang w:val="{}"/>"#, language::word_tag(lang_code(da)));
+    let mut out = String::with_capacity(content.len() + content.len() / 8);
+    let mut rest = content;
+    while let Some(i) = rest.find("<w:r>") {
+        let (before, after) = rest.split_at(i + "<w:r>".len());
+        out.push_str(before);
+        rest = after;
+        match rest.find("</w:rPr>") {
+            Some(end) if rest.starts_with("<w:rPr>") => {
+                out.push_str(&rest[..end]);
+                out.push_str(&mark);
+                rest = &rest[end..];
+            }
+            _ => {
+                let _ = write!(out, "<w:rPr>{mark}</w:rPr>");
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+fn lang_code(da: bool) -> &'static str {
+    if da { "da" } else { "en" }
 }
 
 fn plain_text(node: &Value) -> String {
@@ -218,6 +269,9 @@ enum ListKind {
 
 struct Writer<'a> {
     layout: &'a Layout,
+    /// The document is in Danish.
+    doc_da: bool,
+    /// What is being written is in Danish (see `language`).
     da: bool,
     body: String,
     rels: Vec<(String, String, String)>, // id, type, target (+ external flag in type)
@@ -225,14 +279,22 @@ struct Writer<'a> {
     /// List styles; each list gets its own w:num so numbering restarts.
     abstract_lists: Vec<ListKind>,
     nums: Vec<usize>, // num id - 1 -> abstract index
-    /// Cross-reference label -> text shown ("Figure 2", "Section 1.1").
-    names: HashMap<String, String>,
+    /// What cross-references can point to, by label.
+    targets: HashMap<String, Target>,
+    /// Those that text in the other language refers to: their number gets a
+    /// bookmark of its own.
+    cross_language: HashSet<String>,
     citations: Vec<Vec<(String, RunStyle)>>,
     cite_index: usize,
     bib_items: Vec<Vec<(String, RunStyle)>>,
     bib_written: bool,
-    heading_counters: [usize; 6],
-    footnotes: Vec<String>,
+    numbers: Numbers,
+    /// The list of abbreviations with English and with Danish explanations.
+    abbreviations: [Vec<(String, String)>; 2],
+    /// A Heading 1 has been written.
+    any_chapter: bool,
+    /// The text, and whether it is in Danish.
+    footnotes: Vec<(String, bool)>,
     /// Inline equations rendered before writing: math -> PNG and size.
     inline_math: HashMap<String, Option<(Vec<u8>, u32, u32)>>,
     comment_data: HashMap<String, Value>,
@@ -245,6 +307,8 @@ struct Writer<'a> {
     table_sizes: std::collections::BTreeSet<i64>,
     /// Set right after a front page: a page break following it is dropped.
     skip_break: bool,
+    /// The next paragraph starts a new page.
+    page_break_next: bool,
     /// The last id given to a tracked change.
     change_id: usize,
 }
@@ -253,18 +317,22 @@ impl<'a> Writer<'a> {
     fn new(layout: &'a Layout, lang: &str) -> Self {
         Writer {
             layout,
+            doc_da: lang == "da",
             da: lang == "da",
             body: String::new(),
             rels: vec![],
             media: vec![],
             abstract_lists: vec![],
             nums: vec![],
-            names: HashMap::new(),
+            targets: HashMap::new(),
+            cross_language: HashSet::new(),
             citations: vec![],
             cite_index: 0,
             bib_items: vec![],
             bib_written: false,
-            heading_counters: [0; 6],
+            numbers: Numbers::default(),
+            abbreviations: Default::default(),
+            any_chapter: false,
             footnotes: vec![],
             inline_math: HashMap::new(),
             comment_data: HashMap::new(),
@@ -273,7 +341,39 @@ impl<'a> Writer<'a> {
             image_count: 0,
             table_sizes: Default::default(),
             skip_break: false,
+            page_break_next: false,
             change_id: 0,
+        }
+    }
+
+    fn lang(&self) -> &'static str {
+        lang_code(self.da)
+    }
+
+    /// Writes with `node`'s language, if it is marked with another one.
+    fn in_language_of<T>(
+        &mut self,
+        node: &Value,
+        lang: Option<&str>,
+        write: impl FnOnce(&mut Self, &Value) -> T,
+    ) -> (T, bool) {
+        let before = self.da;
+        self.da = lang.map_or(before, |l| l == "da");
+        let out = write(self, node);
+        let changed = self.da != before;
+        self.da = before;
+        (out, changed)
+    }
+
+    /// The inline content of a paragraph, heading or caption, in its own
+    /// language.
+    fn inline_of(&mut self, node: &Value) -> String {
+        let (content, changed) =
+            self.in_language_of(node, language::own(node), |w, n| w.inline(children(n)));
+        if changed {
+            with_language(&content, !self.da)
+        } else {
+            content
         }
     }
 
@@ -282,11 +382,6 @@ impl<'a> Writer<'a> {
             return en;
         }
         match en {
-            "Figure" => "Figur",
-            "Table" => "Tabel",
-            "Section" => "Afsnit",
-            "Equation" => "Ligning",
-            "Box" => "Boks",
             "Contents" => "Indhold",
             "References" => "Litteratur",
             "List of Figures" => "Figurer",
@@ -321,82 +416,22 @@ impl<'a> Writer<'a> {
 
     // ---- Numbers for cross-references ----
 
-    fn number_targets(&mut self, doc: &Value) {
-        let mut counters = [0usize; 6];
-        let (mut fig, mut tab, mut eq, mut boxes) = (0, 0, 0, 0);
-        let mut stack = vec![doc];
-        let mut order = vec![];
-        // Depth-first, in document order.
-        while let Some(n) = stack.pop() {
-            order.push(n);
-            for c in children(n).iter().rev() {
-                stack.push(c);
+    /// Finds the labels that text in the other language refers to.
+    fn find_cross_language(&mut self, doc: &Value) {
+        fn walk(w: &mut Writer, node: &Value, lang: &str) {
+            let lang = language::own(node).unwrap_or(lang);
+            if node_type(node) == "crossRef"
+                && let Some(label) = node["attrs"]["target"].as_str()
+                && w.targets.get(label).is_some_and(|t| t.lang != lang)
+            {
+                w.cross_language.insert(label.to_string());
+            }
+            for c in children(node) {
+                walk(w, c, lang);
             }
         }
-        for n in order {
-            let label = n["attrs"]["label"].as_str().map(str::to_string);
-            match node_type(n) {
-                "heading" => {
-                    let level = n["attrs"]["level"].as_u64().unwrap_or(1).clamp(1, 6) as usize;
-                    counters[level - 1] += 1;
-                    for c in counters.iter_mut().skip(level) {
-                        *c = 0;
-                    }
-                    let number = self.layout.heading_number(&counters, level);
-                    if let Some(l) = label {
-                        let name = if number.is_empty() {
-                            format!("“{}”", plain_text(n).trim())
-                        } else {
-                            format!("{} {}", self.word("Section"), number.trim_end_matches('.'))
-                        };
-                        self.names.entry(l).or_insert(name);
-                    }
-                }
-                "mathBlock"
-                    if n["attrs"]["numbered"].as_bool() != Some(false)
-                        && n["attrs"]["valid"].as_bool() != Some(false) =>
-                {
-                    eq += 1;
-                    if let Some(l) = label {
-                        let name = format!("{} ({eq})", self.word("Equation"));
-                        self.names.entry(l).or_insert(name);
-                    }
-                }
-                "figure" => {
-                    fig += 1;
-                    if let Some(l) = label {
-                        let name = format!("{} {fig}", self.word("Figure"));
-                        self.names.entry(l).or_insert(name);
-                    }
-                }
-                "textBox"
-                    if !n["attrs"]["caption"]
-                        .as_str()
-                        .unwrap_or("")
-                        .trim()
-                        .is_empty() =>
-                {
-                    boxes += 1;
-                    if let Some(l) = label {
-                        let name = format!("{} {boxes}", self.word("Box"));
-                        self.names.entry(l).or_insert(name);
-                    }
-                }
-                "tableFigure" => {
-                    let captioned = children(n).iter().any(|c| {
-                        node_type(c) == "tableCaption" && !plain_text(c).trim().is_empty()
-                    });
-                    if captioned {
-                        tab += 1;
-                        if let Some(l) = label {
-                            let name = format!("{} {tab}", self.word("Table"));
-                            self.names.entry(l).or_insert(name);
-                        }
-                    }
-                }
-                _ => {}
-            }
-        }
+        let lang = self.lang();
+        walk(self, doc, lang);
     }
 
     // ---- Citations, rendered with the document's citation style ----
@@ -530,6 +565,10 @@ impl<'a> Writer<'a> {
         if let Some(s) = style {
             let _ = write!(ppr, r#"<w:pStyle w:val="{s}"/>"#);
         }
+        if std::mem::take(&mut self.page_break_next) && !extra_ppr.contains("<w:pageBreakBefore/>")
+        {
+            ppr.push_str("<w:pageBreakBefore/>");
+        }
         ppr.push_str(extra_ppr);
         let ppr = if ppr.is_empty() {
             String::new()
@@ -540,6 +579,35 @@ impl<'a> Writer<'a> {
     }
 
     fn block(&mut self, block: &Value, rasterize: &mut Rasterize) {
+        let outer = std::mem::take(&mut self.body);
+        let (_, changed) = self.in_language_of(block, language::of_block(block), |w, b| {
+            w.block_in(b, rasterize);
+        });
+        let written = std::mem::replace(&mut self.body, outer);
+        if changed {
+            self.body.push_str(&with_language(&written, !self.da));
+        } else {
+            self.body.push_str(&written);
+        }
+    }
+
+    /// "Supplement starts here" or "Appendices start here" (see
+    /// `numbering`): a new page, and a title if there is one.
+    fn part_start(&mut self, block: &Value, part: Part) {
+        let attrs = &block["attrs"];
+        self.numbers.start(part);
+        let new_page = attrs["newPage"].as_bool() != Some(false) && !self.skip_break;
+        let title = attrs["title"].as_str().unwrap_or("").trim();
+        self.skip_break = false;
+        if !title.is_empty() {
+            let ppr = if new_page { "<w:pageBreakBefore/>" } else { "" };
+            self.para(Some("Heading1"), ppr, &run(title, RunStyle::default()));
+        } else if new_page {
+            self.page_break_next = true;
+        }
+    }
+
+    fn block_in(&mut self, block: &Value, rasterize: &mut Rasterize) {
         if node_type(block) != "pageBreak" && node_type(block) != "frontPage" {
             self.skip_break = false;
         }
@@ -559,11 +627,9 @@ impl<'a> Writer<'a> {
             }
             "heading" => {
                 let level = block["attrs"]["level"].as_u64().unwrap_or(1).clamp(1, 6) as usize;
-                self.heading_counters[level - 1] += 1;
-                for c in self.heading_counters.iter_mut().skip(level) {
-                    *c = 0;
-                }
-                let number = self.layout.heading_number(&self.heading_counters, level);
+                let lang = self.lang();
+                let number = self.numbers.heading(self.layout, level, lang);
+                let first_chapter = level == 1 && !std::mem::replace(&mut self.any_chapter, true);
                 // The bookmark covers the number (or, unnumbered, the text),
                 // which is what Word shows for a cross-reference to it.
                 let text = self.inline(children(block));
@@ -583,8 +649,7 @@ impl<'a> Writer<'a> {
                 let style = format!("Heading{}", level.min(4));
                 let mut extra = String::new();
                 if level == 1
-                    && (self.layout.chapter_new_page
-                        || (self.layout.title_page && self.heading_counters[0] == 1))
+                    && (self.layout.chapter_new_page || (self.layout.title_page && first_chapter))
                 {
                     extra.push_str("<w:pageBreakBefore/>");
                 }
@@ -597,7 +662,7 @@ impl<'a> Writer<'a> {
             "blockquote" => {
                 for p in children(block) {
                     if node_type(p) == "paragraph" {
-                        let c = self.inline(children(p));
+                        let c = self.inline_of(p);
                         self.para(Some("Quote"), "", &c);
                     } else {
                         self.block(p, rasterize);
@@ -625,12 +690,11 @@ impl<'a> Writer<'a> {
                 }
                 let pic = self.equation_run(&math, true, rasterize);
                 let numbered = block["attrs"]["numbered"].as_bool() != Some(false);
-                let number = self
-                    .names
-                    .get(block["attrs"]["label"].as_str().unwrap_or(""))
-                    .and_then(|n| n.rsplit(' ').next().map(str::to_string));
-                let content = match (numbered, number) {
-                    (true, Some(num)) => {
+                let valid = block["attrs"]["valid"].as_bool() != Some(false);
+                let content = match numbered && valid {
+                    true => {
+                        let n = self.numbers.next(Kind::Equation);
+                        let num = format!("({}{n})", self.numbers.prefix());
                         let tag = self.bookmarked(block, run(&num, RunStyle::default()));
                         format!(
                             "{}{pic}{}{tag}",
@@ -638,7 +702,7 @@ impl<'a> Writer<'a> {
                             run("\t", RunStyle::default())
                         )
                     }
-                    _ => format!("{}{pic}", run("\t", RunStyle::default())),
+                    false => format!("{}{pic}", run("\t", RunStyle::default())),
                 };
                 let width = self.text_width() as i64;
                 let tabs = format!(
@@ -676,12 +740,14 @@ impl<'a> Writer<'a> {
                     "List of Tables"
                 });
                 self.outline_heading(title);
-                let seq = self.word(if figures { "Figure" } else { "Table" });
+                let kind = if figures { Kind::Figure } else { Kind::Table };
+                let seq = numbering::word(kind, lang_code(self.doc_da));
                 self.field(
                     &format!(r#"TOC \h \z \c "{seq}""#),
                     "Right-click and choose Update Field to fill in this list.",
                 );
             }
+            "abbreviationList" => self.abbreviation_list(block),
             "bibliography" if !self.bib_items.is_empty() => {
                 self.bibliography();
             }
@@ -735,6 +801,37 @@ impl<'a> Writer<'a> {
         );
     }
 
+    /// The list of abbreviations: the short form, a tab and the long form.
+    fn abbreviation_list(&mut self, block: &Value) {
+        let rows = self.abbreviations[usize::from(self.da)].clone();
+        if rows.is_empty() {
+            return;
+        }
+        let title = match block["attrs"]["title"].as_str().unwrap_or("").trim() {
+            "" => crate::abbreviations::title(self.lang()),
+            t => t,
+        };
+        self.outline_heading(title);
+        let longest = rows.iter().map(|r| r.0.chars().count()).max().unwrap_or(0);
+        let tab = ((longest as f64 * 0.75 + 1.5) * self.layout.font_size * 20.0) as i64;
+        let tab = tab.min((self.text_width() / 2.0) as i64);
+        let ppr = format!(
+            r#"<w:tabs><w:tab w:val="left" w:pos="{tab}"/></w:tabs><w:spacing w:before="0" w:after="60"/><w:ind w:left="{tab}" w:hanging="{tab}"/>"#
+        );
+        let bold = RunStyle {
+            bold: true,
+            ..Default::default()
+        };
+        for (short, long) in rows {
+            let content = format!(
+                "{}{}",
+                run(&short, bold),
+                run(&format!("\t{long}"), RunStyle::default())
+            );
+            self.para(None, &ppr, &content);
+        }
+    }
+
     fn bibliography(&mut self) {
         self.bib_written = true;
         let custom = self.layout.references.title.trim().to_string();
@@ -743,13 +840,9 @@ impl<'a> Writer<'a> {
         } else {
             custom
         };
-        if self.layout.references.numbered {
+        if self.layout.references.numbered && self.numbers.part == Part::Main {
             // A numbered Heading 1, as in the PDF.
-            self.heading_counters[0] += 1;
-            for c in self.heading_counters.iter_mut().skip(1) {
-                *c = 0;
-            }
-            let number = self.layout.heading_number(&self.heading_counters, 1);
+            let number = self.numbers.heading(self.layout, 1, "en");
             let content = if number.is_empty() {
                 run(&title, RunStyle::default())
             } else {
@@ -814,7 +907,7 @@ impl<'a> Writer<'a> {
             for part in children(item) {
                 match node_type(part) {
                     "paragraph" => {
-                        let c = self.inline(children(part));
+                        let c = self.inline_of(part);
                         // Line spacing of the item (Home → line spacing) and
                         // the space between items (Layout → Lists).
                         let mut spacing = String::new();
@@ -864,26 +957,40 @@ impl<'a> Writer<'a> {
         }
     }
 
-    fn caption(&mut self, kind: &'static str, content: &str, node: &Value) {
-        let label = self.word(kind);
-        let n = self
-            .names
-            .get(node["attrs"]["label"].as_str().unwrap_or(""))
-            .cloned();
-        let number = n
-            .as_deref()
-            .and_then(|s| s.rsplit(' ').next())
-            .unwrap_or("1")
-            .to_string();
+    fn caption(&mut self, kind: Kind, content: &str, node: &Value) {
+        let label = numbering::word(kind, self.lang());
+        // One sequence for the whole document, whatever language a caption
+        // is in, so the list of figures finds them all.
+        let sequence = numbering::word(kind, lang_code(self.doc_da));
+        let n = self.numbers.next(kind);
+        let prefix = self.numbers.prefix();
+        // The supplement and each appendix count from 1 again.
+        let restart = if n == 1 && self.numbers.part != Part::Main {
+            " \\r 1"
+        } else {
+            ""
+        };
         let bold = RunStyle {
             bold: true,
             ..Default::default()
         };
-        let seq = format!(
-            r#"{}<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> SEQ {label} \* ARABIC </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>{}<w:r><w:fldChar w:fldCharType="end"/></w:r>"#,
-            run(&format!("{label} "), bold),
-            run(&number, bold),
+        let number = format!(
+            r#"{}<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> SEQ {sequence} \* ARABIC{restart} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>{}<w:r><w:fldChar w:fldCharType="end"/></w:r>"#,
+            run(&prefix, bold),
+            run(&n.to_string(), bold),
         );
+        let number = match node["attrs"]["label"].as_str() {
+            Some(l) if self.cross_language.contains(l) => {
+                self.bookmark += 1;
+                format!(
+                    r#"<w:bookmarkStart w:id="{id}" w:name="{name}"/>{number}<w:bookmarkEnd w:id="{id}"/>"#,
+                    id = self.bookmark,
+                    name = number_bookmark(l),
+                )
+            }
+            _ => number,
+        };
+        let seq = format!("{}{number}", run(&format!("{label} "), bold));
         // Word's own captions bookmark "Figure 1", so a cross-reference
         // to it reads "Figure 1".
         let marked = self.bookmarked(node, seq);
@@ -965,8 +1072,11 @@ impl<'a> Writer<'a> {
             }
         }
         let caption = self.inline(children(block));
-        if !caption.is_empty() {
-            self.caption("Figure", &caption, block);
+        if caption.is_empty() {
+            // Counted all the same, as in the PDF.
+            self.numbers.next(Kind::Figure);
+        } else {
+            self.caption(Kind::Figure, &caption, block);
         }
     }
 
@@ -978,7 +1088,7 @@ impl<'a> Writer<'a> {
         let caption = a["caption"].as_str().unwrap_or("").trim().to_string();
         if !caption.is_empty() {
             let c = run(&caption, RunStyle::default());
-            self.caption("Box", &c, block);
+            self.caption(Kind::Box, &c, block);
         }
         let outer = std::mem::take(&mut self.body);
         for c in children(block) {
@@ -1381,9 +1491,7 @@ impl<'a> Writer<'a> {
     fn table_figure(&mut self, block: &Value) {
         let parts = children(block);
         let caption = parts.iter().find(|p| node_type(p) == "tableCaption");
-        let caption_text = caption
-            .map(|c| self.inline(children(c)))
-            .unwrap_or_default();
+        let caption_text = caption.map(|c| self.inline_of(c)).unwrap_or_default();
         let has_caption = caption.is_some_and(|c| !plain_text(c).trim().is_empty());
         let below = block["attrs"]["captionPosition"].as_str() == Some("below");
         let style = block["attrs"]["style"]
@@ -1391,13 +1499,13 @@ impl<'a> Writer<'a> {
             .unwrap_or("booktabs")
             .to_string();
         if has_caption && !below {
-            self.caption("Table", &caption_text, block);
+            self.caption(Kind::Table, &caption_text, block);
         }
         if let Some(table) = parts.iter().find(|p| node_type(p) == "table") {
             self.table(table, &style, &block["attrs"]);
         }
         if has_caption && below {
-            self.caption("Table", &caption_text, block);
+            self.caption(Kind::Table, &caption_text, block);
         }
     }
 
@@ -1716,7 +1824,9 @@ impl<'a> Writer<'a> {
                             x.push_str("<w:p/>");
                         }
                         for p in paragraphs {
-                            let mut content = self.inline(children(p));
+                            let own = language::own(p);
+                            let (mut content, foreign) =
+                                self.in_language_of(p, own, |w, p| w.inline(children(p)));
                             let bold = if (is_header && header_bold)
                                 || (!is_header && c == 0 && first_bold)
                             {
@@ -1740,6 +1850,9 @@ impl<'a> Writer<'a> {
                                     "<w:r><w:t",
                                     &format!("<w:r><w:rPr>{rpr}</w:rPr><w:t"),
                                 );
+                            }
+                            if foreign {
+                                content = with_language(&content, !self.da);
                             }
                             let _ = write!(
                                 x,
@@ -1870,7 +1983,7 @@ impl<'a> Writer<'a> {
                     let styled = |style: RunStyle| with_props(run(text, style), &extra);
                     // A link to a place in the document goes to its bookmark.
                     if let Some(target) = href.as_deref().and_then(|h| h.strip_prefix('#'))
-                        && self.names.contains_key(target)
+                        && self.targets.contains_key(target)
                     {
                         style.underline = true;
                         let _ = write!(
@@ -1951,7 +2064,7 @@ impl<'a> Writer<'a> {
                         .trim()
                         .to_string();
                     if !text.is_empty() {
-                        self.footnotes.push(text);
+                        self.footnotes.push((text, self.da));
                         // Ids 0 and -1 are Word's separators.
                         let _ = write!(
                             out,
@@ -1962,26 +2075,33 @@ impl<'a> Writer<'a> {
                 }
                 "crossRef" => {
                     let target = node["attrs"]["target"].as_str().unwrap_or("");
-                    match self.names.get(target).cloned() {
+                    match self.targets.get(target).cloned() {
                         // A real Word cross-reference, so Word can update it.
-                        Some(name) => {
+                        Some(t) => {
                             let bm = bookmark_name(target);
-                            let section = format!("{} ", self.word("Section"));
-                            let equation = format!("{} ", self.word("Equation"));
-                            if let Some(num) = name.strip_prefix(&equation) {
-                                out.push_str(&run(&equation, RunStyle::default()));
-                                out.push_str(&ref_field(&bm, num));
-                            } else if let Some(num) = name.strip_prefix(&section) {
-                                out.push_str(&run(&section, RunStyle::default()));
-                                out.push_str(&ref_field(&bm, num));
-                            } else if let Some(text) =
-                                name.strip_prefix('“').and_then(|n| n.strip_suffix('”'))
-                            {
-                                out.push_str(&run("“", RunStyle::default()));
-                                out.push_str(&ref_field(&bm, text));
-                                out.push_str(&run("”", RunStyle::default()));
+                            let word = format!("{} ", t.word(self.lang()));
+                            let appendix =
+                                t.kind == Kind::Heading && t.part == Part::Appendix && t.level == 1;
+                            let plain = RunStyle::default();
+                            if t.number.is_empty() {
+                                out.push_str(&run("“", plain));
+                                out.push_str(&ref_field(&bm, &t.text));
+                                out.push_str(&run("”", plain));
+                            } else if appendix && t.lang != self.lang() {
+                                // The bookmark holds "Appendix A", in the
+                                // other language: plain text instead.
+                                out.push_str(&run(&t.name(self.lang()), plain));
+                            } else if appendix {
+                                out.push_str(&ref_field(&bm, &t.name(self.lang())));
+                            } else if matches!(t.kind, Kind::Heading | Kind::Equation) {
+                                // The bookmark holds the number only.
+                                out.push_str(&run(&word, plain));
+                                out.push_str(&ref_field(&bm, &t.number));
+                            } else if t.lang != self.lang() {
+                                out.push_str(&run(&word, plain));
+                                out.push_str(&ref_field(&number_bookmark(target), &t.number));
                             } else {
-                                out.push_str(&ref_field(&bm, &name));
+                                out.push_str(&ref_field(&bm, &t.name(self.lang())));
                             }
                             // A panel of a figure: "Figure 2B".
                             if let Some(p) = node["attrs"]["panel"].as_str().filter(|p| {
@@ -2245,12 +2365,16 @@ impl<'a> Writer<'a> {
                 r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>"#,
             );
-            for (i, text) in self.footnotes.iter().enumerate() {
+            for (i, (text, da)) in self.footnotes.iter().enumerate() {
+                let mut content = run(&format!(" {text}"), RunStyle::default());
+                if *da != self.doc_da {
+                    content = with_language(&content, *da);
+                }
                 let _ = write!(
                     f,
                     r#"<w:footnote w:id="{}"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteRef/></w:r>{}</w:p></w:footnote>"#,
                     i + 1,
-                    run(&format!(" {text}"), RunStyle::default())
+                    content
                 );
             }
             f.push_str("</w:footnotes>");
@@ -2430,6 +2554,13 @@ fn bookmark_name(label: &str) -> String {
 }
 
 /// A Word cross-reference field (REF) to a bookmark, showing `shown`.
+/// The bookmark around a caption's number only, without "Figure".
+fn number_bookmark(label: &str) -> String {
+    let mut name: String = bookmark_name(label).chars().take(38).collect();
+    name.push_str("_n");
+    name
+}
+
 fn ref_field(bookmark: &str, shown: &str) -> String {
     format!(
         r#"<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> REF {bookmark} \h </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>{}<w:r><w:fldChar w:fldCharType="end"/></w:r>"#,
@@ -2628,7 +2759,7 @@ fn with_table_sizes(styles: String, sizes: &std::collections::BTreeSet<i64>) -> 
     styles.replacen("</w:styles>", &format!("{extra}</w:styles>"), 1)
 }
 
-fn styles(l: &Layout, _da: bool) -> String {
+fn styles(l: &Layout, da: bool) -> String {
     let resolved = l.resolved_styles();
     let get = |k: &str| {
         resolved
@@ -2649,7 +2780,13 @@ fn styles(l: &Layout, _da: bool) -> String {
 <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/><w:pPr><w:ind w:firstLine="{indent}"/>{jc}</w:pPr></w:style>
 <w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="{}" w:after="{}"/><w:ind w:firstLine="0"/>{}</w:pPr>{}</w:style>
 "#,
-        style_rpr(&body).replace("<w:rPr>", r#"<w:rPr><w:lang w:val="en-GB"/>"#),
+        style_rpr(&body).replace(
+            "</w:rPr>",
+            &format!(
+                r#"<w:lang w:val="{}"/></w:rPr>"#,
+                language::word_tag(lang_code(da))
+            )
+        ),
         twips(title.above),
         twips(title.below),
         word_jc(&title.align),

@@ -307,6 +307,29 @@ button.small { padding: 2px 8px; font-size: 12px; min-width: 0; }
 }
 .tiptap .page-break.ProseMirror-selectednode { border-top-color: var(--p-accent); }
 
+/* "Supplement starts here", "Appendices start here" (parts.ts) */
+.tiptap .part-start { margin: 1.6em 0 1em; user-select: none; cursor: grab; border-radius: 4px; }
+.tiptap .part-line { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 2px solid var(--p-accent); font: 12px "Segoe UI", sans-serif; color: var(--p-muted); }
+.tiptap .part-line strong { color: var(--p-accent); white-space: nowrap; }
+.tiptap .part-line .quick-btn { margin-left: auto; }
+.tiptap .part-title { font-size: 1.5em; font-weight: 700; margin: 0.3em 0; }
+.tiptap .part-start.ProseMirror-selectednode { outline: 2px solid var(--p-accent); outline-offset: 3px; }
+
+/* A part in the other language (language.ts): a line in the margin beside
+   its blocks, with the language's name at the first */
+.tiptap[lang="en"] > :is([data-lang="da"], :has([data-lang="da"])),
+.tiptap[lang="da"] > :is([data-lang="en"], :has([data-lang="en"])) { position: relative; }
+.tiptap[lang="en"] > :is([data-lang="da"], :has([data-lang="da"]))::after,
+.tiptap[lang="da"] > :is([data-lang="en"], :has([data-lang="en"]))::after {
+  content: ""; position: absolute; left: -16px; top: 0; bottom: -0.5em; width: 0; border-left: 2px solid var(--p-accent); opacity: 0.55;
+  padding: 0; margin: 0; pointer-events: none; white-space: nowrap; writing-mode: vertical-rl; text-indent: 0; text-align: left;
+  font: 600 10px "Segoe UI", sans-serif; letter-spacing: 0.04em; color: var(--p-accent);
+}
+.tiptap[lang="en"] > [data-lang="da"]:first-child::after,
+.tiptap[lang="en"] > :not([data-lang="da"], :has([data-lang="da"])) + [data-lang="da"]::after { content: "Dansk"; }
+.tiptap[lang="da"] > [data-lang="en"]:first-child::after,
+.tiptap[lang="da"] > :not([data-lang="en"], :has([data-lang="en"])) + [data-lang="en"]::after { content: "English"; }
+
 .tiptap pre.typst-block {
   position: relative; margin: 0.8em 0; padding: 22px 12px 10px; background: var(--p-card);
   border: 1px solid var(--p-border); border-radius: 6px; white-space: pre-wrap;
@@ -589,24 +612,36 @@ button.small { padding: 2px 8px; font-size: 12px; min-width: 0; }
 .import-notes { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 13px; color: var(--text); }
 
 /* Equations in the editor */
-.tiptap { counter-reset: footnote equation; }
+.tiptap { counter-reset: footnote; }
 .tiptap .math-inline { display: inline-block; vertical-align: middle; cursor: pointer; border-radius: 3px; padding: 0 1px; line-height: 0; }
 .tiptap .math-inline img { height: auto; max-height: 2.4em; vertical-align: middle; }
 .tiptap .math-block { position: relative; margin: 0.8em 0; padding: 6px 48px; text-align: center; cursor: pointer; border-radius: 6px; }
 .tiptap .math-block:hover, .tiptap .math-inline:hover { background: var(--p-card); }
 .tiptap .math-block .math-body { display: inline-block; line-height: 0; }
 .tiptap .math-block[data-numbered]::after {
-  counter-increment: equation; content: "(" counter(equation) ")";
   position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: var(--p-text); font-size: 0.95em; line-height: 1;
 }
+.tiptap .math-block.numbered[data-numbered]::after { content: var(--number); }
 .tiptap .math-block.ProseMirror-selectednode, .tiptap .math-inline.ProseMirror-selectednode { outline: 2px solid var(--p-accent); }
 .tiptap .math-error { color: var(--p-missing-text); background: var(--p-missing-bg); font: 13px Consolas, monospace; line-height: 1.4; padding: 1px 4px; }
 .tiptap .math-block.math-error, .tiptap .math-block .math-error { display: inline-block; }
 
 /* Equation dialog */
-.equation-dialog { width: min(720px, 94vw); }
+.equation-dialog { width: min(760px, 94vw); }
 .eq-palette { display: flex; flex-wrap: wrap; gap: 3px; }
 .eq-palette button { min-width: 34px; padding: 3px 6px; font: 14px Cambria, "Cambria Math", Georgia, serif; }
+.eq-palette.eq-symbols button { min-width: 28px; padding: 2px 5px; }
+.eq-visual math-field { width: 100%; min-height: 74px; padding: 10px 12px; font-size: 22px; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: #111; --contains-highlight-background-color: transparent; }
+.eq-visual math-field:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
+.eq-visual math-field::part(virtual-keyboard-toggle), .eq-visual math-field::part(menu-toggle) { display: none; }
+.eq-matrix { position: relative; }
+.eq-matrix-pop { position: absolute; left: 0; top: calc(100% + 4px); z-index: 5; display: grid; gap: 8px; padding: 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); }
+.eq-matrix-pop[hidden] { display: none; }
+.eq-matrix-grid { display: grid; grid-template-columns: repeat(6, 20px); gap: 3px; }
+.eq-palette .eq-matrix-grid button { min-width: 0; width: 20px; height: 20px; padding: 0; border-radius: 3px; }
+.eq-palette .eq-matrix-grid button.on { background: var(--accent); border-color: var(--accent); }
+.eq-matrix-pop .active { background: var(--hover); border-color: var(--accent); }
+.eq-matrix-size { font-size: 12px; color: var(--muted); text-align: center; }
 .eq-input { width: 100%; padding: 8px 10px; font: 14px/1.5 Consolas, "Cascadia Mono", monospace; resize: vertical; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }
 .eq-preview { min-height: 64px; display: grid; place-items: center; padding: 10px; background: #fff; border: 1px solid var(--border); border-radius: 6px; overflow: auto; }
 .eq-preview img { max-width: 100%; }
@@ -1123,6 +1158,18 @@ body.cv-mode #words, body.cv-mode #lang-status { display: none !important; }
 /* ---- Iteration 5: panels, text boxes, signatures, links, Save as, Info ---- */
 
 /* Dialog pieces */
+.abbreviation-rows:has(b) { display: grid; grid-template-columns: max-content 1fr; gap: 3px 16px; }
+.abbreviation-rows p { grid-column: 1 / -1; margin: 4px 0 0; }
+.abbreviations-dialog { width: min(680px, 94vw); }
+.abbr-table { display: grid; grid-template-columns: auto minmax(70px, max-content) 1fr max-content; align-items: center; gap: 6px 10px; font-size: 13px; max-height: 45vh; overflow: auto; padding: 3px; }
+.abbreviations-dialog .lf-list > button { justify-self: start; }
+.abbr-table input[type="checkbox"] { accent-color: var(--accent); }
+.abbr-table:empty { display: none; }
+.abbr-table input[type="text"] { padding: 4px 8px; min-width: 0; }
+.abbr-table b + input:disabled { opacity: 0.5; }
+.abbr-note { color: var(--muted); font-size: 12px; }
+.abbr-note.abbr-missing { color: var(--error); }
+
 .dlg-section { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-top: 6px; }
 .lf textarea, .info-row textarea { font: inherit; padding: 4px 8px; resize: vertical; }
 .swatch-btn { min-width: 110px; min-height: 24px; border: 1px solid var(--border); justify-content: center; }

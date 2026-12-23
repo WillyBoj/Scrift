@@ -97,7 +97,7 @@ export function linkDialog(editor: Editor, setStatus: Status) {
         const row = document.createElement("div");
         row.className = "ref-row" + (t === chosen ? " selected" : "");
         row.tabIndex = 0;
-        if (t.kind === "heading") row.style.paddingLeft = `${(t.number ? t.number.split(".").length - 1 : 0) * 1.2 + 0.5}em`;
+        if (t.kind === "heading") row.style.paddingLeft = `${(t.level - 1) * 1.2 + 0.5}em`;
         const b = Object.assign(document.createElement("b"), { textContent: t.kind === "heading" ? (t.number ? `${t.number}  ` : "") : `${targetName(t)}  ` });
         row.append(b, document.createTextNode(t.text));
         const pick = () => {
