@@ -823,3 +823,14 @@ fn crops_reach_the_pdf_and_word_pictures() {
     assert!(scrift_core::assets::set_crop(&dir, "../x.svg", Some([0.1; 4])).is_err());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_centred_date_is_not_a_list() {
+    // "1. May" at the start of a centred line is text, not item 1.
+    let doc = serde_json::json!({"type": "doc", "content": [{"type": "paragraph",
+        "attrs": {"textAlign": "center"},
+        "content": [{"type": "text", "text": "1. May 2026"}]}]});
+    let source = convert::to_typst(&doc);
+    assert!(!source.contains("[1. May"), "{source}");
+    assert!(source.contains("May 2026"));
+}

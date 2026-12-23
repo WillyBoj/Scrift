@@ -92,7 +92,7 @@ impl Importer<'_, '_> {
             let kinds = r.code.iter().map(|(k, n)| count(*n, k));
             let n: usize = r.code.values().sum();
             out.push(format!(
-                "{} made in LaTeX code can't be converted. The code is kept at its place in a grey box, which is not printed.{}",
+                "{} made in LaTeX code can't be converted. The code is kept at its place in a dashed box, which is not printed.{}",
                 list(kinds, 4),
                 if r.code.contains_key("drawing") {
                     if n == 1 {
