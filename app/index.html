@@ -297,7 +297,7 @@
             </label>
             <label class="field">English
               <select id="english-select" title="The English this document is written in. Either: both are right, and Scrift tells you when they are mixed.">
-                <option value="">British or American</option>
+                <option value="">Either</option>
                 <option value="gb">British</option>
                 <option value="us">American</option>
               </select>
@@ -309,8 +309,10 @@
               <button id="btn-grammar" class="sb active" title="Underline grammar mistakes (blue) and style suggestions (dotted). Right-click one for fixes."><svg viewBox="0 0 24 24"><path d="M4 7h16M4 11h11M4 15h7"/><path d="M12 19c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0"/></svg>Grammar</button>
               <button id="btn-grammar-settings" class="sb" title="Choose how grammar is checked: on this computer (English) or with LanguageTool (Danish and more)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Grammar settings</button>
             </div>
-            <button data-cmd="partLanguage" class="rb" title="A section or paragraph in the other language, such as a Danish summary in an English thesis: it gets its own spell check and hyphenation"><svg viewBox="0 0 24 24"><path d="M3.5 5.500h9M8 3.500v2M11 5.500c-1 3.5-3.5 6-7 7.500M5.5 8.500c1.2 2 3 3.5 5.5 4.5"/><path d="m12.5 20 4-10 4 10M14 16.800h5"/></svg>Language of a part ▾</button>
-            <button id="btn-dictionary" class="sb" title="The words you added to the dictionary: look them over, add or remove"><svg viewBox="0 0 24 24"><path d="M5 4h13v16H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h11"/><path d="M9 8h5"/></svg>My words</button>
+            <div class="stack">
+              <button data-cmd="partLanguage" class="sb" title="A section or paragraph in the other language, such as a Danish summary in an English thesis: it gets its own spell check and hyphenation"><svg viewBox="0 0 24 24"><path d="M3.5 5.500h9M8 3.500v2M11 5.500c-1 3.5-3.5 6-7 7.500M5.5 8.500c1.2 2 3 3.5 5.5 4.5"/><path d="m12.5 20 4-10 4 10M14 16.800h5"/></svg>Language of a part ▾</button>
+              <button id="btn-dictionary" class="sb" title="The words you added to the dictionary: look them over, add or remove"><svg viewBox="0 0 24 24"><path d="M5 4h13v16H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h11"/><path d="M9 8h5"/></svg>My words</button>
+            </div>
           </div>
           <div class="group-label">Proofing</div>
         </div>

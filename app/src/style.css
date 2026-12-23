@@ -709,9 +709,11 @@ button.small { padding: 2px 8px; font-size: 12px; min-width: 0; }
 .is-fix button { overflow-wrap: anywhere; text-align: left; }
 .is-actions { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 7px; border-top: 1px solid var(--border); }
 .is-none { margin: 20px 8px; text-align: center; font-size: 13px; color: var(--muted); }
-.is-ignored { flex: none; max-height: 40%; overflow: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
-.is-ignored-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12.5px; }
-.is-what { min-width: 0; display: flex; flex-direction: column; }
+#language-select, #english-select { width: 98px; }
+.is-ignored { flex: none; max-height: 40%; overflow: hidden auto; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.is-ignored-row { width: 100%; box-sizing: border-box; padding-right: 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12.5px; }
+.is-ignored-row button { flex: none; }
+.is-what { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .is-what b { font-weight: 600; overflow-wrap: anywhere; }
 .is-what span { font-size: 11.5px; color: var(--muted); }
 

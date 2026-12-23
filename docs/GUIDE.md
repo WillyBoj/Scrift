@@ -583,7 +583,7 @@ For English, **English** on the same tab says which one:
 - **British** or **American** marks the other side's spelling, such as *tumor*
   in a British document, and suggests the right one. British accepts both
   *randomised* and *randomized*, as many British publishers do.
-- **British or American** accepts both, and points it out when the document
+- **Either** accepts both, and points it out when the document
   mixes them.
 
 **A part in the other language**, such as a Danish summary in an English
