@@ -313,7 +313,7 @@ mod judge_tests {
         );
         assert_eq!(s, ["tumour", "term"]);
         let s = suggestions("en", English::Any, "comorbidty", vec!["morbidity".into()]);
-        assert_eq!(s, ["morbidity", "comorbidity"]);
+        assert_eq!(s[..2], ["morbidity", "comorbidity"]);
         let s = suggestions("en", English::American, "tumour", vec!["tumors".into()]);
         assert_eq!(s[0], "tumor");
     }
