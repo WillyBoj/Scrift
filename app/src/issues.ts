@@ -72,7 +72,9 @@ function collect(state: EditorState): Listed[] {
       lang: "",
     }),
   );
-  return [...spelling, ...rest].sort((a, b) => a.from - b.from || a.to - b.to);
+  // "followup", when the rest says "follow-up": one issue, with the better fix.
+  const covered = (m: Listed) => rest.some((i) => i.kind === "consistency" && i.from <= m.from && i.to >= m.to);
+  return [...spelling.filter((m) => !covered(m)), ...rest].sort((a, b) => a.from - b.from || a.to - b.to);
 }
 
 const shown = () => all.filter((i) => !only || i.kind === only);
@@ -340,7 +342,13 @@ function card(i: Listed) {
     small("Ignore", "Don't mark or list this abbreviation in this document", () => ignore(i, () => void ignoreAbbreviation(i.text)));
   } else {
     const rule = i.rule;
-    small("Ignore", "Don't mark this again in this document", () => ignore(i, () => ignoreIssue({ rule, text: i.text, message: i.message })));
+    small("Ignore", "Don't mark this again in this document", () =>
+      ignore(i, () => {
+        // "followup" may not be in the dictionary either: ignoring it covers both.
+        for (const m of misspellings(editor.state)) if (i.kind === "consistency" && m.from >= i.from && m.to <= i.to) ignoreWord(m.word);
+        ignoreIssue({ rule, text: i.text, message: i.message });
+      }),
+    );
     small("Ignore rule", "Don't mark problems of this kind in this document", () => ignore(i, () => ignoreRule(rule)));
   }
   box.append(fixes, actions);
