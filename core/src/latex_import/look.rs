@@ -790,10 +790,10 @@ pub fn read(preamble: &str, body: &str, project: &Project, fonts: &[String]) -> 
         l.line_spacing = "onehalf".into();
     }
     each(preamble, "twocolumn", |_| columns = 2);
-    for t in [own_class.as_deref().unwrap_or("")] {
-        if base_of(&class).is_none() {
-            each(t, "twocolumn", |_| columns = 2);
-        }
+    if let Some(t) = &own_class
+        && base_of(&class).is_none()
+    {
+        each(t, "twocolumn", |_| columns = 2);
     }
 
     // Packages: fonts, page, language, spacing.
