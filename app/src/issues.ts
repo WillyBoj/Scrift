@@ -5,7 +5,8 @@
 
 import type { Editor } from "@tiptap/core";
 import { TextSelection, type EditorState } from "@tiptap/pm/state";
-import { applyFix, grammarIssues } from "./grammar";
+import { abbreviationIssues, ignoreAbbreviation } from "./abbreviations";
+import { applyFix, grammarIssues, type PlacedIssue } from "./grammar";
 import { ignoredList, ignoreIssue, ignoreRule, ignoreWord, onProofingChange } from "./proofing";
 import { changeDictionary, misspellingMessage, misspellings, suggestions } from "./spell";
 import { button } from "./ui";
@@ -22,6 +23,8 @@ type Listed = {
   /** Suggested replacements; null: ask the dictionary when it is opened. */
   fixes: string[] | null;
   fixable: boolean;
+  /** For the dictionary to ask, when it is a misspelled word. */
+  lang: string;
 };
 
 const KINDS: [Kind, string][] = [
@@ -49,11 +52,14 @@ let drawn = "";
 
 const keyOf = (i: Listed) => `${i.rule ?? "spelling"}\u0001${i.text}`;
 
+/** Grammar, style, consistency and abbreviations. */
+const found = (state: EditorState): PlacedIssue[] => [...grammarIssues(state), ...abbreviationIssues(state)];
+
 function collect(state: EditorState): Listed[] {
   const spelling = misspellings(state).map(
-    (m): Listed => ({ kind: "spelling", from: m.from, to: m.to, text: m.word, message: misspellingMessage(m), rule: null, fixes: null, fixable: true }),
+    (m): Listed => ({ kind: "spelling", from: m.from, to: m.to, text: m.word, message: misspellingMessage(m), rule: null, fixes: null, fixable: true, lang: m.lang }),
   );
-  const rest = grammarIssues(state).map(
+  const rest = found(state).map(
     (i): Listed => ({
       kind: i.rule.startsWith("doc.") ? "consistency" : i.kind,
       from: i.docFrom,
@@ -63,6 +69,7 @@ function collect(state: EditorState): Listed[] {
       rule: i.rule,
       fixes: i.suggestions,
       fixable: i.fixable,
+      lang: "",
     }),
   );
   return [...spelling, ...rest].sort((a, b) => a.from - b.from || a.to - b.to);
@@ -158,8 +165,8 @@ function fix(i: Listed, replacement: string, everywhere = false) {
   nextFrom = i.from;
   open = null;
   if (!everywhere && i.rule) {
-    const found = grammarIssues(editor.state).find((g) => g.docFrom === i.from && g.rule === i.rule);
-    if (found) applyFix(editor, found, replacement);
+    const issue = found(editor.state).find((g) => g.docFrom === i.from && g.rule === i.rule);
+    if (issue) applyFix(editor, issue, replacement);
     return;
   }
   const places = everywhere ? all.filter((x) => keyOf(x) === keyOf(i) && x.fixable) : [i];
@@ -315,7 +322,7 @@ function card(i: Listed) {
   if (i.fixes) show(i.fixes);
   else {
     fixes.append(el("span", "modal-note", "Looking for suggestions…"));
-    void suggestions(i.text).then(show);
+    void suggestions(i.text, i.lang).then(show);
   }
 
   const actions = el("div", "is-actions");
@@ -329,6 +336,8 @@ function card(i: Listed) {
     small("Add to dictionary", "Never mark this word, in any document on this computer", () =>
       ignore(i, () => void changeDictionary(i.text).then(() => status(`“${i.text}” is in your dictionary.`), (e) => status(String(e), true))),
     );
+  } else if (i.rule === "abbreviation") {
+    small("Ignore", "Don't mark or list this abbreviation in this document", () => ignore(i, () => void ignoreAbbreviation(i.text)));
   } else {
     const rule = i.rule;
     small("Ignore", "Don't mark this again in this document", () => ignore(i, () => ignoreIssue({ rule, text: i.text, message: i.message })));

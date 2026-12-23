@@ -77,6 +77,9 @@ pub struct Layout {
     /// R blocks show their code as well as their results, unless a block
     /// says otherwise. Off: most reports leave the code out.
     pub r_show_code: bool,
+    /// References → Abbreviations: explanations, and whether to point out
+    /// abbreviations that are not explained.
+    pub abbreviations: crate::abbreviations::Settings,
 }
 
 /// Numbers in the margin beside the lines, as journals ask of manuscripts
@@ -569,6 +572,7 @@ impl Layout {
             line_numbers: LineNumbers::default(),
             info: DocumentInfo::default(),
             r_show_code: false,
+            abbreviations: Default::default(),
         };
         match design {
             "journal" => Layout {
@@ -755,6 +759,7 @@ impl Layout {
         l.line_numbers.every = if l.line_numbers.every == 5 { 5 } else { 1 };
         l.line_numbers.restart = pick(&l.line_numbers.restart, &["page", "document"], "page");
         l.info = l.info.sanitized();
+        l.abbreviations = l.abbreviations.sanitized();
         l
     }
 
@@ -1021,7 +1026,7 @@ fn roman(mut n: usize) -> String {
     out
 }
 
-fn letters(mut n: usize) -> String {
+pub(crate) fn letters(mut n: usize) -> String {
     let mut out = String::new();
     while n > 0 {
         out.insert(0, (b'A' + ((n - 1) % 26) as u8) as char);

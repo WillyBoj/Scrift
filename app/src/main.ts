@@ -35,6 +35,9 @@ import { GrammarCheck, applyFix, configureGrammar, grammarEnabled, grammarIssueA
 import { nextIssue, setupIssues, toggleIssues } from "./issues";
 import { english, ignoreIssue, ignoreRule, ignoreWord, loadProofing, onProofingChange, setEnglish, setupProofing, type English } from "./proofing";
 import { SpellCheck, changeDictionary, configureSpelling, dictionaryWords, loadDictionary, misspellingAt, misspellingMessage, onNativeSpelling, suggestions, usingNativeSpelling } from "./spell";
+import { LANGUAGES, PartLanguage, languageAtCursor, rangeLanguage, sectionScope, selectionScope, setLanguage, type Lang, type Scope } from "./language";
+import { AbbreviationCheck, AbbreviationList, abbreviationIssueAt, abbreviationsDialog, configureAbbreviations, ignoreAbbreviation } from "./abbreviations";
+import { PartStart, ScriftDocument, partAt, partDialog, selectPart } from "./parts";
 import { FindReplace, findNext, findState, replaceAll, replaceCurrent, scrollToCurrent, setSearch } from "./find";
 import { DRAG_TYPE, ImageLibrary, IMAGE_TYPES, importFile, isImageFile } from "./library";
 import { QUICK_EVENT, type QuickTool } from "./quick";
@@ -201,7 +204,9 @@ async function insertFiles(files: File[], at?: number) {
 const editor = new Editor({
   element: $("#editor"),
   extensions: [
+    ScriftDocument,
     StarterKit.configure({
+      document: false,
       heading: { levels: [1, 2, 3, 4] },
       codeBlock: false,
       link: { openOnClick: false, autolink: true },
@@ -244,6 +249,10 @@ const editor = new Editor({
     TextStyle,
     Highlight,
     ParagraphFormatting,
+    PartLanguage,
+    PartStart,
+    AbbreviationList,
+    AbbreviationCheck,
     NumbersInText,
   ],
   editorProps: {
@@ -617,6 +626,12 @@ const commands: Record<string, () => void> = {
   indent: () => editor.chain().focus().sinkListItem("listItem").run(),
   outdent: () => editor.chain().focus().liftListItem("listItem").run(),
   pageBreak: () => editor.chain().focus().insertPageBreak().run(),
+  partStart: () => hasDoc && partDialog(editor, { lang: languageSelect.value }),
+  partLanguage: () => {
+    if (!hasDoc) return;
+    const r = $("[data-cmd=partLanguage]").getBoundingClientRect();
+    contextMenu(r.left, r.bottom + 4, partLanguageItems());
+  },
   rBlock: () => hasDoc && editor.chain().focus().insertRBlock().run(),
   rRunAll: () => hasDoc && void runR(),
   rSettings: () => void rSettingsDialog(),
@@ -678,6 +693,7 @@ const commands: Record<string, () => void> = {
   nav: () => toggleNav(),
   crossRef: () => crossRefDialog(editor),
   bibliography: () => editor.chain().focus().insertOutline("bibliography").run(),
+  abbreviations: () => hasDoc && abbreviationsDialog(editor),
   toc: () => editor.chain().focus().insertOutline("tableOfContents").run(),
   lof: () => editor.chain().focus().insertOutline("listOfFigures").run(),
   lot: () => editor.chain().focus().insertOutline("listOfTables").run(),
@@ -744,6 +760,7 @@ function updateRibbon() {
   const inList = editor.isActive("listItem");
   $<HTMLButtonElement>('[data-cmd="indent"]').disabled = !inList;
   $<HTMLButtonElement>('[data-cmd="outdent"]').disabled = !inList;
+  showLanguage();
   const style = currentStyle();
   document.querySelectorAll<HTMLElement>("[data-style]").forEach((b) => b.classList.toggle("active", b.dataset.style === style));
 
@@ -1083,12 +1100,28 @@ document.addEventListener("contextmenu", (e) => {
     e.preventDefault();
     return;
   }
-  // A misspelled word: suggestions in the document's language.
+  // An abbreviation used before it is explained.
+  const abbr = target.closest(".abbreviation-issue") ? abbreviationIssueAt(editor, editor.view.posAtCoords({ left: e.clientX, top: e.clientY })?.pos ?? -1) : null;
+  if (abbr) {
+    e.preventDefault();
+    contextMenu(e.clientX, e.clientY, [
+      { note: abbr.message },
+      ...(abbr.fixable ? abbr.suggestions : []).map((s): [string, () => void] => [`Write “${s}”`, () => applyFix(editor, abbr, s)]),
+      ["Explain it…", () => abbreviationsDialog(editor, abbr.short)],
+      ["Ignore in this document", () => void ignoreAbbreviation(abbr.short)],
+      "-",
+      ["Cut", clip.cut, editor.state.selection.empty],
+      ["Copy", clip.copy, editor.state.selection.empty],
+      ["Paste", () => void clip.paste()],
+    ]);
+    return;
+  }
+  // A misspelled word: suggestions in its language.
   const miss = target.closest(".spell-error") ? misspellingAt(editor, editor.view.posAtCoords({ left: e.clientX, top: e.clientY })?.pos ?? -1) : null;
   if (miss) {
     e.preventDefault();
-    const { from, to, word } = miss;
-    void suggestions(word).then((list) => {
+    const { from, to, word, lang } = miss;
+    void suggestions(word, lang).then((list) => {
       const fix = (s: string) => () =>
         editor
           .chain()
@@ -1163,6 +1196,17 @@ document.addEventListener("contextmenu", (e) => {
     else if (fig.attrs.src) items.push(["Show in image library", () => void library.reveal(fig.attrs.src)]);
     items.push(["Cross-reference to it…", () => crossRefDialog(editor)], "-", ["Cut", clip.cut], ["Copy", clip.copy], ["Delete figure", () => editor.chain().focus().deleteRange({ from: at, to: at + fig.nodeSize }).run()]);
     contextMenu(e.clientX, e.clientY, items);
+    return;
+  }
+  // Where the supplement or the appendices start.
+  const part = partAt(editor, target);
+  if (part !== null) {
+    e.preventDefault();
+    selectPart(editor, part);
+    contextMenu(e.clientX, e.clientY, [
+      ["Change…", () => partDialog(editor, { pos: part })],
+      ["Remove", () => editor.chain().focus().deleteRange({ from: part, to: part + 1 }).run()],
+    ]);
     return;
   }
   // A signature: change or delete it.
@@ -1389,20 +1433,46 @@ function openCount() {
 }
 wordsEl.addEventListener("click", openCount);
 
-const LANGUAGES: [string, English, string][] = [
+const DOCUMENT_LANGUAGES: [string, English, string][] = [
   ["en", "gb", "English (British)"],
   ["en", "us", "English (American)"],
   ["en", "", "English (either)"],
   ["da", "", "Dansk"],
 ];
 
+type MenuItems = Parameters<typeof contextMenu>[2];
+
+const documentLanguage = () => (languageSelect.value === "da" ? "da" : "en") as Lang;
+
+/** The languages for the section with the cursor, and for the paragraph or the selection. */
+function partLanguageItems(): MenuItems {
+  const doc = documentLanguage();
+  const choices = (scope: Scope): MenuItems => {
+    const now = rangeLanguage(editor, scope, doc);
+    return LANGUAGES.map(([lang, name]): [string, () => void] => [
+      `${now === lang ? "✓" : "\u2003"} ${name}`,
+      () => {
+        setLanguage(editor, scope, lang, doc);
+        editor.commands.focus();
+        setStatus(`${scope.name}: ${name}. Spelling, hyphenation and words such as “${lang === "da" ? "Figur" : "Figure"}” follow.`);
+      },
+    ]);
+  };
+  const section = sectionScope(editor);
+  const selection = selectionScope(editor);
+  return [
+    ...(section ? [{ note: `This section: “${section.name}”` }, ...choices({ ...section, name: `“${section.name}”` })] : []),
+    { note: selection.name },
+    ...choices(selection),
+  ];
+}
+
 langStatusEl.addEventListener("click", () => {
   if (!hasDoc) return;
   const r = langStatusEl.getBoundingClientRect();
-  contextMenu(
-    r.left,
-    r.top - 132,
-    LANGUAGES.map(([lang, side, name]): [string, () => void] => {
+  contextMenu(r.left, r.top, [
+    { note: "The document" },
+    ...DOCUMENT_LANGUAGES.map(([lang, side, name]): [string, () => void] => {
       const now = lang === languageSelect.value && (lang === "da" || side === english());
       return [
         `${now ? "✓" : "\u2003"} ${name}`,
@@ -1414,12 +1484,16 @@ langStatusEl.addEventListener("click", () => {
         },
       ];
     }),
-  );
+    ...(cvMode ? [] : partLanguageItems()),
+  ]);
 });
 
-function showLanguage(lang: string) {
-  const side = { gb: "English (UK)", us: "English (US)", "": "English" }[english()];
-  langStatusEl.textContent = lang === "da" ? "Dansk" : side;
+/** The status bar shows the language at the cursor. */
+function showLanguage() {
+  const doc = documentLanguage();
+  const here = hasDoc && !cvMode ? languageAtCursor(editor, doc) : doc;
+  const name = here === "da" ? "Dansk" : { gb: "English (UK)", us: "English (US)", "": "English" }[english()];
+  langStatusEl.textContent = here === doc ? name : `${name} (this part)`;
 }
 
 /** Counts and the navigation pane follow edits, at a relaxed pace. */
@@ -1557,9 +1631,10 @@ languageSelect.addEventListener("change", async () => {
     await invoke("set_language", { language });
     configureSpelling({ language });
     configureGrammar({ language });
+    configureAbbreviations({ language });
     applyEditorAttributes(language);
     setReferenceLanguage(language);
-    showLanguage(language);
+    showLanguage();
     updateNumbering(editor);
     void compileNow();
     setStatus(language === "da" ? "Dokumentsprog: dansk" : "Document language: English");
@@ -1583,7 +1658,7 @@ englishSelect.addEventListener("change", () => {
 });
 onProofingChange(() => {
   englishSelect.value = english();
-  if (hasDoc) showLanguage(languageSelect.value);
+  if (hasDoc) showLanguage();
 });
 setupProofing({
   saved: () => {
@@ -1995,9 +2070,10 @@ function loadDoc(info: DocInfo) {
   languageSelect.value = info.language;
   configureSpelling({ language: info.language });
   configureGrammar({ language: info.language });
+  configureAbbreviations({ language: info.language });
   applyEditorAttributes(info.language);
   setReferenceLanguage(info.language);
-  showLanguage(info.language);
+  showLanguage();
   void loadProofing();
   void comments.loadComments();
   void loadLayout().catch((e) => setStatus(`Could not read the layout: ${e}`, true));

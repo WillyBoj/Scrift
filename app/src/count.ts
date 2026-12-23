@@ -6,6 +6,7 @@
 import type { Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { invoke } from "@tauri-apps/api/core";
+import { targets } from "./references";
 
 export type Counts = { words: number; noSpaces: number; withSpaces: number; paragraphs: number };
 type Part = { id: string; label: string; counts: Counts; on: boolean; headingPos?: number };
@@ -60,20 +61,18 @@ export function countDocument(doc: PMNode, excluded: Set<Kind>, refName: (label:
   const sections: Part[] = [];
   let current = front;
   let skipLevel: number | null = null;
-  const h = [0, 0, 0, 0];
+  const numbers = new Map(targets(doc).map((t) => [t.pos, t.number]));
   const total = zero();
   let partial = !front.on || !captions.on || !tables.on;
 
   doc.forEach((block, offset) => {
     if (block.type.name === "heading") {
       const level = block.attrs.level as number;
-      h[level - 1]++;
-      for (let i = level; i < h.length; i++) h[i] = 0;
       if (skipLevel !== null && level <= skipLevel) skipLevel = null;
       if (level === 1) {
         current = {
           id: `h:${offset}`,
-          label: `${h[0]} ${block.textContent}`.trim(),
+          label: `${numbers.get(offset) ?? ""} ${block.textContent}`.trim(),
           counts: zero(),
           on: !block.attrs.noCount,
           headingPos: offset,

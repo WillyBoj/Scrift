@@ -80,10 +80,10 @@ That's it. The rest of this guide explains each part in more detail.
 | --- | --- |
 | **File** | New, open, save, version history, document info, help and updates |
 | **Home** | Styles, font, lists, paragraph, find and replace |
-| **Insert** | Front page, tables, figures, drawings, links, text boxes, signature, equations |
+| **Insert** | Front page, supplement and appendices, tables, figures, drawings, links, text boxes, signature, equations |
 | **Layout** | Design, paper, margins, columns, line numbers, page numbers, header and footer |
-| **References** | Citations, reference library, footnotes, cross-references, table of contents |
-| **Review** | Language, spelling, grammar, word count, tracked changes, comments, editing together |
+| **References** | Citations, reference library, footnotes, cross-references, table of contents, abbreviations |
+| **Review** | Language (also of a part), spelling, grammar, word count, tracked changes, comments, editing together |
 | **View** | What is shown: editor, preview, and the side panes |
 | **Table** | Appears when the cursor is in a table |
 
@@ -241,6 +241,29 @@ you changed yourself stay when you switch.
 **List of figures** and **List of tables** are beside it, and **Contents
 design** sets how they look.
 
+### Supplement and appendices
+
+![The mark where the supplement starts, and Table S1 after it](images/supplement.png)
+
+Put the cursor at the start of the heading where the supplement begins, or
+after the last paragraph of the main text, and choose **Insert → Supplement**.
+A mark in the text shows where it starts.
+
+| Choose | What follows it is numbered |
+| --- | --- |
+| **Supplement** | Figure S1, Table S1, Equation S1, Section S1 |
+| **Appendices** | Each Heading 1 is *Appendix A*, *Appendix B*. Inside it: Figure A1, Table A1, Section A.1 |
+
+- Cross-references follow: "see Table 5" becomes "see Table S1" when you move
+  the table to the supplement.
+- **Title** is a heading without a number, such as "Supplementary material".
+  Leave it empty for none.
+- The reference list goes at the end of the main text, before the supplement.
+  To have it elsewhere, place it yourself with **References → Bibliography**.
+- Double-click the mark to change it. Select it and press Delete to remove it.
+
+A document can have both: first a supplement, then appendices.
+
 ## Front pages
 
 ![Filling in a front page](images/front-page.png)
@@ -365,8 +388,20 @@ same look, but a sideways page stays upright there.
 
 ![Writing an equation](images/equation.png)
 
-Choose **Insert → Equation**, or press Alt+=. Type the equation and see it
-straight away. The buttons add common symbols.
+Choose **Insert → Equation**, or press Alt+=. The equation as it will be
+printed is shown under what you write. There are three ways to write it, and
+you can switch between them:
+
+- **Visual**: build the equation with the buttons for fractions, sums, roots,
+  matrices and symbols, and fill in the empty boxes. Tab goes to the next one.
+  You can also type: `/` makes a fraction, `^` and `_` a super- and subscript,
+  and names such as `alpha`, `sum` and `sqrt` become the symbol.
+- **LaTeX**: write or paste LaTeX, with or without `$` or
+  `\begin{equation}` around it. A command Scrift doesn't know is kept as a
+  word, and you are told which.
+- **Typst**: the notation the document keeps.
+
+In Typst:
 
 | Type | To get |
 | --- | --- |
@@ -375,7 +410,7 @@ straight away. The buttons add common symbols.
 | `sum_(i=1)^n x_i` | a sum with limits |
 | `hat(beta)` | β with a hat |
 
-This is Typst's notation, which is close to LaTeX but without backslashes.
+Typst's notation is close to LaTeX but without backslashes.
 **How to write equations** in the window opens the full list. Letters next to
 each other need a space: write `a b`, not `ab`.
 
@@ -516,6 +551,27 @@ style**.
 The reference list goes at the end. **Bibliography** puts it where the cursor
 is, and **List design** sets its title and spacing.
 
+### Abbreviations
+
+![The abbreviations in the text and what they stand for](images/abbreviations.png)
+
+Write an abbreviation in full the first time, with the short form in brackets:
+"hazard ratio (HR)". Scrift then knows what it stands for.
+
+- **An abbreviation used before it is explained** gets a dotted line.
+  Right-click it to have the explanation written there, to type one, or to
+  ignore the abbreviation in this document. Well-known ones such as DNA and
+  USA are left alone.
+- **References → Abbreviations** shows all of them, how often they are used
+  and what they stand for. Fill in what is missing, or untick one to leave it
+  out.
+- **Save and insert the list here**, in the same window, puts the list of
+  abbreviations at the cursor. It is alphabetical and follows the text.
+
+An explanation you type in the window counts as explained, so the line goes
+away. Abbreviations in headings, tables and captions are listed, but only the
+ones in ordinary text are underlined.
+
 ## Spelling and grammar
 
 Set the **language** of the document on the **Review** tab, or by clicking it at
@@ -529,6 +585,15 @@ For English, **English** on the same tab says which one:
   *randomised* and *randomized*, as many British publishers do.
 - **British or American** accepts both, and points it out when the document
   mixes them.
+
+**A part in the other language**, such as a Danish summary in an English
+thesis: put the cursor in it and choose **Review → Language of a part**, then
+the language for the whole section or only the paragraph. A line in the margin
+shows it. The part gets its own spelling, grammar and hyphenation, and its
+figures and cross-references say "Figur 2". The language at the bottom of the
+window is the one at the cursor.
+
+![Choosing the language of a section](images/part-language.png)
 
 | Line under the text | Means |
 | --- | --- |

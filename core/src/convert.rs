@@ -10,7 +10,9 @@ use std::fmt::Write;
 
 use serde_json::Value;
 
+use crate::language;
 use crate::layout::Layout;
+use crate::numbering::{self, Kind, Numbers, Part, Target};
 
 /// The document's bibliography, if one is linked.
 #[derive(Clone)]
@@ -45,16 +47,27 @@ pub struct Options {
 struct Ctx {
     /// Labels that can be referred to (headings, figures, captioned tables).
     targets: HashSet<String>,
+    /// Their numbers and language.
+    numbered: HashMap<String, Target>,
     /// Labels already written, so a duplicate (e.g. a copied figure) is
     /// written only once instead of breaking the document.
     written: HashSet<String>,
     bib_keys: Option<HashSet<String>>,
     cited: bool,
+    /// The language of the block being written: the document's, or the one
+    /// the block is marked with.
     lang: String,
+    /// The supplement or appendices, once their mark is passed.
+    numbers: Numbers,
+    /// The reference list is placed by the user.
+    places_bibliography: bool,
+    /// The reference list goes in the supplement or appendices: its title
+    /// then has no number.
+    bibliography_after_mark: bool,
+    /// The list of abbreviations with English and with Danish explanations,
+    /// if the document prints one.
+    abbreviations: [Vec<(String, String)>; 2],
     layout: Layout,
-    /// Heading labels with their level and text, for references to
-    /// headings that carry no number.
-    headings: HashMap<String, (usize, String)>,
 }
 
 thread_local! {
@@ -78,9 +91,9 @@ pub fn to_typst_with(doc: &Value, options: &Options) -> String {
     let doc = &accepted;
     let mut targets = HashSet::new();
     collect_targets(doc, &mut targets);
-    let mut headings = HashMap::new();
-    collect_headings(doc, &mut headings);
     let layout = options.layout.sanitized();
+    let places_bibliography = has_node(doc, "bibliography");
+    let bibliography = options.bibliography.is_some() && has_node(doc, "citation");
     SKIP_BREAK.with(|s| s.set(false));
     CTX.with(|c| {
         *c.borrow_mut() = Ctx {
@@ -93,8 +106,18 @@ pub fn to_typst_with(doc: &Value, options: &Options) -> String {
             } else {
                 "en".into()
             },
+            numbered: numbering::targets(doc, &layout, &options.lang, bibliography),
+            numbers: Numbers::default(),
+            places_bibliography,
+            bibliography_after_mark: false,
+            abbreviations: if has_node(doc, "abbreviationList") {
+                ["en", "da"].map(|l| {
+                    crate::abbreviations::list(doc, &layout.abbreviations, &options.lang, l)
+                })
+            } else {
+                Default::default()
+            },
             layout: layout.clone(),
-            headings,
         }
     });
 
@@ -120,6 +143,7 @@ pub fn to_typst_with(doc: &Value, options: &Options) -> String {
                         "tableOfContents"
                             | "listOfFigures"
                             | "listOfTables"
+                            | "abbreviationList"
                             | "pageBreak"
                             | "bibliography"
                     ) || (node_type(b) == "heading"
@@ -163,6 +187,10 @@ pub fn to_typst_with(doc: &Value, options: &Options) -> String {
         let _ = writeln!(out, "\n{code}");
     }
     out
+}
+
+fn has_node(node: &Value, kind: &str) -> bool {
+    node_type(node) == kind || children(node).iter().any(|c| has_node(c, kind))
 }
 
 /// `#set document(..)`: the properties from File → Info go into the PDF's
@@ -256,20 +284,6 @@ fn collect_targets(node: &Value, out: &mut HashSet<String>) {
     }
 }
 
-fn collect_headings(node: &Value, out: &mut HashMap<String, (usize, String)>) {
-    if node_type(node) == "heading" {
-        if let Some(l) = node["attrs"]["label"].as_str().filter(|l| is_safe_label(l)) {
-            let level = node["attrs"]["level"].as_u64().unwrap_or(1) as usize;
-            out.entry(l.to_string())
-                .or_insert((level, plain_text(node).trim().to_string()));
-        }
-        return;
-    }
-    for c in children(node) {
-        collect_headings(c, out);
-    }
-}
-
 fn has_table_caption(node: &Value) -> bool {
     children(node)
         .iter()
@@ -304,7 +318,10 @@ fn bibliography_code(bib: &Bibliography) -> String {
     };
     // The title is an ordinary heading, so it is numbered, styled and listed
     // in the contents like the others (unless turned off in List design).
-    let numbered = CTX.with(|c| c.borrow().layout.references.numbered);
+    let numbered = CTX.with(|c| {
+        let c = c.borrow();
+        c.layout.references.numbered && !c.bibliography_after_mark
+    });
     let heading = if numbered {
         format!("= {title}")
     } else {
@@ -336,9 +353,17 @@ fn write_top(out: &mut String, blocks: &[Value], first: usize, markers: bool) {
             if markers {
                 let _ = writeln!(out, "#metadata({}) <td-block>", first + i + 1);
             }
-            write_text_box(out, &blocks[i], Some(&blocks[i + 1]), "");
+            write_box_and_text(out, &blocks[i], &blocks[i + 1], "");
             i += 2;
             continue;
+        }
+        if let Some(part) = Part::of(&blocks[i]) {
+            write_part_start(out, &blocks[i], part);
+            i += 1;
+            continue;
+        }
+        if node_type(&blocks[i]) == "heading" && blocks[i]["attrs"]["level"].as_u64() == Some(1) {
+            write_next_appendix(out);
         }
         write_block(out, &blocks[i], 0);
         i += 1;
@@ -353,12 +378,135 @@ fn write_blocks(out: &mut String, blocks: &[Value], indent: usize) {
             out.push('\n');
         }
         if beside(&blocks[i], blocks.get(i + 1)) {
-            write_text_box(out, &blocks[i], Some(&blocks[i + 1]), &pad);
+            write_box_and_text(out, &blocks[i], &blocks[i + 1], &pad);
             i += 2;
             continue;
         }
         write_block(out, &blocks[i], indent);
         i += 1;
+    }
+}
+
+/// "Supplement starts here" or "Appendices start here": a new page, a title
+/// if there is one, and everything numbered from the start again (see
+/// [`numbering`]). The rules hold for the rest of the document.
+fn write_part_start(out: &mut String, block: &Value, part: Part) {
+    let attrs = &block["attrs"];
+    let (first_mark, places) = CTX.with(|c| {
+        let mut c = c.borrow_mut();
+        let first = c.numbers.part == Part::Main;
+        c.numbers.start(part);
+        (first, c.places_bibliography)
+    });
+    // The reference list belongs to the main text, unless placed elsewhere.
+    if first_mark && !places && CTX.with(|c| c.borrow().bib_keys.is_some()) {
+        let _ = writeln!(out, "{BIB_PLACEHOLDER}\n");
+    }
+    if attrs["newPage"].as_bool() != Some(false) && !SKIP_BREAK.with(|s| s.replace(false)) {
+        let _ = writeln!(out, "#pagebreak(weak: true)");
+    }
+    let title: String = attrs["title"]
+        .as_str()
+        .unwrap_or("")
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(300)
+        .collect();
+    if !title.trim().is_empty() {
+        let _ = writeln!(out, "#heading(numbering: none)[{}]", escape(title.trim()));
+    }
+    let (numbering, dot) = CTX.with(|c| {
+        let n = &c.borrow().layout.numbering;
+        (n.clone(), if n.ends_with('.') { "." } else { "" })
+    });
+    let code = match part {
+        Part::Appendix => format!(
+            "(..n) => if n.pos().len() == 1 {{ \"{} \" + std.numbering(\"A.\", ..n) }} else {{ std.numbering(\"A.1{dot}\", ..n) }}",
+            numbering::appendix_word(&lang())
+        ),
+        _ if numbering == "none" => "none".into(),
+        _ => format!("(..n) => \"S\" + std.numbering(\"1.1{dot}\", ..n)"),
+    };
+    let _ = writeln!(
+        out,
+        "#counter(heading).update(0)\n#set heading(numbering: {code})"
+    );
+    if part == Part::Appendix && numbering == "none" {
+        for level in 2..=4 {
+            let _ = writeln!(
+                out,
+                "#show heading.where(level: {level}): set heading(numbering: none)"
+            );
+        }
+    }
+    write_figure_numbers(out);
+}
+
+/// Before a Heading 1: in the appendices it is the next letter, and its
+/// figures and tables start again with it.
+fn write_next_appendix(out: &mut String) {
+    let appendix = CTX.with(|c| {
+        let mut c = c.borrow_mut();
+        let layout = c.layout.clone();
+        c.numbers.heading(&layout, 1, "en");
+        c.numbers.part == Part::Appendix
+    });
+    if appendix {
+        write_figure_numbers(out);
+    }
+}
+
+/// Figures, tables, boxes and equations from 1 again, with the "S" or the
+/// appendix's letter before their number.
+fn write_figure_numbers(out: &mut String) {
+    let prefix = CTX.with(|c| c.borrow().numbers.prefix());
+    let _ = writeln!(
+        out,
+        "#{{ for k in (image, table, \"box\") {{ counter(figure.where(kind: k)).update(0) }}; counter(math.equation).update(0) }}\n#set figure(numbering: n => \"{prefix}\" + str(n))\n#set math.equation(numbering: n => \"({prefix}\" + str(n) + \")\")\n"
+    );
+}
+
+/// Runs `f` with `lang` as the language of what is written.
+fn in_language<T>(lang: &str, f: impl FnOnce() -> T) -> T {
+    let before = CTX.with(|c| std::mem::replace(&mut c.borrow_mut().lang, lang.to_string()));
+    let out = f();
+    CTX.with(|c| c.borrow_mut().lang = before);
+    out
+}
+
+/// The inline content of a paragraph, in its own language if that differs
+/// from what is around it.
+fn inline_of(node: &Value) -> String {
+    match language::own(node).filter(|l| *l != lang()) {
+        Some(l) => {
+            let text = in_language(l, || inline(children(node)));
+            if text.trim().is_empty() {
+                text
+            } else {
+                format!("#text(lang: \"{l}\")[{text}];")
+            }
+        }
+        None => inline(children(node)),
+    }
+}
+
+/// A half-width text box and the paragraph beside it, each in its language.
+fn write_box_and_text(out: &mut String, block: &Value, next: &Value, pad: &str) {
+    match language::of_block(block).filter(|l| *l != lang()) {
+        Some(l) => {
+            // The paragraph would take the box's language: say its own.
+            let mut next = next.clone();
+            if language::own(&next).is_none()
+                && let Some(a) = next.as_object_mut()
+            {
+                let attrs = a.entry("attrs").or_insert_with(|| serde_json::json!({}));
+                attrs["lang"] = lang().into();
+            }
+            let _ = writeln!(out, "{pad}#[\n{pad}#set text(lang: \"{l}\")");
+            in_language(l, || write_text_box(out, block, Some(&next), pad));
+            let _ = writeln!(out, "{pad}]");
+        }
+        None => write_text_box(out, block, Some(next), pad),
     }
 }
 
@@ -442,7 +590,7 @@ fn write_text_box(out: &mut String, block: &Value, next: Option<&Value>, pad: &s
         let word = if lang() == "da" { "Boks" } else { "Box" };
         let label = label_suffix(a["label"].as_str());
         format!(
-            "[#figure(kind: \"box\", supplement: [{word}], numbering: \"1\", caption: figure.caption(position: top)[{}], {frame}){label}]",
+            "[#figure(kind: \"box\", supplement: [{word}], caption: figure.caption(position: top)[{}], {frame}){label}]",
             escape(&caption)
         )
     };
@@ -459,19 +607,25 @@ fn write_text_box(out: &mut String, block: &Value, next: Option<&Value>, pad: &s
             // The paragraph runs beside the box for as many words as fit
             // the box's height, and goes on under it at full width.
             let mut pieces = vec![];
-            for node in children(para) {
-                if node_type(node) == "text" {
-                    let marks = node["marks"].as_array().map(Vec::as_slice).unwrap_or(&[]);
-                    for word in node["text"].as_str().unwrap_or("").split_inclusive(' ') {
-                        pieces.push(apply_marks(word, marks));
+            let own = language::own(para).filter(|l| *l != lang());
+            in_language(own.unwrap_or(&lang()), || {
+                for node in children(para) {
+                    if node_type(node) == "text" {
+                        let marks = node["marks"].as_array().map(Vec::as_slice).unwrap_or(&[]);
+                        for word in node["text"].as_str().unwrap_or("").split_inclusive(' ') {
+                            pieces.push(apply_marks(word, marks));
+                        }
+                    } else {
+                        pieces.push(inline(std::slice::from_ref(node)));
                     }
-                } else {
-                    pieces.push(inline(std::slice::from_ref(node)));
                 }
-            }
+            });
             let parts = pieces
                 .iter()
-                .map(|p| format!("[{p}]"))
+                .map(|p| match own {
+                    Some(l) => format!("text(lang: \"{l}\")[{p}]"),
+                    None => format!("[{p}]"),
+                })
                 .collect::<Vec<_>>()
                 .join(", ");
             let (columns, cells) = if layout == "half-left" {
@@ -560,7 +714,21 @@ fn write_signature(out: &mut String, block: &Value, pad: &str) {
     );
 }
 
+/// One block. Marked as being in the other language, it is set in that:
+/// hyphenation, quotation marks, and "Figur" for a figure in it.
 fn write_block(out: &mut String, block: &Value, indent: usize) {
+    match language::of_block(block).filter(|l| *l != lang()) {
+        Some(l) => {
+            let pad = " ".repeat(indent);
+            let _ = writeln!(out, "{pad}#[\n{pad}#set text(lang: \"{l}\")");
+            in_language(l, || write_block_in(out, block, indent));
+            let _ = writeln!(out, "{pad}]");
+        }
+        None => write_block_in(out, block, indent),
+    }
+}
+
+fn write_block_in(out: &mut String, block: &Value, indent: usize) {
     let pad = " ".repeat(indent);
     if node_type(block) != "pageBreak" {
         SKIP_BREAK.with(|s| s.set(false));
@@ -625,8 +793,39 @@ fn write_block(out: &mut String, block: &Value, indent: usize) {
                 "{pad}#outline(title: [{title}], target: figure.where(kind: {kind}))"
             );
         }
+        "abbreviationList" => {
+            let danish = lang() == "da";
+            let rows = CTX.with(|c| c.borrow().abbreviations[usize::from(danish)].clone());
+            if rows.is_empty() {
+                return;
+            }
+            let custom = block["attrs"]["title"].as_str().unwrap_or("").trim();
+            let title = match custom {
+                "" => crate::abbreviations::title(&lang()),
+                t => t,
+            };
+            let _ = writeln!(
+                out,
+                "{pad}#heading(level: 1, numbering: none, outlined: false)[{}]",
+                escape(title)
+            );
+            let _ = writeln!(
+                out,
+                "{pad}#block(below: 1.6em, grid(columns: (auto, 1fr), column-gutter: 1.5em, row-gutter: 0.7em,"
+            );
+            for (short, long) in &rows {
+                let _ = writeln!(out, "{pad}  [*{}*], [{}],", escape(short), escape(long));
+            }
+            let _ = writeln!(out, "{pad}))");
+        }
         "bibliography" => {
-            let bib = CTX.with(|c| c.borrow().bib_keys.is_some());
+            let bib = CTX.with(|c| {
+                let mut c = c.borrow_mut();
+                if c.numbers.part != Part::Main {
+                    c.bibliography_after_mark = true;
+                }
+                c.bib_keys.is_some()
+            });
             if bib {
                 // The real call is filled in by `finish_bibliography`.
                 let _ = writeln!(out, "{pad}{BIB_PLACEHOLDER}");
@@ -796,12 +995,12 @@ fn write_list_item(out: &mut String, item: &Value, marker: &str, indent: usize) 
     for part in parts {
         match node_type(part) {
             "paragraph" if first => {
-                let text = inline(children(part));
+                let text = inline_of(part);
                 let _ = writeln!(out, "{pad}{marker} {}", text.trim());
             }
             "paragraph" => {
                 // A second paragraph in the same item: blank line, indented.
-                let text = inline(children(part));
+                let text = inline_of(part);
                 let _ = writeln!(out, "\n{pad}  {}", guard_line_start(text.trim()));
             }
             _ => {
@@ -1124,7 +1323,7 @@ fn write_table_figure(out: &mut String, block: &Value, pad: &str) {
     let caption = parts
         .iter()
         .find(|p| node_type(p) == "tableCaption")
-        .map(|c| inline(children(c)))
+        .map(inline_of)
         .unwrap_or_default();
     let style = attrs["style"].as_str().unwrap_or("booktabs");
     let look = TableLook::from_attrs(attrs, style);
@@ -2050,13 +2249,10 @@ fn inline(nodes: &[Value]) -> String {
                 let ok = CTX.with(|c| c.borrow().targets.contains(target));
                 let unnumbered = CTX.with(|c| {
                     let c = c.borrow();
-                    c.headings
+                    c.numbered
                         .get(target)
-                        .filter(|(level, _)| {
-                            c.layout.numbering == "none"
-                                || *level > c.layout.numbered_depth as usize
-                        })
-                        .map(|(_, text)| text.clone())
+                        .filter(|t| t.kind == Kind::Heading && t.number.is_empty())
+                        .map(|t| t.text.clone())
                 });
                 if let (true, Some(text)) = (ok, unnumbered) {
                     // Headings without a number are referred to by name.
@@ -2066,8 +2262,28 @@ fn inline(nodes: &[Value]) -> String {
                         string_literal(target),
                         escape(&text)
                     );
+                } else if let (true, Some(name)) = (ok, special_name(target)) {
+                    let _ = write!(
+                        out,
+                        "#link(label({}))[{}];",
+                        string_literal(target),
+                        escape(&name).replace(' ', "~")
+                    );
                 } else if ok {
-                    let _ = write!(out, "#ref(label({}));", string_literal(target));
+                    // "Figur 1" in Danish text, whatever language the
+                    // figure is in.
+                    let here = lang();
+                    let word = CTX.with(|c| {
+                        c.borrow()
+                            .numbered
+                            .get(target)
+                            .filter(|t| t.lang != here)
+                            .map(|t| t.word(&here))
+                    });
+                    let supplement = word
+                        .map(|w| format!(", supplement: [{w}]"))
+                        .unwrap_or_default();
+                    let _ = write!(out, "#ref(label({}){supplement});", string_literal(target));
                     // A panel of a figure: "Figure 2B".
                     if let Some(p) = node["attrs"]["panel"].as_str().filter(|p| {
                         !p.is_empty() && p.len() <= 3 && p.chars().all(|c| c.is_ascii_alphabetic())
@@ -2083,6 +2299,24 @@ fn inline(nodes: &[Value]) -> String {
         }
     }
     out
+}
+
+/// How to refer to a heading or equation in the supplement or appendices
+/// ("Appendix A", "Section S1.2", "Equation S1"). Typst would print
+/// "Section Appendix A." and "Equation (S1)".
+fn special_name(label: &str) -> Option<String> {
+    let here = lang();
+    CTX.with(|c| {
+        c.borrow()
+            .numbered
+            .get(label)
+            .filter(|t| {
+                matches!(t.kind, Kind::Heading | Kind::Equation)
+                    && t.part != Part::Main
+                    && !t.number.is_empty()
+            })
+            .map(|t| t.name(&here).replace(['(', ')'], ""))
+    })
 }
 
 /// One citation, possibly of several works: `#cite(..);#cite(..);`. Typst

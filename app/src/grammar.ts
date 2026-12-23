@@ -19,6 +19,7 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { invoke } from "@tauri-apps/api/core";
 import { modal } from "./dialogs";
 import { english, isIssueIgnored, onProofingChange } from "./proofing";
+import { ownLanguage } from "./language";
 
 export type Issue = {
   from: number;
@@ -34,6 +35,8 @@ export type PlacedIssue = Issue & { docFrom: number; docTo: number; text: string
 
 type Paragraph = {
   text: string;
+  /** The document's language, or the one the paragraph is marked with (language.ts). */
+  lang: string;
   /** Document position of each character of `text`. */
   map: number[];
   /** Characters that stand for something that is not text (a citation, an equation). */
@@ -61,7 +64,7 @@ function isLocal(url: string) {
 }
 /** Per checker and language: paragraph text → issues. */
 const cache = new Map<string, Map<string, Issue[]>>();
-/** What the check across the document found, by paragraph text. */
+/** What the check across the document found, by language and paragraph text. */
 let across = new Map<string, Issue[]>();
 /** The paragraphs it last looked at, so an unchanged document is not checked again. */
 let acrossSeen = "";
@@ -76,8 +79,8 @@ let notify: (text: string, error?: boolean) => void = () => {};
 let lastNotice = "";
 let onChange: () => void = () => {};
 
-function cacheKey() {
-  return `${server || "scrift"}|${language}|${english()}`;
+function cacheKey(lang = language) {
+  return `${server || "scrift"}|${lang}|${english()}`;
 }
 
 function paragraphs(doc: PMNode): Paragraph[] {
@@ -110,7 +113,7 @@ function paragraphs(doc: PMNode): Paragraph[] {
         text += ATOM;
       }
     });
-    if (/\p{L}/u.test(text)) out.push({ text, map, atoms });
+    if (/\p{L}/u.test(text)) out.push({ text, lang: ownLanguage(node) ?? language, map, atoms });
     return false;
   });
   return out;
@@ -128,14 +131,13 @@ function place(p: Paragraph, issue: Issue): PlacedIssue | null {
 }
 
 function decorations(state: EditorState, paras: Paragraph[]): DecorationSet {
-  const known = cache.get(cacheKey());
-  if (!enabled || !known) return DecorationSet.empty;
+  if (!enabled) return DecorationSet.empty;
   const decos: Decoration[] = [];
   for (const p of paras) {
-    const own = known.get(p.text) ?? [];
+    const own = cache.get(cacheKey(p.lang))?.get(p.text) ?? [];
     // One mark per place: a mistake in the sentence comes before consistency.
     const clear = (x: Issue) => own.every((o) => o.rule === "long_sentence" || x.to <= o.from || x.from >= o.to);
-    for (const issue of [...own, ...(across.get(p.text) ?? []).filter(clear)]) {
+    for (const issue of [...own, ...(across.get(`${p.lang}|${p.text}`) ?? []).filter(clear)]) {
       const placed = place(p, issue);
       if (!placed || isIssueIgnored(issue.rule, placed.text)) continue;
       // The word being typed is not marked until the cursor leaves it.
@@ -170,17 +172,20 @@ async function recheck() {
     return;
   }
   const k = cacheKey();
-  let known = cache.get(k);
-  if (!known) cache.set(k, (known = new Map()));
   // Paragraphs near the cursor first.
   const head = v.state.selection.head;
   const near = paragraphs(v.state.doc).sort((a, b) => distance(a, head) - distance(b, head));
-  const texts = [...new Set(near.map((p) => p.text))].filter((t) => !known.has(t));
-  if (texts.length) {
+  const jobs = [...new Set(near.map((p) => p.lang))].flatMap((lang) => {
+    let known = cache.get(cacheKey(lang));
+    if (!known) cache.set(cacheKey(lang), (known = new Map()));
+    const texts = [...new Set(near.filter((p) => p.lang === lang).map((p) => p.text))].filter((t) => !known.has(t));
+    return texts.length ? batches(texts).map((batch) => ({ lang, known, batch })) : [];
+  });
+  if (jobs.length) {
     running = true;
     try {
-      for (const batch of batches(texts)) {
-        const found = await invoke<Issue[][]>("grammar_check", { language, english: english(), texts: batch, server: server || null });
+      for (const { lang, known, batch } of jobs) {
+        const found = await invoke<Issue[][]>("grammar_check", { language: lang, english: english(), texts: batch, server: server || null });
         if (k !== cacheKey()) break;
         batch.forEach((t, j) => known.set(t, found[j] ?? []));
         if (view) show(view);
@@ -234,14 +239,14 @@ async function recheckAcross() {
   const v = view;
   if (!v || !enabled) return;
   const paras = paragraphs(v.state.doc);
-  const list = paras.map((p) => ({ language, text: p.text }));
+  const list = paras.map((p) => ({ language: p.lang, text: p.text }));
   const seen = JSON.stringify([english(), list]);
   if (seen === acrossSeen) return;
   const found = await invoke<Issue[][]>("consistency_check", { paragraphs: list, english: english() }).catch(() => null);
   // Edited meanwhile: another check is on its way.
   if (!found || view !== v) return;
   acrossSeen = seen;
-  across = new Map(paras.map((p, i) => [p.text, found[i] ?? []]));
+  across = new Map(paras.map((p, i) => [`${p.lang}|${p.text}`, found[i] ?? []]));
   show(v);
 }
 

@@ -7,6 +7,7 @@
 
 import { Extension, Node, mergeAttributes, type Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
+import { blockLanguage, ownLanguage } from "./language";
 import { openQuickTool, quickButton } from "./quick";
 
 declare module "@tiptap/core" {
@@ -26,7 +27,8 @@ export type BibEntry = { key: string; authors: string; year: number | null; titl
 
 let entries = new Map<string, BibEntry>();
 let language = "en";
-let numbers = new Map<string, string>();
+/** What cross-references point to, by label. */
+let numbers = new Map<string, Target>();
 /** Heading numbering from the Layout tab, so the editor matches the PDF. */
 let headingScheme = { numbering: "1.1", depth: 3, refsNumbered: true, refsTitle: "" };
 
@@ -81,18 +83,25 @@ export function setReferenceLanguage(lang: string) {
   document.dispatchEvent(new Event("scrift:refs"));
 }
 
-const words = () =>
-  language === "da"
-    ? { figure: "Figur", table: "Tabel", section: "Afsnit", contents: "Indhold", figures: "Figurer", tables: "Tabeller", refs: "Litteratur" }
-    : { figure: "Figure", table: "Table", section: "Section", contents: "Contents", figures: "List of Figures", tables: "List of Tables", refs: "References" };
+const words = (lang = language) =>
+  lang === "da"
+    ? { figure: "Figur", table: "Tabel", section: "Afsnit", equation: "Ligning", box: "Boks", appendix: "Bilag", contents: "Indhold", figures: "Figurer", tables: "Tabeller", refs: "Litteratur" }
+    : { figure: "Figure", table: "Table", section: "Section", equation: "Equation", box: "Box", appendix: "Appendix", contents: "Contents", figures: "List of Figures", tables: "List of Tables", refs: "References" };
 
 /** Something a cross-reference can point to, in document order. */
 export type Target = {
   label: string | null;
   pos: number;
   kind: "heading" | "figure" | "table" | "equation" | "box";
+  /** As printed: "2.1", "S1", "(3)", "Appendix A."; "" for a heading without one. */
   number: string;
   text: string;
+  /** After a "Supplement starts here" or "Appendices start here" mark (parts.ts). */
+  part: "" | "supplement" | "appendix";
+  /** A heading's level; 1 for the rest. */
+  level: number;
+  /** The language it is in. */
+  lang: string;
   /** A figure made of panels: their letters (A, B, …), for "Figure 2B". */
   panels?: string[];
 };
@@ -131,63 +140,71 @@ export type Panels = {
 
 /**
  * Numbers headings (1, 1.1, …), figures and captioned tables exactly as the
- * PDF template does, so chips and dialogs agree with the preview.
+ * PDF does, so chips and dialogs agree with the preview. The same rules are
+ * in core/src/numbering.rs.
  */
 export function targets(doc: PMNode): Target[] {
   const out: Target[] = [];
-  const counters = [0, 0, 0, 0, 0, 0];
-  let fig = 0;
-  let tab = 0;
-  let eq = 0;
-  let box = 0;
-  doc.descendants((node, pos) => {
+  let part: Target["part"] = "";
+  let counters = [0, 0, 0, 0, 0, 0];
+  let counts = { figure: 0, table: 0, equation: 0, box: 0 };
+  const start = (p: Target["part"]) => {
+    part = p;
+    counters = [0, 0, 0, 0, 0, 0];
+    counts = { figure: 0, table: 0, equation: 0, box: 0 };
+  };
+  /** "", "S" or the appendix's letter, before the number of a figure or table. */
+  const prefix = () => (part === "supplement" ? "S" : part === "appendix" ? letters(counters[0] || 1) : "");
+  const next = (kind: keyof typeof counts) => `${prefix()}${++counts[kind]}`;
+  const nextHeading = (level: number, lang: string) => {
+    counters[level - 1]++;
+    for (let i = level; i < counters.length; i++) counters[i] = 0;
+    if (part === "appendix" && level === 1) {
+      counts = { figure: 0, table: 0, equation: 0, box: 0 };
+      return `${words(lang).appendix} ${prefix()}.`;
+    }
+    const plain = headingNumber(counters, level);
+    if (!part || !plain) return plain;
+    const first = part === "supplement" ? `S${counters[0] || 1}` : prefix();
+    return [first, ...counters.slice(1, level).map((n) => String(n || 1))].join(".") + (headingScheme.numbering.endsWith(".") ? "." : "");
+  };
+  const add = (node: PMNode, pos: number, kind: Target["kind"], number: string, text: string, lang: string, more: Partial<Target> = {}) =>
+    out.push({ label: node.attrs.label || null, pos, kind, number, text, part, level: 1, lang, ...more });
+
+  doc.descendants((node, pos, parent) => {
     const name = node.type.name;
+    if (name === "partStart") {
+      if (parent === doc) start(node.attrs.kind === "appendix" ? "appendix" : "supplement");
+      return false;
+    }
     if (name === "heading") {
       const level = node.attrs.level as number;
-      counters[level - 1]++;
-      for (let i = level; i < counters.length; i++) counters[i] = 0;
-      const number = headingNumber(counters, level);
-      out.push({ label: node.attrs.label, pos, kind: "heading", number, text: node.textContent });
+      const lang = ownLanguage(node) ?? language;
+      add(node, pos, "heading", nextHeading(level, lang), node.textContent, lang, { level });
       return false;
     }
     // The reference list's title is a Heading 1 in the PDF.
     if (name === "bibliography") {
-      const title = headingScheme.refsTitle || (language === "da" ? "Litteratur" : "References");
-      let number = "";
-      if (headingScheme.refsNumbered) {
-        counters[0]++;
-        for (let i = 1; i < counters.length; i++) counters[i] = 0;
-        number = headingNumber(counters, 1);
-      }
-      out.push({ label: null, pos, kind: "heading", number, text: title });
+      const title = headingScheme.refsTitle || words().refs;
+      add(node, pos, "heading", headingScheme.refsNumbered && !part ? nextHeading(1, language) : "", title, language, { label: null });
       return false;
     }
     if (name === "mathBlock") {
       if (node.attrs.numbered !== false && node.attrs.valid !== false && node.attrs.math?.trim()) {
-        eq++;
-        out.push({ label: node.attrs.label || null, pos, kind: "equation", number: `(${eq})`, text: node.attrs.math });
+        add(node, pos, "equation", `(${next("equation")})`, node.attrs.math, language);
       }
       return false;
     }
     if (name === "figure") {
-      fig++;
       const p = panelsOf(node.attrs);
-      out.push({
-        label: node.attrs.label || null,
-        pos,
-        kind: "figure",
-        number: String(fig),
-        text: node.textContent || (p ? `${p.panels.length} panels` : node.attrs.drawing ? "Drawing" : node.attrs.src),
-        panels: p && p.labels.position !== "none" ? p.panels.map((_, i) => panelLetter(i, p.labels.case === "lower")) : undefined,
-      });
+      const text = node.textContent || (p ? `${p.panels.length} panels` : node.attrs.drawing ? "Drawing" : node.attrs.src);
+      const panels = p && p.labels.position !== "none" ? p.panels.map((_, i) => panelLetter(i, p.labels.case === "lower")) : undefined;
+      add(node, pos, "figure", next("figure"), text, ownLanguage(node) ?? language, { panels });
       return false;
     }
     if (name === "textBox") {
       const caption = String(node.attrs.caption ?? "").trim();
-      if (caption) {
-        box++;
-        out.push({ label: node.attrs.label || null, pos, kind: "box", number: String(box), text: caption });
-      }
+      if (caption) add(node, pos, "box", next("box"), caption, blockLanguage(node) ?? language);
       return true;
     }
     if (name === "tableFigure") {
@@ -195,10 +212,7 @@ export function targets(doc: PMNode): Target[] {
       node.forEach((c) => {
         if (c.type.name === "tableCaption") caption = c.textContent;
       });
-      if (caption.trim()) {
-        tab++;
-        out.push({ label: node.attrs.label || null, pos, kind: "table", number: String(tab), text: caption });
-      }
+      if (caption.trim()) add(node, pos, "table", next("table"), caption, blockLanguage(node) ?? language);
       return false;
     }
     return true;
@@ -206,37 +220,50 @@ export function targets(doc: PMNode): Target[] {
   return out;
 }
 
-/** "Figure 2", "Table 1", "Section 2.1" for a target; a heading without a
- * number is referred to by its text, as in the PDF. */
-export function targetName(t: Pick<Target, "kind" | "number"> & { text?: string }) {
-  const w = words();
-  if (t.kind === "heading" && !t.number) return `“${(t.text ?? "").trim()}”`;
-  const word = { figure: w.figure, table: w.table, equation: language === "da" ? "Ligning" : "Equation", heading: w.section, box: language === "da" ? "Boks" : "Box" }[t.kind];
-  return `${word} ${t.number}`;
+/** "Figure 2", "Table S1", "Section 2.1", "Appendix A" for a target, as text
+ * in `lang` refers to it (its own language if left out); a heading without
+ * a number is referred to by its text, as in the PDF. */
+export function targetName(t: Target, lang = t.lang) {
+  const w = words(lang);
+  if (t.kind === "heading" && !t.number) return `“${t.text.trim()}”`;
+  const word = t.kind !== "heading" ? w[t.kind] : t.part === "appendix" ? w.appendix : w.section;
+  // An appendix's number is printed with its word ("Appendix A.").
+  return `${word} ${t.number.replace(/\.$/, "").split(" ").pop()}`;
 }
+
+let shown = "";
 
 /** Recomputes numbering after an edit and tells the chips to redraw. */
 export function updateNumbering(editor: Editor) {
-  const next = new Map<string, string>();
+  const next = new Map<string, Target>();
   for (const t of targets(editor.state.doc)) {
-    if (t.label && !next.has(t.label)) next.set(t.label, targetName(t));
+    if (t.label && !next.has(t.label)) next.set(t.label, t);
   }
-  const changed = next.size !== numbers.size || [...next].some(([k, v]) => numbers.get(k) !== v);
+  // Also when the text around a reference changes language.
+  let around = "";
+  editor.state.doc.descendants((n, _pos, parent) => {
+    if (n.type.name === "crossRef") around += ownLanguage(parent) ?? "-";
+  });
+  const now = [...next].map(([k, t]) => `${k}\u0001${targetName(t)}`).join("\u0002") + around;
   numbers = next;
-  if (changed) document.dispatchEvent(new Event("scrift:numbers"));
+  if (now === shown) return;
+  shown = now;
+  document.dispatchEvent(new Event("scrift:numbers"));
 }
 
 /** What a cross-reference chip shows: "Figure 2", or "Figure 2B" for a panel. */
-function refText(attrs: Record<string, unknown>) {
-  const name = numbers.get(String(attrs.target));
-  if (!name) return "??";
+function refText(attrs: Record<string, unknown>, around?: PMNode | null) {
+  const target = numbers.get(String(attrs.target));
+  if (!target) return "??";
+  const name = targetName(target, ownLanguage(around) ?? language);
   const panel = typeof attrs.panel === "string" && /^[A-Za-z]{1,3}$/.test(attrs.panel) ? attrs.panel : "";
   return name + panel;
 }
 
 /** "Figure 2" etc. for a cross-reference label, as shown in the text. */
 export function refName(label: string) {
-  return numbers.get(label) ?? "??";
+  const t = numbers.get(label);
+  return t ? targetName(t, language) : "??";
 }
 
 /** Text of a citation chip, e.g. "Smith et al. 2020; Rothman 2008, p. 12". */
@@ -340,13 +367,17 @@ export const CrossRef = Node.create({
     mergeAttributes(HTMLAttributes, { "data-crossref": node.attrs.target, class: "crossref" }),
     refText(node.attrs),
   ],
-  renderText: ({ node }) => refText(node.attrs),
+  renderText: ({ node, parent }) => refText(node.attrs, parent),
   addNodeView() {
-    return ({ node }) => {
+    return ({ node, getPos, editor }) => {
       let current = node;
+      const around = () => {
+        const pos = getPos();
+        return pos === undefined || pos > editor.state.doc.content.size ? null : editor.state.doc.resolve(pos).parent;
+      };
       const view = chipView(
         "crossref",
-        () => refText(current.attrs),
+        () => refText(current.attrs, around()),
         () =>
           numbers.has(current.attrs.target)
             ? "Cross-reference: updates when things move"
@@ -496,7 +527,7 @@ function listTargets(kind: Target["kind"]) {
       ...items.map((t) => {
         const row = document.createElement("div");
         row.className = "outline-row";
-        row.dataset.level = String(kind === "heading" ? t.number.split(".").length : 1);
+        row.dataset.level = String(t.level);
         row.style.paddingLeft = `${(Number(row.dataset.level) - 1) * 1.2}em`;
         row.textContent = kind === "heading" ? `${t.number ? `${t.number}  ` : ""}${t.text}` : `${targetName(t)}  ${t.text}`;
         return row;

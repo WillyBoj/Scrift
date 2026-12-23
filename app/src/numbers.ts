@@ -1,4 +1,4 @@
-// The numbers of headings, figures, tables and the reference list, shown in
+// The numbers of headings, figures, tables, equations and the reference list, shown in
 // the text while writing, as the PDF prints them ("2.1", "Figure 1."). They
 // are decorations: never part of the text, so they can't be selected,
 // copied or counted.
@@ -12,10 +12,10 @@ import { targetName, targets } from "./references";
 function build(doc: PMNode) {
   const found: Decoration[] = [];
   for (const t of targets(doc)) {
-    if (!t.number || (t.kind !== "heading" && t.kind !== "figure" && t.kind !== "table")) continue;
+    if (!t.number || t.kind === "box") continue;
     const node = doc.nodeAt(t.pos);
     if (!node) continue;
-    const text = t.kind === "heading" ? t.number : `${targetName(t)}.`;
+    const text = t.kind === "heading" || t.kind === "equation" ? t.number : `${targetName(t)}.`;
     // style.css writes --number before the heading or caption.
     found.push(Decoration.node(t.pos, t.pos + node.nodeSize, { class: "numbered", style: `--number: "${text}"` }));
   }
