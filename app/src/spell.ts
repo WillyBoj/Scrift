@@ -14,6 +14,7 @@ import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { invoke } from "@tauri-apps/api/core";
+import { english, isWordIgnored, onProofingChange } from "./proofing";
 
 type Word = { from: number; to: number; word: string };
 
@@ -28,10 +29,10 @@ let language = "en";
 let enabled = true;
 /** "own": Scrift's checker; "native": the webview's (no dictionary here); "unknown": not asked yet. */
 let mode: "own" | "native" | "unknown" = "unknown";
-/** Per language: word → misspelled. */
-const cache = new Map<string, Map<string, boolean>>();
-/** Ignore all (until Scrift closes). */
-const ignored = new Set<string>();
+/** Misspelled: `other` is the right spelling when only the English is wrong ("tumour" in an American text). */
+type Wrong = { other: string | null };
+/** Per language and English: word → misspelled, or null when it is right. */
+const cache = new Map<string, Map<string, Wrong | null>>();
 /** The user's own words (Add to dictionary), kept on this computer. */
 let own = new Set<string>();
 let onNative: () => void = () => {};
@@ -39,6 +40,11 @@ let view: EditorView | null = null;
 let timer = 0;
 /** Where the user is typing: that word is not marked until they leave it. */
 let typingAt = -1;
+
+/** English is checked as British, American or either. */
+function cacheKey(lang: string) {
+  return lang === "da" ? lang : `${lang}|${english()}`;
+}
 
 function words(doc: PMNode): Word[] {
   const out: Word[] = [];
@@ -69,11 +75,11 @@ function words(doc: PMNode): Word[] {
 }
 
 function decorations(state: EditorState, all: Word[]): DecorationSet {
-  const known = cache.get(language);
+  const known = cache.get(cacheKey(language));
   if (!enabled || mode !== "own" || !known) return DecorationSet.empty;
   const decos = all
-    .filter((w) => known.get(w.word) && !ignored.has(w.word) && !inDictionary(w.word) && !(typingAt >= w.from && typingAt <= w.to))
-    .map((w) => Decoration.inline(w.from, w.to, { class: "spell-error" }, { word: w.word }));
+    .filter((w) => known.get(w.word) && !isWordIgnored(w.word) && !inDictionary(w.word) && !(typingAt >= w.from && typingAt <= w.to))
+    .map((w) => Decoration.inline(w.from, w.to, { class: "spell-error" }, { word: w.word, other: known.get(w.word)!.other }));
   return DecorationSet.create(state.doc, decos);
 }
 
@@ -85,15 +91,16 @@ async function recheck() {
     return;
   }
   const lang = language;
-  let known = cache.get(lang);
-  if (!known) cache.set(lang, (known = new Map()));
+  const side = english();
+  let known = cache.get(cacheKey(lang));
+  if (!known) cache.set(cacheKey(lang), (known = new Map()));
   const all = words(v.state.doc);
   const unknown = [...new Set(all.map((w) => w.word))].filter((w) => !known.has(w));
   for (let i = 0; i < unknown.length; i += 5000) {
     const batch = unknown.slice(i, i + 5000);
-    let wrong: string[] | null;
+    let wrong: { word: string; other: string | null }[] | null;
     try {
-      wrong = await invoke<string[] | null>("spell_check", { language: lang, words: batch });
+      wrong = await invoke<typeof wrong>("spell_check", { language: lang, english: side, words: batch });
     } catch {
       wrong = null;
     }
@@ -105,12 +112,12 @@ async function recheck() {
       return;
     }
     mode = "own";
-    const bad = new Set(wrong);
-    for (const w of batch) known.set(w, bad.has(w));
+    const bad = new Map(wrong.map((w) => [w.word, { other: w.other }]));
+    for (const w of batch) known.set(w, bad.get(w) ?? null);
   }
   if (mode === "unknown") mode = "own";
   // The language or the text may have changed while we asked: then another check is on its way.
-  if (lang !== language || view !== v) return;
+  if (lang !== language || side !== english() || view !== v) return;
   v.dispatch(v.state.tr.setMeta(key, decorations(v.state, words(v.state.doc))));
 }
 
@@ -201,17 +208,33 @@ export function onNativeSpelling(f: () => void) {
   onNative = f;
 }
 
+/** A misspelled word in the text. `other`: right, but British in an American text or the other way round. */
+export type Misspelling = Word & { other: string | null };
+
+function toMisspelling(d: Decoration): Misspelling {
+  return { from: d.from, to: d.to, ...(d.spec as { word: string; other: string | null }) };
+}
+
 /** The misspelled word at a document position, if any. */
-export function misspellingAt(editor: Editor, pos: number): Word | null {
-  const set = key.getState(editor.state);
-  const d = set?.find(pos, pos)[0];
-  if (!d) return null;
-  return { from: d.from, to: d.to, word: (d.spec as { word: string }).word };
+export function misspellingAt(editor: Editor, pos: number): Misspelling | null {
+  const d = key.getState(editor.state)?.find(pos, pos)[0];
+  return d ? toMisspelling(d) : null;
+}
+
+/** Every misspelled word that is marked now. */
+export function misspellings(state: EditorState): Misspelling[] {
+  return (key.getState(state)?.find() ?? []).map(toMisspelling);
+}
+
+/** What is wrong with it, in a sentence. */
+export function misspellingMessage(m: Misspelling) {
+  if (!m.other) return "Not in the dictionary";
+  return english() === "us" ? "British spelling, but this document is in American English" : "American spelling, but this document is in British English";
 }
 
 export async function suggestions(word: string): Promise<string[]> {
   try {
-    return await invoke<string[]>("spell_suggest", { language, word });
+    return await invoke<string[]>("spell_suggest", { language, english: english(), word });
   } catch {
     return [];
   }
@@ -241,8 +264,5 @@ export async function changeDictionary(word: string, remove = false) {
   schedule(0);
 }
 
-/** Ignore all: stops marking this word until Scrift closes. */
-export function ignoreWord(word: string) {
-  ignored.add(word);
-  schedule(0);
-}
+// Another English was chosen, or a word was ignored or restored.
+onProofingChange(() => schedule(0));

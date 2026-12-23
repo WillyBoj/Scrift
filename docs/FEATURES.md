@@ -139,6 +139,12 @@ Right-click to see what is wrong and fix it. The checker is Scrift's own, for
 English and Danish. It runs on your computer and works offline, so your text is
 never sent anywhere.
 
+Choose British or American English for each document. Medical and statistical
+words are built in. Scrift also compares the whole document, and points out
+*follow-up* in one place and *followup* in another, or p-values written in
+different ways. **Go through issues** (F7) takes you through everything it found,
+one by one, and what you ignore stays ignored.
+
 ![A grammar mistake explained in English and in Danish](images/grammar.png)
 
 ## Working with others

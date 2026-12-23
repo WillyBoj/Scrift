@@ -31,8 +31,10 @@ import { setupPreviewClicks } from "./jump";
 import { helpDialog } from "./help";
 import { button, dialog, textInput } from "./ui";
 import { showVersions, warnAboutBackup } from "./versions";
-import { GrammarCheck, applyFix, configureGrammar, grammarEnabled, grammarIssueAt, grammarSettingsDialog, ignoreIssue, ignoreRule, onGrammarChange, onGrammarNotice, setGrammarEnabled } from "./grammar";
-import { SpellCheck, changeDictionary, configureSpelling, dictionaryWords, ignoreWord, loadDictionary, misspellingAt, onNativeSpelling, suggestions, usingNativeSpelling } from "./spell";
+import { GrammarCheck, applyFix, configureGrammar, grammarEnabled, grammarIssueAt, grammarSettingsDialog, onGrammarChange, onGrammarNotice, setGrammarEnabled } from "./grammar";
+import { nextIssue, setupIssues, toggleIssues } from "./issues";
+import { english, ignoreIssue, ignoreRule, ignoreWord, loadProofing, onProofingChange, setEnglish, setupProofing, type English } from "./proofing";
+import { SpellCheck, changeDictionary, configureSpelling, dictionaryWords, loadDictionary, misspellingAt, misspellingMessage, onNativeSpelling, suggestions, usingNativeSpelling } from "./spell";
 import { FindReplace, findNext, findState, replaceAll, replaceCurrent, scrollToCurrent, setSearch } from "./find";
 import { DRAG_TYPE, ImageLibrary, IMAGE_TYPES, importFile, isImageFile } from "./library";
 import { QUICK_EVENT, type QuickTool } from "./quick";
@@ -90,6 +92,7 @@ const docNameEl = $("#doc-name");
 const pagesEl = $("#pages");
 const langStatusEl = $("#lang-status");
 const languageSelect = $<HTMLSelectElement>("#language-select");
+const englishSelect = $<HTMLSelectElement>("#english-select");
 
 const DEBOUNCE_MS = 300;
 
@@ -661,6 +664,7 @@ const commands: Record<string, () => void> = {
       },
       status: (t, err) => setStatus(t, err),
     }),
+  issues: () => hasDoc && toggleIssues(),
   toggleComments: () => hasDoc && comments.togglePane(),
   equation: () => hasDoc && equationDialog(editor),
   headingStyles: () => headingStylesDialog(),
@@ -899,7 +903,7 @@ $("#btn-csl").addEventListener("click", async () => {
 setupFormatting(editor, { fonts: getFonts, defaults: documentText });
 setupParagraph(editor, { defaults: paragraphDefaults });
 setupSplitters();
-setupSidePanes({ nav: () => toggleNav(false, false), library: () => library.toggle(false), comments: () => comments.togglePane() });
+setupSidePanes({ nav: () => toggleNav(false, false), library: () => library.toggle(false), comments: () => comments.togglePane(), issues: () => toggleIssues(false) });
 setupZoom();
 
 // ---- Comments ----
@@ -910,6 +914,7 @@ comments.setupComments(editor, $("#comments"), {
     localMetaChanged();
   },
 });
+setupIssues(editor, $("#issues"), setStatus);
 document.addEventListener("scrift:status", (e) => setStatus((e as CustomEvent<string>).detail));
 
 // ---- Footnotes ----
@@ -1094,10 +1099,11 @@ document.addEventListener("contextmenu", (e) => {
           })
           .run();
       contextMenu(e.clientX, e.clientY, [
+        ...(miss.other ? [{ note: misspellingMessage(miss) }] : []),
         ...(list.length ? list.map((s): [string, () => void] => [s, fix(s)]) : [["No suggestions", () => {}, true] as [string, () => void, boolean]]),
         "-",
         ["Add to dictionary", () => void changeDictionary(word).then(() => setStatus(`“${word}” is in your dictionary.`)).catch((err) => setStatus(String(err), true))],
-        ["Ignore all", () => ignoreWord(word)],
+        ["Ignore in this document", () => ignoreWord(word)],
         "-",
         ["Cut", clip.cut, editor.state.selection.empty],
         ["Copy", clip.copy, editor.state.selection.empty],
@@ -1383,25 +1389,37 @@ function openCount() {
 }
 wordsEl.addEventListener("click", openCount);
 
+const LANGUAGES: [string, English, string][] = [
+  ["en", "gb", "English (British)"],
+  ["en", "us", "English (American)"],
+  ["en", "", "English (either)"],
+  ["da", "", "Dansk"],
+];
+
 langStatusEl.addEventListener("click", () => {
   if (!hasDoc) return;
   const r = langStatusEl.getBoundingClientRect();
   contextMenu(
     r.left,
-    r.top - 72,
-    [...languageSelect.options].map((o): [string, () => void] => [
-      `${o.selected ? "✓" : "\u2003"} ${o.text}`,
-      () => {
-        if (o.selected) return;
-        languageSelect.value = o.value;
-        languageSelect.dispatchEvent(new Event("change"));
-      },
-    ]),
+    r.top - 132,
+    LANGUAGES.map(([lang, side, name]): [string, () => void] => {
+      const now = lang === languageSelect.value && (lang === "da" || side === english());
+      return [
+        `${now ? "✓" : "\u2003"} ${name}`,
+        () => {
+          if (lang === "en") setEnglish(side);
+          if (lang === languageSelect.value) return;
+          languageSelect.value = lang;
+          languageSelect.dispatchEvent(new Event("change"));
+        },
+      ];
+    }),
   );
 });
 
 function showLanguage(lang: string) {
-  langStatusEl.textContent = lang === "da" ? "Dansk" : "English";
+  const side = { gb: "English (UK)", us: "English (US)", "": "English" }[english()];
+  langStatusEl.textContent = lang === "da" ? "Dansk" : side;
 }
 
 /** Counts and the navigation pane follow edits, at a relaxed pace. */
@@ -1556,6 +1574,23 @@ $("#btn-spell").addEventListener("click", () => {
   // Only on or off: the language stays the document's.
   configureSpelling({ enabled: spellcheck });
   applyEditorAttributes(languageSelect.value);
+});
+
+// British or American English (proofing.ts), kept with the document.
+englishSelect.addEventListener("change", () => {
+  setEnglish(englishSelect.value as English);
+  setStatus(englishSelect.value ? `This document is in ${englishSelect.selectedOptions[0].text} English` : "British and American spelling are both right; Scrift tells you when they are mixed");
+});
+onProofingChange(() => {
+  englishSelect.value = english();
+  if (hasDoc) showLanguage(languageSelect.value);
+});
+setupProofing({
+  saved: () => {
+    scheduleFlush();
+    localMetaChanged();
+  },
+  failed: (e) => setStatus(e, true),
 });
 
 // Grammar and style (grammar.ts): on or off, and which checker, in the settings.
@@ -1963,6 +1998,7 @@ function loadDoc(info: DocInfo) {
   applyEditorAttributes(info.language);
   setReferenceLanguage(info.language);
   showLanguage(info.language);
+  void loadProofing();
   void comments.loadComments();
   void loadLayout().catch((e) => setStatus(`Could not read the layout: ${e}`, true));
   void loadExcluded().then((s) => {
@@ -2187,6 +2223,7 @@ async function closeDocument() {
   clearLayout();
   updateCvMode();
   comments.clearComments();
+  toggleIssues(false);
   rDocumentOpened();
   navList.replaceChildren();
   timingEl.textContent = "";
@@ -2399,6 +2436,7 @@ setupCollab(editor, {
     await loadLayout();
     await compileNow();
   },
+  proofing: () => loadProofing(),
   references: async () => {
     await refreshReferences();
     await compileNow();
@@ -2459,6 +2497,10 @@ window.addEventListener("keydown", (e) => {
     // Word's footnote shortcut.
     e.preventDefault();
     footnoteDialog();
+  } else if (e.key === "F7" && !mod(e) && !e.altKey) {
+    // Word's shortcut for going through spelling and grammar.
+    e.preventDefault();
+    if (hasDoc && !cvMode && backstage.hidden && !document.querySelector(".modal-backdrop")) nextIssue(e.shiftKey);
   } else if (e.key === "F1") {
     e.preventDefault();
     helpDialog(setStatus);

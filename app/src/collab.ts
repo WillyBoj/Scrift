@@ -26,6 +26,8 @@ export type CollabHooks = {
   /** Comments, layout or references came in from someone else. */
   comments: () => Promise<void> | void;
   layout: () => Promise<void> | void;
+  /** The English and the ignored words and problems. */
+  proofing: () => Promise<void> | void;
   references: () => Promise<void> | void;
   /** Figures arrived (redraw images, typeset). */
   assets: (names: string[]) => void;
@@ -311,16 +313,21 @@ function metaMaps(doc: Y.Doc) {
 async function syncMetaFromApp(all = true) {
   if (!ydoc) return;
   const m = metaMaps(ydoc);
-  const [comments, layout, refs] = await Promise.all([
+  const [comments, layout, refs, proofing] = await Promise.all([
     invoke<{ id: string }[]>("get_comments").catch(() => []),
     invoke<unknown>("get_layout").catch(() => null),
     invoke<{ key: string }[]>("own_references").catch(() => []),
+    invoke<unknown>("get_proofing").catch(() => null),
   ]);
   ydoc.transact(() => {
     writeMap(m.comments, comments, (c) => c.id, all);
     if (layout) {
       const s = JSON.stringify(layout);
       if (m.layout.get("value") !== s) m.layout.set("value", s);
+    }
+    if (proofing) {
+      const s = JSON.stringify(proofing);
+      if (m.layout.get("proofing") !== s) m.layout.set("proofing", s);
     }
     writeMap(m.refs, refs, (r) => r.key, all);
   });
@@ -358,6 +365,11 @@ async function applyMeta(which: { comments?: boolean; layout?: boolean; refs?: b
     if (v) {
       await invoke("set_layout", { layout: parse(v) }).catch(() => {});
       await hooks.layout();
+    }
+    const p = m.layout.get("proofing");
+    if (p && p !== JSON.stringify(await invoke<unknown>("get_proofing").catch(() => null))) {
+      await invoke("set_proofing", { proofing: parse(p) }).catch(() => {});
+      await hooks.proofing();
     }
   }
   if (which.refs) {

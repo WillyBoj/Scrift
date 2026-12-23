@@ -281,12 +281,22 @@
       <div class="panel" data-panel="review" hidden>
         <div class="group">
           <div class="group-body">
+            <div class="stack">
             <label class="field">Language
               <select id="language-select" title="Spelling, hyphenation and words such as Figure/Figur">
                 <option value="en">English</option>
                 <option value="da">Dansk</option>
               </select>
             </label>
+            <label class="field">English
+              <select id="english-select" title="The English this document is written in. Either: both are right, and Scrift tells you when they are mixed.">
+                <option value="">British or American</option>
+                <option value="gb">British</option>
+                <option value="us">American</option>
+              </select>
+            </label>
+            </div>
+            <button data-cmd="issues" class="rb" title="Go through everything the spelling and grammar checks found, one by one (F7)"><svg viewBox="0 0 24 24"><path d="M4 6h9M4 11h7M4 16h5"/><path d="m12 16 3 3 6-8"/></svg>Go through issues</button>
             <div class="stack">
               <button id="btn-spell" class="sb active" title="Underline spelling mistakes"><svg viewBox="0 0 24 24"><path d="M4 16 8 6l4 10M5.5 12.5h5M14 13l3 3 5-6"/></svg>Spell check</button>
               <button id="btn-grammar" class="sb active" title="Underline grammar mistakes (blue) and style suggestions (dotted). Right-click one for fixes."><svg viewBox="0 0 24 24"><path d="M4 7h16M4 11h11M4 15h7"/><path d="M12 19c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0"/></svg>Grammar</button>
@@ -442,6 +452,7 @@
         <div id="editor" class="page-surface"></div>
         <div id="cv-pane" class="cv-pane" hidden></div>
       </section>
+      <aside id="issues" class="issues-pane" hidden aria-label="Spelling and grammar issues"></aside>
       <aside id="comments" class="comments-pane" hidden aria-label="Comments"></aside>
       <div class="splitter" data-split="preview" title="Drag to resize the editor and the preview; double-click to split evenly"></div>
       <section id="preview" class="preview-pane" aria-label="Typeset preview"></section>

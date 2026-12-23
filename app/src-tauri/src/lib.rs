@@ -60,6 +60,9 @@ struct DocSettings {
     /// (Sections are left out at their heading, inside the document.)
     #[serde(default)]
     count_exclude: Vec<String>,
+    /// British or American English, and what the user chose to ignore.
+    #[serde(default, skip_serializing_if = "Proofing::is_empty")]
+    proofing: Proofing,
     /// Review → Track changes is on: edits are kept as suggestions.
     #[serde(default)]
     track_changes: bool,
@@ -73,6 +76,52 @@ struct DocSettings {
     /// The name of the document's version history on this computer.
     #[serde(default)]
     history_id: Option<String>,
+}
+
+/// Spelling and grammar settings that belong to the document, so they are
+/// the same next time, and on another computer.
+#[derive(Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+struct Proofing {
+    /// "gb", "us", or "" for either.
+    english: String,
+    /// Ignore all: words not marked as misspelled in this document.
+    words: Vec<String>,
+    /// Ignore rule: grammar and style rules not used in this document.
+    rules: Vec<String>,
+    /// Ignore: one rule for one piece of text.
+    issues: Vec<IgnoredIssue>,
+}
+
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+struct IgnoredIssue {
+    rule: String,
+    text: String,
+    /// What was wrong, shown in the list of ignored problems.
+    #[serde(default)]
+    message: String,
+}
+
+impl Proofing {
+    fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// Only what Scrift writes itself, whatever the file says.
+    fn sanitized(mut self) -> Self {
+        const MOST: usize = 5000;
+        if !matches!(self.english.as_str(), "gb" | "us") {
+            self.english.clear();
+        }
+        let short = |s: &String| !s.is_empty() && s.len() <= 2000;
+        self.words.retain(short);
+        self.words.truncate(MOST);
+        self.rules.retain(short);
+        self.rules.truncate(MOST);
+        self.issues.retain(|i| short(&i.rule) && short(&i.text));
+        self.issues.truncate(MOST);
+        self
+    }
 }
 
 impl DocSettings {
@@ -1256,6 +1305,28 @@ fn set_count_exclude(
     })
 }
 
+/// The document's spelling and grammar settings.
+#[tauri::command]
+fn get_proofing(window: Window, state: State<AppState>) -> Result<Proofing, String> {
+    with_doc(&state, &window, |doc| {
+        Ok(DocSettings::load(&doc.folder).proofing.sanitized())
+    })
+}
+
+#[tauri::command]
+fn set_proofing(window: Window, state: State<AppState>, proofing: Proofing) -> Result<(), String> {
+    with_doc(&state, &window, |doc| {
+        let mut settings = DocSettings::load(&doc.folder);
+        let proofing = proofing.sanitized();
+        if settings.proofing != proofing {
+            settings.proofing = proofing;
+            settings.save(&doc.folder)?;
+            doc.dirty = true;
+        }
+        Ok(())
+    })
+}
+
 /// Whether Review → Track changes is on for the document.
 #[tauri::command]
 fn get_track_changes(window: Window, state: State<AppState>) -> Result<bool, String> {
@@ -2195,6 +2266,9 @@ pub fn run() {
             spell::spell_check,
             spell::spell_suggest,
             grammar::grammar_check,
+            grammar::consistency_check,
+            get_proofing,
+            set_proofing,
             get_count_exclude,
             get_layout,
             export_word,

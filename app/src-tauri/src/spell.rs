@@ -2,21 +2,84 @@
 //! document with the document's language; the checker for that language
 //! answers which are misspelled, and gives suggestions for one word.
 //!
+//! For English the document also says British, American or either. What the
+//! system's dictionaries lack (the other side's spelling, medical and
+//! statistical words) comes from `scrift_core::proofing`.
+//!
 //! Spellers are made once per language and kept. They live on one thread:
 //! a worker thread on Windows (COM) and Linux, the main thread on macOS
 //! (NSSpellChecker).
 
 use std::collections::HashMap;
 
+use scrift_core::proofing::english::{English, counterpart, wrong_side};
+use scrift_core::proofing::terms;
+use serde::Serialize;
+
 use crate::spell_backend::{Speller, worth_checking};
 
-/// Loaded spellers by document language; None: no dictionary on this system.
-type Spellers = HashMap<String, Option<Speller>>;
+/// Loaded spellers by dictionary ("da", "en-GB", "en-US"); None: not on
+/// this system.
+type Spellers = HashMap<&'static str, Option<Speller>>;
 
-fn speller<'a>(all: &'a mut Spellers, lang: &str) -> Option<&'a Speller> {
-    all.entry(lang.to_string())
-        .or_insert_with(|| Speller::new(lang))
-        .as_ref()
+/// The dictionaries to ask for a document: its own English only, when the
+/// system has it, or both when either is right.
+fn spellers<'a>(all: &'a mut Spellers, lang: &str, english: English) -> Vec<&'a Speller> {
+    let (names, both): (&[&'static str], bool) = match (lang, english) {
+        ("da", _) => (&["da"], false),
+        (_, English::British) => (&["en-GB", "en-US"], false),
+        (_, English::American) => (&["en-US", "en-GB"], false),
+        (_, English::Any) => (&["en-US", "en-GB"], true),
+    };
+    let mut found = Vec::new();
+    for name in names {
+        let speller = all.entry(name).or_insert_with(|| Speller::new(name));
+        if speller.is_some() {
+            found.push(*name);
+            if !both {
+                break;
+            }
+        }
+    }
+    found
+        .into_iter()
+        .filter_map(|n| all.get(n).and_then(Option::as_ref))
+        .collect()
+}
+
+/// A misspelled word.
+#[derive(Serialize, Debug, PartialEq)]
+pub struct Misspelled {
+    word: String,
+    /// The right spelling, when the word is only written the other side's
+    /// way: "tumour" in a document in American English → "tumor".
+    other: Option<String>,
+}
+
+/// Whether a word is misspelled in the document's language. `in_dictionary`
+/// asks the system's dictionaries.
+fn judge(
+    lang: &str,
+    english: English,
+    word: &str,
+    in_dictionary: impl Fn(&str) -> bool,
+) -> Option<Misspelled> {
+    let wrong = |other| {
+        Some(Misspelled {
+            word: word.to_string(),
+            other,
+        })
+    };
+    if lang != "da"
+        && let Some(other) = wrong_side(word, english)
+    {
+        return wrong(Some(other));
+    }
+    let right = in_dictionary(word)
+        // An American dictionary knows "tumour" as "tumor".
+        || lang != "da" && counterpart(word).is_some_and(|c| in_dictionary(&c))
+        || terms::known(lang, word);
+    if right { None } else { wrong(None) }
 }
 
 type Job = Box<dyn FnOnce(&mut Spellers) + Send>;
@@ -71,20 +134,30 @@ async fn on_spell_thread<R: Send + 'static>(
 }
 
 /// The misspelled words among `words`, checked in the document's language
-/// ("en" or "da"). None when the system has no dictionary for it; the
+/// ("en" or "da") and English ("gb", "us" or "" for either). None when the system has no dictionary for it; the
 /// editor then falls back to the webview's own spell checking.
 #[tauri::command]
 pub async fn spell_check(
     app: tauri::AppHandle,
     language: String,
+    english: String,
     words: Vec<String>,
-) -> Result<Option<Vec<String>>, String> {
+) -> Result<Option<Vec<Misspelled>>, String> {
     on_spell_thread(app, move |all| {
-        let s = speller(all, &language)?;
+        let english = English::from_setting(&english);
+        let dictionaries = spellers(all, &language, english);
+        if dictionaries.is_empty() {
+            return None;
+        }
         Some(
             words
-                .into_iter()
-                .filter(|w| worth_checking(w) && !s.check(w))
+                .iter()
+                .filter(|w| worth_checking(w))
+                .filter_map(|w| {
+                    judge(&language, english, w, |x| {
+                        dictionaries.iter().any(|d| d.check(x))
+                    })
+                })
                 .collect(),
         )
     })
@@ -96,14 +169,43 @@ pub async fn spell_check(
 pub async fn spell_suggest(
     app: tauri::AppHandle,
     language: String,
+    english: String,
     word: String,
 ) -> Result<Vec<String>, String> {
     on_spell_thread(app, move |all| {
-        speller(all, &language)
+        let english = English::from_setting(&english);
+        let from_dictionary = spellers(all, &language, english)
+            .first()
             .map(|s| s.suggest(&word))
-            .unwrap_or_default()
+            .unwrap_or_default();
+        suggestions(&language, english, &word, from_dictionary)
     })
     .await
+}
+
+/// The other side's spelling first; then the dictionary's best guess,
+/// Scrift's own words near it, and the rest. All in the chosen English.
+fn suggestions(lang: &str, english: English, word: &str, dictionary: Vec<String>) -> Vec<String> {
+    let mut all: Vec<String> = Vec::new();
+    if lang != "da" {
+        all.extend(wrong_side(word, english));
+    }
+    let mut dictionary = dictionary.into_iter();
+    all.extend(dictionary.next());
+    all.extend(terms::suggest(lang, word));
+    all.extend(dictionary);
+    let mut out: Vec<String> = Vec::new();
+    for s in all {
+        let s = match lang {
+            "da" => s,
+            _ => wrong_side(&s, english).unwrap_or(s),
+        };
+        if s != word && !out.contains(&s) {
+            out.push(s);
+        }
+    }
+    out.truncate(8);
+    out
 }
 
 // ---- My dictionary ----
@@ -154,6 +256,67 @@ fn change_words(file: &std::path::Path, word: &str, remove: bool) -> Result<Vec<
     }
     crate::write_whole(file, words.join("\n").as_bytes())?;
     Ok(words)
+}
+
+#[cfg(test)]
+mod judge_tests {
+    use super::*;
+
+    /// A dictionary with only American words, as on many computers.
+    fn american(w: &str) -> bool {
+        ["tumor", "randomized", "center", "the", "analyze"].contains(&w)
+    }
+
+    fn wrong(english: English, word: &str) -> Option<Option<String>> {
+        judge("en", english, word, american).map(|m| m.other)
+    }
+
+    #[test]
+    fn british_words_are_right_with_an_american_dictionary() {
+        for w in ["tumour", "tumor", "randomised", "randomized", "centre"] {
+            assert_eq!(wrong(English::Any, w), None, "{w}");
+        }
+        assert_eq!(wrong(English::British, "tumour"), None);
+        assert_eq!(wrong(English::British, "randomised"), None);
+        assert_eq!(wrong(English::British, "randomized"), None);
+    }
+
+    #[test]
+    fn the_other_side_is_marked_when_one_is_chosen() {
+        assert_eq!(
+            wrong(English::British, "tumor"),
+            Some(Some("tumour".into()))
+        );
+        assert_eq!(
+            wrong(English::American, "randomised"),
+            Some(Some("randomized".into()))
+        );
+        assert_eq!(wrong(English::American, "tumor"), None);
+    }
+
+    #[test]
+    fn terms_are_right_and_mistakes_are_not() {
+        assert_eq!(wrong(English::Any, "comorbidity"), None);
+        assert_eq!(wrong(English::Any, "comorbidty"), Some(None));
+        assert_eq!(judge("da", English::Any, "komorbiditet", |_| false), None);
+        // Danish text is not measured by the English setting.
+        assert!(judge("da", English::British, "center", |w| w == "center").is_none());
+    }
+
+    #[test]
+    fn suggestions_in_the_chosen_english() {
+        let s = suggestions(
+            "en",
+            English::British,
+            "tumr",
+            vec!["tumor".into(), "term".into()],
+        );
+        assert_eq!(s, ["tumour", "term"]);
+        let s = suggestions("en", English::Any, "comorbidty", vec!["morbidity".into()]);
+        assert_eq!(s, ["morbidity", "comorbidity"]);
+        let s = suggestions("en", English::American, "tumour", vec!["tumors".into()]);
+        assert_eq!(s[0], "tumor");
+    }
 }
 
 #[cfg(test)]

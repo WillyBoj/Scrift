@@ -43,6 +43,7 @@ const SHORTCUTS: [string, [string, string][]][] = [
       ["Ctrl+\\", "Show or hide the preview"],
       ["Click on a typeset page", "Go to that place in the text"],
       ["Ctrl+plus, Ctrl+minus", "Zoom the editor"],
+      ["F7", "Go through spelling and grammar issues (Shift+F7: the one before)"],
       ["F1", "This help"],
     ],
   ],

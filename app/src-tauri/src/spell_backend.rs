@@ -12,11 +12,14 @@
 //! On Windows and Linux a speller lives on one worker thread; on macOS on the
 //! main thread (see `spell.rs`).
 
-/// System language tags to try for a document language, best first.
+/// System language tags to try for a dictionary, best first. British and
+/// American English are two dictionaries (see `spell.rs`).
 pub fn candidates(lang: &str) -> &'static [&'static str] {
     match lang {
         "da" => &["da-DK", "da"],
-        _ => &["en-US", "en-GB", "en"],
+        "en-GB" => &["en-GB"],
+        // macOS calls American English "en".
+        _ => &["en-US", "en"],
     }
 }
 
@@ -317,6 +320,7 @@ mod tests {
     #[test]
     fn languages_map_to_system_tags() {
         assert_eq!(candidates("da")[0], "da-DK");
-        assert_eq!(candidates("en")[0], "en-US");
+        assert_eq!(candidates("en-US")[0], "en-US");
+        assert_eq!(candidates("en-GB"), ["en-GB"]);
     }
 }

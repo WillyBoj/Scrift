@@ -8,7 +8,9 @@
 // this computer. Nothing is checked online.
 //
 // Only paragraphs that changed are checked again: results are kept per
-// paragraph text.
+// paragraph text. A little later the whole document is checked for things
+// written in two ways ("follow-up" and "followup"); what that finds is
+// marked as style.
 
 import { Extension, type Editor } from "@tiptap/core";
 import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
@@ -16,6 +18,7 @@ import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { invoke } from "@tauri-apps/api/core";
 import { modal } from "./dialogs";
+import { english, isIssueIgnored, onProofingChange } from "./proofing";
 
 export type Issue = {
   from: number;
@@ -58,9 +61,11 @@ function isLocal(url: string) {
 }
 /** Per checker and language: paragraph text → issues. */
 const cache = new Map<string, Map<string, Issue[]>>();
-/** Ignored for this session: rule ids, and rule + text pairs. */
-const ignoredRules = new Set<string>();
-const ignoredOnce = new Set<string>();
+/** What the check across the document found, by paragraph text. */
+let across = new Map<string, Issue[]>();
+/** The paragraphs it last looked at, so an unchanged document is not checked again. */
+let acrossSeen = "";
+let acrossTimer = 0;
 let view: EditorView | null = null;
 let timer = 0;
 let running = false;
@@ -72,7 +77,7 @@ let lastNotice = "";
 let onChange: () => void = () => {};
 
 function cacheKey() {
-  return `${server || "scrift"}|${language}`;
+  return `${server || "scrift"}|${language}|${english()}`;
 }
 
 function paragraphs(doc: PMNode): Paragraph[] {
@@ -127,11 +132,12 @@ function decorations(state: EditorState, paras: Paragraph[]): DecorationSet {
   if (!enabled || !known) return DecorationSet.empty;
   const decos: Decoration[] = [];
   for (const p of paras) {
-    for (const issue of known.get(p.text) ?? []) {
-      if (ignoredRules.has(issue.rule)) continue;
+    const own = known.get(p.text) ?? [];
+    // One mark per place: a mistake in the sentence comes before consistency.
+    const clear = (x: Issue) => own.every((o) => o.rule === "long_sentence" || x.to <= o.from || x.from >= o.to);
+    for (const issue of [...own, ...(across.get(p.text) ?? []).filter(clear)]) {
       const placed = place(p, issue);
-      if (!placed) continue;
-      if (ignoredOnce.has(`${issue.rule}\u0001${placed.text}`)) continue;
+      if (!placed || isIssueIgnored(issue.rule, placed.text)) continue;
       // The word being typed is not marked until the cursor leaves it.
       if (typingAt >= placed.docFrom && typingAt <= placed.docTo) continue;
       decos.push(
@@ -174,7 +180,7 @@ async function recheck() {
     running = true;
     try {
       for (const batch of batches(texts)) {
-        const found = await invoke<Issue[][]>("grammar_check", { language, texts: batch, server: server || null });
+        const found = await invoke<Issue[][]>("grammar_check", { language, english: english(), texts: batch, server: server || null });
         if (k !== cacheKey()) break;
         batch.forEach((t, j) => known.set(t, found[j] ?? []));
         if (view) show(view);
@@ -223,10 +229,28 @@ function batches(texts: string[]): string[][] {
   return out;
 }
 
+/** Looks for things written in two ways in the whole document. */
+async function recheckAcross() {
+  const v = view;
+  if (!v || !enabled) return;
+  const paras = paragraphs(v.state.doc);
+  const list = paras.map((p) => ({ language, text: p.text }));
+  const seen = JSON.stringify([english(), list]);
+  if (seen === acrossSeen) return;
+  const found = await invoke<Issue[][]>("consistency_check", { paragraphs: list, english: english() }).catch(() => null);
+  // Edited meanwhile: another check is on its way.
+  if (!found || view !== v) return;
+  acrossSeen = seen;
+  across = new Map(paras.map((p, i) => [p.text, found[i] ?? []]));
+  show(v);
+}
+
 /** Scrift's checker answers in milliseconds; LanguageTool is asked less often. */
 function schedule(delay = server ? 2500 : 600) {
   clearTimeout(timer);
   timer = window.setTimeout(() => void recheck(), delay);
+  clearTimeout(acrossTimer);
+  acrossTimer = window.setTimeout(() => void recheckAcross(), Math.max(delay, 300) + 900);
 }
 
 export const GrammarCheck = Extension.create({
@@ -315,7 +339,13 @@ export function grammarIssueAt(editor: Editor, pos: number): PlacedIssue | null 
   const set = key.getState(editor.state);
   const d = set?.find(pos, pos)[0];
   if (!d) return null;
-  return (d.spec as { issue: PlacedIssue }).issue;
+  return { ...(d.spec as { issue: PlacedIssue }).issue, docFrom: d.from, docTo: d.to };
+}
+
+/** Every issue that is marked now. */
+export function grammarIssues(state: EditorState): PlacedIssue[] {
+  // An edit moves the marks before the next check has run.
+  return (key.getState(state)?.find() ?? []).map((d) => ({ ...(d.spec as { issue: PlacedIssue }).issue, docFrom: d.from, docTo: d.to }));
 }
 
 /** Replaces the issue's text with a suggestion. */
@@ -336,17 +366,8 @@ export function applyFix(editor: Editor, issue: PlacedIssue, replacement: string
     .run();
 }
 
-/** Ignore: this problem with this text is not marked again until Scrift closes. */
-export function ignoreIssue(issue: Issue & { text: string }) {
-  ignoredOnce.add(`${issue.rule}\u0001${issue.text}`);
-  if (view) show(view);
-}
-
-/** Stops marking problems of this kind until Scrift closes. */
-export function ignoreRule(rule: string) {
-  ignoredRules.add(rule);
-  if (view) show(view);
-}
+// Another English was chosen, or a problem was ignored or restored.
+onProofingChange(() => schedule(0));
 
 /** Review → Grammar settings. */
 export function grammarSettingsDialog(onClose: () => void) {

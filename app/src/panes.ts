@@ -93,16 +93,16 @@ const TEXT_MIN = 340;
 const PREVIEW_MIN = 200;
 
 /**
- * Keeps room for the text: when the navigation, image and comment panes
+ * Keeps room for the text: when the navigation, image, comment and issue panes
  * don't all fit, the one just opened stays and the others close (the
  * navigation pane first). `close` closes each pane.
  */
-export function setupSidePanes(close: { nav: () => void; library: () => void; comments: () => void }) {
+export function setupSidePanes(close: { nav: () => void; library: () => void; comments: () => void; issues: () => void }) {
   const panes = document.querySelector<HTMLElement>("#panes")!;
   const editor = document.querySelector<HTMLElement>(".editor-pane")!;
-  const side = (["nav", "library", "comments"] as const).map((id) => ({ id, el: document.querySelector<HTMLElement>(`#${id}`)! }));
+  const side = (["nav", "library", "issues", "comments"] as const).map((id) => ({ id, el: document.querySelector<HTMLElement>(`#${id}`)! }));
   const shown = (el: HTMLElement) => el.getClientRects().length > 0;
-  const buttons = { nav: "nav", library: "library", comments: "toggleComments" };
+  const buttons = { nav: "nav", library: "library", comments: "toggleComments", issues: "issues" };
   const makeRoom = (opened?: HTMLElement) => {
     // No text on screen (Preview only, or the window is minimised).
     if (!shown(editor) || !panes.clientWidth) return;

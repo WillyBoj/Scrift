@@ -61,7 +61,9 @@ automatically, and the table of contents builds itself.
 
 **Grammar.** Right-click an underlined word to see what is wrong and fix it.
 The checker is Scrift's own. It finds wrong verb forms, mix-ups such as
-*could of*, missing commas and wordy phrases, in English and in Danish.
+*could of*, missing commas and wordy phrases, in English and in Danish. It also
+points out what is written in two ways in the same document, such as *follow-up*
+and *followup*, or British and American spelling.
 
 ![A grammar mistake explained in English and in Danish](docs/images/grammar.png)
 

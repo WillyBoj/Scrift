@@ -15,19 +15,22 @@
 //! Offsets are in UTF-16 code units, as JavaScript counts them.
 
 use scrift_core::grammar::Issue;
+use scrift_core::proofing::consistency::{self, Paragraph};
+use scrift_core::proofing::english::English;
 use serde::Deserialize;
 
 /// Problems in each of `texts` (paragraphs), in the document's language
-/// ("en" or "da"). `server` is a LanguageTool server's address; without
+/// ("en" or "da"; `english` is "gb", "us" or "" for either). `server` is a LanguageTool server's address; without
 /// one, Scrift's own checker is used.
 #[tauri::command]
 pub async fn grammar_check(
     language: String,
+    english: String,
     texts: Vec<String>,
     server: Option<String>,
 ) -> Result<Vec<Vec<Issue>>, String> {
     tauri::async_runtime::spawn_blocking(move || match server.filter(|s| !s.trim().is_empty()) {
-        Some(url) => languagetool(&url, &language, &texts),
+        Some(url) => languagetool(&url, &language, &english, &texts),
         None => Ok(texts
             .iter()
             .map(|t| scrift_core::grammar::check(&language, t))
@@ -35,6 +38,34 @@ pub async fn grammar_check(
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// A paragraph for the checks across the document.
+#[derive(Deserialize)]
+pub struct DocParagraph {
+    language: String,
+    text: String,
+}
+
+/// Things written in two ways in the same document, in each paragraph.
+/// Always Scrift's own checker: LanguageTool sees one text at a time.
+#[tauri::command]
+pub async fn consistency_check(
+    paragraphs: Vec<DocParagraph>,
+    english: String,
+) -> Result<Vec<Vec<Issue>>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let paragraphs: Vec<Paragraph> = paragraphs
+            .into_iter()
+            .map(|p| Paragraph {
+                language: p.language,
+                text: p.text,
+            })
+            .collect();
+        consistency::check(&paragraphs, English::from_setting(&english))
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 // ---- LanguageTool ----
@@ -70,7 +101,12 @@ struct LtRule {
 /// requests as a size limit allows.
 const BATCH_BYTES: usize = 15_000;
 
-fn languagetool(server: &str, language: &str, texts: &[String]) -> Result<Vec<Vec<Issue>>, String> {
+fn languagetool(
+    server: &str,
+    language: &str,
+    english: &str,
+    texts: &[String],
+) -> Result<Vec<Vec<Issue>>, String> {
     let url = check_url(server)?;
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(std::time::Duration::from_secs(30)))
@@ -79,8 +115,10 @@ fn languagetool(server: &str, language: &str, texts: &[String]) -> Result<Vec<Ve
         .max_redirects(0)
         .build()
         .into();
-    let lang = match language {
-        "da" => "da-DK",
+    let lang = match (language, English::from_setting(english)) {
+        ("da", _) => "da-DK",
+        (_, English::British) => "en-GB",
+        (_, English::American) => "en-US",
         // English without a variant: LanguageTool then has no opinion on
         // British or American spelling.
         _ => "en",

@@ -522,27 +522,52 @@ Set the **language** of the document on the **Review** tab, or by clicking it at
 the bottom of the window. It controls spelling, grammar, hyphenation and words
 such as "Figure" and "Figur".
 
+For English, **English** on the same tab says which one:
+
+- **British** or **American** marks the other side's spelling, such as *tumor*
+  in a British document, and suggests the right one. British accepts both
+  *randomised* and *randomized*, as many British publishers do.
+- **British or American** accepts both, and points it out when the document
+  mixes them.
+
 | Line under the text | Means |
 | --- | --- |
 | Red | Spelling |
 | Blue, double | Grammar |
-| Dotted | A suggestion about style |
+| Dotted | A suggestion about style, or something written in two ways |
 
 **Right-click** an underlined word to see what is wrong and pick a fix.
 
 - **Add to dictionary** accepts a word in every document on this computer. **My
   words** (Review tab) lists the words you added.
-- **Ignore all** (spelling), **Ignore** and **Ignore rule** (grammar) last until
-  you close Scrift.
+- **Ignore in this document** (spelling), **Ignore** and **Ignore rule**
+  (grammar) are saved with the document, so the line doesn't come back.
+
+Medical and statistical words that your computer's dictionary lacks, such as
+*comorbidity*, *Kaplan-Meier* or *konfidensinterval*, are built in.
+
+### Go through issues
+
+**Go through issues** on the Review tab, or F7, lists everything that was found,
+in the order of the text. The open one shows what is wrong. Pick a fix or
+**Ignore**, and the next one opens. **Next** (F7) leaves it as it is.
+
+- The buttons at the top show one kind at a time: spelling, grammar, style or
+  consistency.
+- **All** next to a fix changes every place with the same problem.
+- **Show ignored** at the bottom lists what you have ignored, and **Restore**
+  marks it again.
 
 ![Grammar mistakes explained in English and Danish](images/grammar.png)
 
 ### What the grammar checker finds
 
 - **Verb forms**: *he have*, *didn't went*, *must to go*; in Danish *at spiser*,
-  *kan laver*
+  *kan laver*, and a missing nutids-r (*patienter, der modtage*)
 - **Mix-ups**: *could of*, *then/than*, *a hour*; in Danish *ligge mærke til*,
-  *idag*
+  *idag*, *af gangen*
+- **Danish words split in two**: *patient gruppe*, *behandlings forløb*
+- **Danish articles**: *en studie*, *dette undersøgelse*
 - **Commas** it is fairly sure about. The Danish comma before a subordinate
   clause (startkomma) is optional, so it never asks for it.
 - **Spacing and punctuation**: double spaces, a missing capital letter, a
@@ -550,8 +575,22 @@ such as "Figure" and "Figur".
 - **Style**: wordy phrases (*in order to*), saying the same thing twice (*end
   result*), and sentences over 50 words
 
-It follows rules and doesn't understand the whole sentence, so it misses some
-mistakes. It works offline, and your text is never sent anywhere.
+### Consistency across the document
+
+Some things can be written in two ways, as long as you stick to one. Scrift
+compares the whole document and points out the places that differ from most:
+
+- **Hyphens**: *follow-up* and *followup*, *dataset* and *data set*
+- **Capitals**: *COVID-19* and *Covid-19*, *PubMed* and *Pubmed*
+- **P-values**: *p < 0.05*, *P<0.05* and *p = .05*
+- **Numbers**: *5 mg* and *5mg*, *12 %* and *12%*, *0.5* and *0,5*, *1.2–3.4*
+  and *1.2-3.4*
+- **English**: British and American spelling, *-ise* and *-ize*
+
+### What it can't do
+
+The grammar checker follows rules and doesn't understand the whole sentence, so
+it misses some mistakes. It works offline, and your text is never sent anywhere.
 
 If you want more English rules, **Grammar settings** can use
 [LanguageTool](https://languagetool.org) instead. You install its free server
