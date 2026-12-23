@@ -37,11 +37,15 @@ jobs:
       - name: Known vulnerabilities
         working-directory: app
         run: npm audit --package-lock-only --audit-level=moderate
+      # The npm 10 that comes with Node 22 stops on a genuine package when the
+      # registry leaves out npm's own publish attestation and sends only the
+      # publisher's (npm/cli#10300). npm 11 accepts that, and still verifies
+      # every signature and attestation it gets.
       - name: Signatures of the installed packages
         working-directory: app
         run: |
           npm ci --ignore-scripts
-          npm audit signatures
+          npx --yes npm@11.21.3 audit signatures
 
   outdated:
     name: Newer versions available (before a release)
