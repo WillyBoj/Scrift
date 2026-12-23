@@ -5,7 +5,7 @@
 // Typeset by core/src/convert.rs (write_text_box).
 
 import { Node, mergeAttributes, type Editor } from "@tiptap/core";
-import { NodeSelection } from "@tiptap/pm/state";
+import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { colorPicker, FILL_COLORS } from "./format";
 import { quickButton } from "./quick";
 import { button, dialog, field, numberInput, select, textInput, withUnit } from "./ui";
@@ -35,7 +35,7 @@ function paint(dom: HTMLElement, attrs: Record<string, unknown>) {
   const w = Number(attrs.borderWidth ?? 0.75);
   dom.style.borderWidth = `${Math.max(w, 0) * 1.33}px`;
   dom.style.borderStyle = w > 0 ? "solid" : "dashed";
-  dom.style.borderColor = w > 0 ? String(attrs.border || "#595959") : "var(--line)";
+  dom.style.borderColor = w > 0 ? String(attrs.border || "#595959") : "var(--p-border)";
   dom.style.background = attrs.fill ? String(attrs.fill) : "";
   dom.style.padding = `${Number(attrs.inset ?? 8) * 1.33}px`;
   dom.dataset.layout = String(attrs.layout ?? "full");
@@ -126,6 +126,15 @@ export const TextBox = Node.create({
         ({ chain }) =>
           chain()
             .insertContent([{ type: this.name, content: [{ type: "paragraph" }] }, { type: "paragraph" }])
+            .command(({ tr }) => {
+              // The cursor goes into the box, ready to type.
+              let box = -1;
+              tr.doc.nodesBetween(0, tr.selection.from, (n, pos) => {
+                if (n.type.name === this.name) box = pos;
+              });
+              if (box >= 0) tr.setSelection(TextSelection.near(tr.doc.resolve(box + 1)));
+              return true;
+            })
             .run(),
     };
   },

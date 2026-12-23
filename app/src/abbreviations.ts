@@ -334,7 +334,7 @@ export function abbreviationsDialog(editor: Editor, focus = "") {
     if (JSON.stringify(next) !== JSON.stringify(s)) await saveSettings(next);
   };
   d.buttons.append(button("Cancel", d.close));
-  if (!hasList(editor)) d.buttons.append(button("Save and insert the list here", () => void save(true), false, "Puts the list of abbreviations at the cursor; it follows the text"));
+  if (!hasList(editor)) d.buttons.append(button("Save and insert list", () => void save(true), false, "Puts the list of abbreviations at the cursor; it follows the text"));
   d.buttons.append(button("Save", () => void save(false), true));
   d.box.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && e.target instanceof HTMLInputElement) {

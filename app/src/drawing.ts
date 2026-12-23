@@ -479,7 +479,7 @@ export function openDrawingEditor(initial: string | null, onSave: (json: string)
 
   const head = document.createElement("div");
   head.className = "modal-head";
-  const x = Object.assign(document.createElement("button"), { className: "small", textContent: "×", title: "Close without saving" });
+  const x = Object.assign(document.createElement("button"), { className: "small icon-x", textContent: "×", title: "Close without saving" });
   head.append(Object.assign(document.createElement("strong"), { textContent: "Drawing" }), x);
 
   const main = document.createElement("div");

@@ -21,7 +21,7 @@ export function openCropDialog(name: string, pictureUrl: string, start: Crop | n
 
   const head = document.createElement("div");
   head.className = "modal-head";
-  const x = Object.assign(document.createElement("button"), { className: "small", textContent: "×", title: "Close without cropping" });
+  const x = Object.assign(document.createElement("button"), { className: "small icon-x", textContent: "×", title: "Close without cropping" });
   head.append(Object.assign(document.createElement("strong"), { textContent: `Crop ${name}` }), x);
 
   const stage = document.createElement("div");

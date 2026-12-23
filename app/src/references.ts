@@ -197,7 +197,7 @@ export function targets(doc: PMNode): Target[] {
     }
     if (name === "figure") {
       const p = panelsOf(node.attrs);
-      const text = node.textContent || (p ? `${p.panels.length} panels` : node.attrs.drawing ? "Drawing" : node.attrs.src);
+      const text = node.textContent || (p ? `${p.panels.length} panels` : node.attrs.drawing ? "Drawing" : String(node.attrs.src ?? "").replace(/^assets\//, ""));
       const panels = p && p.labels.position !== "none" ? p.panels.map((_, i) => panelLetter(i, p.labels.case === "lower")) : undefined;
       add(node, pos, "figure", next("figure"), text, ownLanguage(node) ?? language, { panels });
       return false;

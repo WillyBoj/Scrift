@@ -565,7 +565,7 @@ Write an abbreviation in full the first time, with the short form in brackets:
 - **References → Abbreviations** shows all of them, how often they are used
   and what they stand for. Fill in what is missing, or untick one to leave it
   out.
-- **Save and insert the list here**, in the same window, puts the list of
+- **Save and insert list**, in the same window, puts the list of
   abbreviations at the cursor. It is alphabetical and follows the text.
 
 An explanation you type in the window counts as explained, so the line goes

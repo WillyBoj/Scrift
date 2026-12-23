@@ -114,11 +114,11 @@ export class ImageLibrary {
     private onFilesChanged: () => void,
   ) {
     root.innerHTML = `
-      <div class="library-head">
-        <strong>Images</strong>
+      <div class="library-head pane-head">
+        <span class="pane-title">Images</span>
         <div class="spacer"></div>
         <button class="small" data-act="import" title="Add images to the library without inserting them">Import</button>
-        <button class="small" data-act="close" title="Close">×</button>
+        <button class="small icon-x" data-act="close" title="Close the images pane" aria-label="Close the images pane">×</button>
       </div>
       <button class="small update-all" hidden>Update all</button>
       <div class="library-list"></div>

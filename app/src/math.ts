@@ -245,7 +245,7 @@ export function equationDialog(editor: Editor, pos?: number) {
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-label", "Equation");
   box.innerHTML = `
-    <div class="modal-head"><strong></strong></div>
+    <div class="modal-head"><strong></strong><button type="button" class="small icon-x" title="Close (Esc)">×</button></div>
     <div class="modal-tabs"></div>
     <div class="eq-palette"></div>
     <div class="eq-palette eq-symbols"></div>
@@ -508,6 +508,7 @@ export function equationDialog(editor: Editor, pos?: number) {
   }
   const cancel = Object.assign(document.createElement("button"), { textContent: "Cancel", type: "button" });
   cancel.onclick = close;
+  box.querySelector<HTMLButtonElement>(".modal-head .icon-x")!.onclick = close;
   const ok = Object.assign(document.createElement("button"), { className: "primary", textContent: existing ? "Save" : "Insert", type: "button" });
   ok.onclick = () => void finish();
   buttons.append(cancel, ok);

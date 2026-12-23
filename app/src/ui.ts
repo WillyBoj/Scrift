@@ -21,7 +21,7 @@ export function dialog(title: string, opts: { className?: string; note?: string;
   const head = document.createElement("div");
   head.className = "modal-head";
   const strong = Object.assign(document.createElement("strong"), { textContent: title });
-  const x = Object.assign(document.createElement("button"), { className: "small", textContent: "×", title: "Close (Esc)" });
+  const x = Object.assign(document.createElement("button"), { className: "small icon-x", textContent: "×", title: "Close (Esc)" });
   head.append(strong, x);
   const body = document.createElement("div");
   body.className = "lf-list";

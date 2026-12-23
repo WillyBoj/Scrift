@@ -98,7 +98,12 @@ export function citationDialog(editor: Editor, entries: BibEntry[], existing?: {
   const hint = document.createElement("span");
   hint.className = "modal-note";
   hint.textContent = "Click to add; Enter adds the first match. Several references become one citation.";
-  footer.append(hint, insert);
+  const buttons = document.createElement("div");
+  buttons.className = "row-tight";
+  const cancel = Object.assign(document.createElement("button"), { textContent: "Cancel" });
+  cancel.onclick = done;
+  buttons.append(cancel, insert);
+  footer.append(hint, buttons);
   box.append(search, chips, list, options, footer);
 
   const byKey = new Map(entries.map((e) => [e.key, e]));

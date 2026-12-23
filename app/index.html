@@ -58,17 +58,17 @@
               <select id="cv-version" title="The version shown and exported. Each version has its own layout and its own choice of what is shown; the text is shared."></select>
             </div>
             <div class="row-tight">
-              <button id="cv-version-add" class="sb" title="A new version, starting as a copy of this one">New version</button>
-              <button id="cv-version-rename" class="sb" title="Rename this version">Rename</button>
-              <button id="cv-version-delete" class="sb" title="Delete this version (the text stays)">Delete</button>
+              <button id="cv-version-add" class="sb" title="A new version, starting as a copy of this one"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New version</button>
+              <button id="cv-version-rename" class="sb" title="Rename this version"><svg viewBox="0 0 24 24"><path d="m15 5 4 4L8 20H4v-4z"/></svg>Rename</button>
+              <button id="cv-version-delete" class="sb" title="Delete this version (the text stays)"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 4h4M7 7l1 13h8l1-13"/></svg>Delete</button>
             </div>
           </div>
           <div class="group-label">Versions</div>
         </div>
         <div class="group">
-          <div class="group-body">
-            <button id="cv-fit-1" class="sb" title="Tighten the spacing and text size until the CV fits on one page">Fit to 1 page</button>
-            <button id="cv-fit-2" class="sb" title="Tighten the spacing and text size until the CV fits on two pages">Fit to 2 pages</button>
+          <div class="group-body column">
+            <button id="cv-fit-1" class="sb" title="Tighten the spacing and text size until the CV fits on one page"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="1.5"/><path d="M12 7v10M10 9l2-2 2 2M10 15l2 2 2-2"/></svg>Fit to 1 page</button>
+            <button id="cv-fit-2" class="sb" title="Tighten the spacing and text size until the CV fits on two pages"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="8" height="14" rx="1"/><rect x="13" y="5" width="8" height="14" rx="1"/></svg>Fit to 2 pages</button>
           </div>
           <div class="group-label">Pages</div>
         </div>
@@ -199,7 +199,7 @@
         </div>
       </div>
 
-      <!-- ================= References ================= -->
+      <!-- ================= Layout ================= -->
       <div class="panel" data-panel="layout" hidden>
         <div class="group">
           <div class="group-body design-gallery" id="design-gallery">
@@ -218,19 +218,20 @@
             <label class="field cap" title="Text columns. Figures and tables can be set to span all columns."><span>Columns</span><select data-layout="columns" data-number><option value="1">1 column</option><option value="2">2 columns</option><option value="3">3 columns</option></select></label>
             <label class="field cap" title="Give the title (and the lines under it) a page of its own"><span>Title page</span><select data-layout="titlePage" data-bool><option value="false">No</option><option value="true">Own page</option></select></label>
           </div>
-            <button id="btn-line-numbers" class="rb" title="Numbers in the margin beside the lines, as journals ask of manuscripts under review: every line or every fifth, per page or continuous"><svg viewBox="0 0 24 24"><path d="M10 6h10M10 10h10M10 14h10M10 18h10"/><path d="M4 5.5h1.5V10M3.5 14.5c.4-.8 2.5-.8 2.5.3S4 16.5 3.5 18.5h2.7"/></svg>Line numbers ▾</button>
+            <button id="btn-line-numbers" class="rb" title="Numbers in the margin beside the lines, as journals ask of manuscripts under review: every line or every fifth, per page or continuous"><svg viewBox="0 0 24 24"><path d="M10 6h10M10 10h10M10 14h10M10 18h10"/><path d="M4 5.5h1.5V10M3.5 14.5c.4-.8 2.5-.8 2.5.3S4 16.5 3.5 18.5h2.7"/></svg>Line numbers&nbsp;▾</button>
           </div>
           <div class="group-label">Page setup</div>
         </div>
         <div class="group">
           <div class="group-body">
-            <button id="btn-page-numbers" class="rb" title="Where the page number goes and how it looks"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M11 17h2"/></svg>Page numbers ▾</button>
+            <button id="btn-page-numbers" class="rb" title="Where the page number goes and how it looks"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M11 17h2"/></svg>Page numbers&nbsp;▾</button>
             <button data-cmd="headerFooter" class="rb" title="Text left, centre and right in the header and footer, with page number, title, section and date"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8 6.5h8M8 17.5h8"/></svg>Header &amp; footer</button>
           </div>
           <div class="group-label">Page numbers &amp; header</div>
         </div>
       </div>
 
+      <!-- ================= References ================= -->
       <div class="panel" data-panel="references" hidden>
         <div class="group">
           <div class="group-body">
@@ -238,7 +239,7 @@
             <button data-cmd="bibliography" class="rb" title="Place the reference list here (otherwise it goes at the end)"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>Bibliography</button>
             <div class="stack">
               <label class="field">Style <select id="style-cite" title="Citation style; switching restyles every citation and the reference list"></select></label>
-              <div class="row-tight"><button id="btn-csl" class="sb" title="Use a journal's own style: a .csl file from the Zotero Style Repository">Journal style</button><button data-cmd="referencesStyle" class="sb" title="Title, size, spacing and hanging indent of the reference list"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h6"/></svg>List design</button></div>
+              <div class="row-tight"><button id="btn-csl" class="sb" title="Use a journal's own style: a .csl file from the Zotero Style Repository"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9.5 12h6M9.5 16h4"/></svg>Journal style</button><button data-cmd="referencesStyle" class="sb" title="Title, size, spacing and hanging indent of the reference list"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h6"/></svg>List design</button></div>
             </div>
           </div>
           <div class="group-label">Citations</div>
@@ -247,7 +248,7 @@
           <div class="group-body">
             <button data-cmd="manageRefs" class="rb" title="See, add and edit the references in this document's library"><svg viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4z"/><path d="m15.5 5 3.8-1 3 15.5-3.8 1z"/></svg>Manage references</button>
             <div class="stack">
-              <button id="btn-link-bib" class="sb" title="Choose the .bib file that Zotero keeps updated">Link library</button>
+              <button id="btn-link-bib" class="sb" title="Choose the .bib file that Zotero keeps updated"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Link library</button>
               <span id="bib-status" class="ribbon-note"></span>
             </div>
           </div>
@@ -256,14 +257,9 @@
         <div class="group">
           <div class="group-body">
             <button data-cmd="footnote" class="rb" title="Insert a footnote at the cursor (Ctrl+Alt+F)"><svg viewBox="0 0 24 24"><path d="M4 7h10M4 11h10M4 15h6M17 4v5M15.5 5.5 17 4"/><path d="M4 19h16" stroke-dasharray="2 2"/></svg>Footnote</button>
+            <button data-cmd="crossRef" class="rb" title="Refer to a figure, table or section; the number updates itself (Ctrl+Shift+R)"><svg viewBox="0 0 24 24"><path d="M4 6h9M4 10h6M4 14h9"/><path d="M15 17h5M17.5 14.5 20 17l-2.5 2.5"/><path d="M15 10v7"/></svg>Cross-reference</button>
           </div>
-          <div class="group-label">Footnotes</div>
-        </div>
-        <div class="group">
-          <div class="group-body">
-            <button data-cmd="crossRef" class="rb" title="Refer to a figure, table or section; the number updates itself (Ctrl+Shift+R)"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Cross-reference</button>
-          </div>
-          <div class="group-label">Cross-references</div>
+          <div class="group-label">Notes and cross-references</div>
         </div>
         <div class="group">
           <div class="group-body">
@@ -273,14 +269,9 @@
               <button data-cmd="lot" class="sb" title="Insert a list of tables"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="11" rx="1"/><path d="M3 8h18M9 8v7M3 19h12"/></svg>List of tables</button>
               <button data-cmd="contentsStyle" class="sb" title="Title, dots, page numbers and indents of the table of contents"><svg viewBox="0 0 24 24"><path d="M4 6h10M4 11h8M7 16h8M18 6h2M18 11h2M18 16h2"/></svg>Contents design</button>
             </div>
-          </div>
-          <div class="group-label">Table of contents</div>
-        </div>
-        <div class="group">
-          <div class="group-body">
             <button data-cmd="abbreviations" class="rb" title="The abbreviations in the text and what they stand for; insert the list of abbreviations"><svg viewBox="0 0 24 24"><path d="M3.5 16 6.5 7l3 9M4.5 13h4"/><path d="M13 8h7.500M13 12h7.500M13 16h5"/></svg>Abbreviations</button>
           </div>
-          <div class="group-label">Abbreviations</div>
+          <div class="group-label">Contents and lists</div>
         </div>
       </div>
 

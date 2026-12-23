@@ -479,7 +479,7 @@ function formDialog(title: string, note: string, build: (body: HTMLElement, draf
   head.className = "modal-head";
   const strong = document.createElement("strong");
   strong.textContent = title;
-  const x = Object.assign(document.createElement("button"), { className: "small", textContent: "×", title: "Close (Esc)" });
+  const x = Object.assign(document.createElement("button"), { className: "small icon-x", textContent: "×", title: "Close (Esc)" });
   x.onclick = close;
   head.append(strong, x);
   const body = document.createElement("div");
@@ -592,7 +592,7 @@ export async function styleEditorDialog(start = "body") {
 
   const head = document.createElement("div");
   head.className = "modal-head";
-  const x = Object.assign(document.createElement("button"), { className: "small", textContent: "×", title: "Close (Esc)" });
+  const x = Object.assign(document.createElement("button"), { className: "small icon-x", textContent: "×", title: "Close (Esc)" });
   x.onclick = close;
   head.append(Object.assign(document.createElement("strong"), { textContent: "Styles" }), x);
 

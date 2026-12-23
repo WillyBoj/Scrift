@@ -131,7 +131,7 @@ export function referenceManager(editor: Editor, hooks: { changed: () => Promise
         <button class="small rm-add-isbn" title="Look up a book by its ISBN (in Open Library, or else Google Books)">Add by ISBN</button>
         <button class="small rm-add-file" title="Add the references in a .bib or .ris file (from EndNote, Mendeley, PubMed or a journal), or Word's Sources.xml">Add from file</button>
         <button class="small rm-add-hand">Add by hand</button>
-        <button class="small rm-close" title="Close (Esc)">×</button>
+        <button class="small icon-x rm-close" title="Close (Esc)">×</button>
       </div>
     </div>
     <div class="rm-bar">

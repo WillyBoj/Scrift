@@ -140,7 +140,7 @@ export function tableDesignDialog(editor: Editor) {
 
   const head = document.createElement("div");
   head.className = "modal-head";
-  const x = Object.assign(document.createElement("button"), { className: "small", textContent: "×", title: "Close (Esc)" });
+  const x = Object.assign(document.createElement("button"), { className: "small icon-x", textContent: "×", title: "Close (Esc)" });
   x.onclick = close;
   head.append(Object.assign(document.createElement("strong"), { textContent: "Table design" }), x);
 
@@ -262,14 +262,14 @@ export function tableDesignDialog(editor: Editor) {
   };
   const drawGallery = () => {
     gallery.replaceChildren();
-    gallery.append(Object.assign(document.createElement("div"), { className: "fmt-head", textContent: "Looks" }));
+    gallery.append(Object.assign(document.createElement("div"), { className: "tdz-section", textContent: "Looks" }));
     const grid = document.createElement("div");
     grid.className = "tdz-tiles";
     PRESETS.forEach(([n, l]) => grid.append(tile(n, l)));
     gallery.append(grid);
     const saved = savedLooks();
     if (saved.length) {
-      gallery.append(Object.assign(document.createElement("div"), { className: "fmt-head", textContent: "Your looks" }));
+      gallery.append(Object.assign(document.createElement("div"), { className: "tdz-section", textContent: "Your looks" }));
       const mine = document.createElement("div");
       mine.className = "tdz-tiles";
       saved.forEach(([n, l], i) => mine.append(tile(n, l, i)));

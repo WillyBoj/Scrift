@@ -77,8 +77,8 @@ export function helpDialog(status: (text: string, error?: boolean) => void) {
   show();
   d.body.append(search, list);
   d.buttons.append(
-    button("Open the user guide", () => void invoke("open_project_page", { page: "guide" }).catch((e) => status(String(e), true)), true),
     button("Close", d.close),
+    button("Open the user guide", () => void invoke("open_project_page", { page: "guide" }).catch((e) => status(String(e), true)), true),
   );
   search.focus();
 }

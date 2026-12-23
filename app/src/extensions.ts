@@ -211,7 +211,10 @@ export const Figure = Node.create({
         const pos = at();
         if (pos !== undefined) openQuickTool({ tool: "saveFigure", pos });
       });
-      header.append(thumb, title, edit, editPanels, inLibrary, saveAs, width, placement);
+      // The two menus stay together when the row is too narrow for everything.
+      const menus = Object.assign(document.createElement("span"), { className: "figure-menus" });
+      menus.append(width, placement);
+      header.append(thumb, title, edit, editPanels, inLibrary, saveAs, menus);
       // A drawing is shown in the text as it is drawn.
       const picture = document.createElement("div");
       picture.className = "figure-drawing";

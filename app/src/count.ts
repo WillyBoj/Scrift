@@ -146,7 +146,7 @@ export function countDialog(
     const head = document.createElement("div");
     head.className = "modal-head";
     head.innerHTML = `<strong>Word count</strong>`;
-    const x = Object.assign(document.createElement("button"), { className: "small", textContent: "×", title: "Close (Esc)" });
+    const x = Object.assign(document.createElement("button"), { className: "small icon-x", textContent: "×", title: "Close (Esc)" });
     x.onclick = close;
     head.append(x);
 
@@ -200,7 +200,7 @@ export function countDialog(
     const note = document.createElement("p");
     note.className = "modal-note";
     note.textContent =
-      "Saved with the document. A section left out here is marked “not counted” at its heading; you can also do this for a single subsection. The reference list and Typst code are never counted.";
+      "Saved with the document. A section left out here is marked “not counted” at its heading. The reference list and Typst code are never counted.";
     const done = Object.assign(document.createElement("button"), { className: "primary", textContent: "Done" });
     done.onclick = close;
     foot.append(note, done);
