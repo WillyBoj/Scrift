@@ -677,7 +677,7 @@ button.small { padding: 2px 8px; font-size: 12px; min-width: 0; }
 .cm-input, .cm-reply-input { width: 100%; padding: 5px 8px; font: 13px inherit; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); color: var(--text); resize: vertical; }
 .cm-actions { display: flex; gap: 4px; justify-content: flex-end; }
 .cm-actions .small { padding: 2px 8px; }
-.comments-toggle[data-count]:not([data-count="0"])::after { content: attr(data-count); position: absolute; margin: -6px 0 0 34px; font-size: 10px; background: #d69823; color: #fff; border-radius: 8px; padding: 0 5px; line-height: 15px; }
+.comments-toggle[data-count]:not([data-count="0"])::after { content: attr(data-count); margin-left: 2px; font-size: 10px; background: #d69823; color: #fff; border-radius: 8px; padding: 0 5px; line-height: 15px; }
 .comments-toggle { position: relative; }
 
 /* The list of spelling and grammar issues */
