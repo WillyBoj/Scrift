@@ -1,0 +1,29 @@
+\chapter{Resultater}\label{ch:res}
+\begin{figure}[t]
+  \begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{map}
+    \caption{Nord}\label{fig:nord}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{gone.png}
+    \caption{Syd}\label{fig:syd}
+  \end{subfigure}
+  \caption[Kort]{Kort over landet.}\label{fig:kort}
+\end{figure}
+Figur~\ref{fig:syd} viser syd, og Tabel~\ref{tab:long} alt.
+\begin{longtable}{|l|p{4cm}|r|}
+\caption{En lang tabel}\label{tab:long}\\
+\hline
+Kode & Tekst & Antal \\ \hline
+\endfirsthead
+\hline
+Kode & Tekst & Antal \\ \hline
+\endhead
+\hline \multicolumn{3}{r}{Fortsættes} \\
+\endfoot
+\hline
+\endlastfoot
+A01 & Tyfus & 12 \\ \hline
+A02 & Salmonella & 340 \\ \hline
+\multicolumn{2}{|l|}{I alt} & 352 \\ \hline
+\end{longtable}

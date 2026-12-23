@@ -162,6 +162,8 @@ thesis. It gets its own spell check and hyphenation, and its figures are called
 - **Open a Word file** and get its headings, tables, pictures, footnotes and
   equations. Citations made with Zotero, Mendeley, EndNote or Word itself
   become real citations in Scrift.
+- **Open a LaTeX document**, a single file or a whole Overleaf project, with its
+  equations, tables, references and most of the template's look.
 - **Save a Word copy** that your co-authors can edit, with Word's own heading
   styles, captions and table of contents.
 - **Comments and tracked changes go both ways.** Changes your supervisor makes

@@ -1,0 +1,39 @@
+\documentclass[12pt,a4paper,twoside,openright]{report}
+\usepackage[danish]{babel}
+\usepackage{mathptmx}
+\usepackage[left=3.5cm,right=3cm,top=3cm,bottom=3cm]{geometry}
+\usepackage{setspace}\onehalfspacing
+\usepackage{fancyhdr}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\leftmark}\fancyhead[R]{Ph.d.-afhandling}
+\fancyfoot[C]{\thepage}
+\usepackage[style=authoryear,backend=biber]{biblatex}
+\addbibresource{library.bib}
+\usepackage{acronym,longtable,subcaption,graphicx,listings}
+\graphicspath{{figures/}}
+\newif\ifdraft \draftfalse
+\newcommand{\dato}{1. maj 2026}
+\begin{document}
+\begin{titlepage}
+  \centering
+  {\Huge\bfseries Infektioner og demens\par}
+  \vspace{1cm}
+  {\Large Ph.d.-afhandling\par}
+  \vfill
+  Ada Eksempel\par \dato
+\end{titlepage}
+\pagenumbering{roman}
+\tableofcontents
+\listoffigures
+\pagenumbering{arabic}
+\include{chapters/intro}
+\include{chapters/results}
+\ifdraft \chapter{Kun i kladden} \fi
+\appendix
+\chapter{Koder}
+\begin{lstlisting}[language=R]
+fit <- coxph(Surv(t, d) ~ x)
+  summary(fit) # 100% \sikker
+\end{lstlisting}
+\printbibliography
+\end{document}

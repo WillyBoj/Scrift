@@ -474,3 +474,15 @@ fn a_word_copy_opened_again_keeps_the_supplement_and_appendices() {
     has(&t, "Extra");
     assert!(!t.contains("S1. Extra") && !t.contains("Table S1"), "{t}");
 }
+
+#[test]
+fn kept_latex_code_is_not_prose() {
+    let code = json!({"type": "latexCode", "attrs": {"kind": "tikzpicture"},
+        "content": [text("The hazard ratio (HR) in LaTeX, then BMI.")]});
+    let d = doc(vec![para("Plain text.", None), code]);
+    assert!(
+        scrift_core::abbreviations::paragraphs(&d, "en")
+            .iter()
+            .all(|p| !p.text.contains("BMI"))
+    );
+}

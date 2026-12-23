@@ -1998,6 +1998,79 @@ fn import_docx_blocking(source: &Path) -> Result<ImportResult, String> {
         return Err("The Word file is too large to import (over 500 MB).".into());
     }
     let data = fs::read(source).map_err(|e| format!("Could not read the Word file: {e}"))?;
+    import_beside(source, |work| {
+        let mut store = |name: &str, bytes: &[u8]| assets::import_bytes(work, name, bytes);
+        // Each equation is checked by typesetting it on its own.
+        let mut math_engine = Engine::new(work);
+        let mut check = |m: &str, display: bool| math_engine.math_svg(m, display, 11.0).is_ok();
+        let imported = scrift_core::docx_import::import(&data, &mut store, &mut check)?;
+        let json = serde_json::to_string_pretty(&imported.doc).map_err(|e| e.to_string())?;
+        fs::write(work.join(DOC_FILE), json).map_err(|e| e.to_string())?;
+        if !imported.comments.is_empty() {
+            let json =
+                serde_json::to_string_pretty(&imported.comments).map_err(|e| e.to_string())?;
+            fs::write(work.join(COMMENTS_FILE), json).map_err(|e| e.to_string())?;
+        }
+        if !imported.references.is_empty() {
+            references::save_own(work, &imported.references)?;
+        }
+        let mut layout = None;
+        if let Some(title) = &imported.references_title {
+            let mut l = Layout::default();
+            l.references.title = title.clone();
+            layout = Some(l);
+        }
+        let settings = DocSettings {
+            language: Some(imported.language.clone()),
+            citation_style: imported.citation_style.clone(),
+            layout,
+            ..Default::default()
+        };
+        settings.save(work)?;
+        Ok(imported.notes)
+    })
+}
+
+/// Converts a LaTeX document (a .tex file with the files beside it, or a
+/// zipped project such as Overleaf's) into a new .scrift file next to it.
+/// The LaTeX is only read, never run.
+#[tauri::command]
+async fn import_latex(source: String) -> Result<ImportResult, String> {
+    tauri::async_runtime::spawn_blocking(move || import_latex_blocking(&PathBuf::from(source)))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn import_latex_blocking(source: &Path) -> Result<ImportResult, String> {
+    let project = scrift_core::latex_import::Project::open(source)?;
+    import_beside(source, |work| {
+        let mut store = |name: &str, bytes: &[u8]| assets::import_bytes(work, name, bytes);
+        let mut engine = Engine::new(work);
+        let fonts = engine.font_families();
+        let mut check = |m: &str, display: bool| engine.math_svg(m, display, 11.0).is_ok();
+        let imported = scrift_core::latex_import::import(&project, &mut store, &mut check, &fonts)?;
+        let json = serde_json::to_string_pretty(&imported.doc).map_err(|e| e.to_string())?;
+        fs::write(work.join(DOC_FILE), json).map_err(|e| e.to_string())?;
+        if !imported.references.is_empty() {
+            references::save_own(work, &imported.references)?;
+        }
+        let settings = DocSettings {
+            language: Some(imported.language.clone()),
+            citation_style: imported.citation_style.clone(),
+            layout: Some(imported.layout.clone()),
+            ..Default::default()
+        };
+        settings.save(work)?;
+        Ok(imported.notes)
+    })
+}
+
+/// Makes a new .scrift file beside `source`, with its name. `fill` writes
+/// the document into a folder and returns the notes about it.
+fn import_beside(
+    source: &Path,
+    fill: impl FnOnce(&Path) -> Result<Vec<String>, String>,
+) -> Result<ImportResult, String> {
     let stem = source
         .file_stem()
         .map(|s| s.to_string_lossy().into_owned())
@@ -2018,41 +2091,13 @@ fn import_docx_blocking(source: &Path) -> Result<ImportResult, String> {
             .unwrap_or(0)
     ));
     fs::create_dir_all(&work).map_err(|e| e.to_string())?;
-    let result = (|| {
-        let mut store = |name: &str, bytes: &[u8]| assets::import_bytes(&work, name, bytes);
-        // Each equation is checked by typesetting it on its own.
-        let mut math_engine = Engine::new(&work);
-        let mut check = |m: &str, display: bool| math_engine.math_svg(m, display, 11.0).is_ok();
-        let imported = scrift_core::docx_import::import(&data, &mut store, &mut check)?;
-        let json = serde_json::to_string_pretty(&imported.doc).map_err(|e| e.to_string())?;
-        fs::write(work.join(DOC_FILE), json).map_err(|e| e.to_string())?;
-        if !imported.comments.is_empty() {
-            let json =
-                serde_json::to_string_pretty(&imported.comments).map_err(|e| e.to_string())?;
-            fs::write(work.join(COMMENTS_FILE), json).map_err(|e| e.to_string())?;
-        }
-        if !imported.references.is_empty() {
-            references::save_own(&work, &imported.references)?;
-        }
-        let mut layout = None;
-        if let Some(title) = &imported.references_title {
-            let mut l = Layout::default();
-            l.references.title = title.clone();
-            layout = Some(l);
-        }
-        let settings = DocSettings {
-            language: Some(imported.language.clone()),
-            citation_style: imported.citation_style.clone(),
-            layout,
-            ..Default::default()
-        };
-        settings.save(&work)?;
+    let result = fill(&work).and_then(|notes| {
         package::pack(&work, &target)?;
         Ok(ImportResult {
             path: target.display().to_string(),
-            notes: imported.notes,
+            notes,
         })
-    })();
+    });
     let _ = fs::remove_dir_all(&work);
     result
 }
@@ -2228,6 +2273,7 @@ pub fn run() {
             get_layout,
             export_word,
             import_docx,
+            import_latex,
             render_math,
             open_math_help,
             get_comments,
