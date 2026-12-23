@@ -70,6 +70,14 @@ export function placeOf(doc: PMNode, hit: Hit): { pos: number; node: boolean } |
     // A figure at the top of a page comes before its own place in the text.
     for (let i = block ?? 0; i < Math.min(doc.childCount, (block ?? 0) + 40); i++) {
       if (doc.child(i).type.name === "figure") return { pos: starts[i], node: true };
+      // The plots of an R block are inside it.
+      if (doc.child(i).type.name === "rBlock") {
+        let plot = -1;
+        doc.child(i).forEach((n, at) => {
+          if (plot < 0 && n.type.name === "figure") plot = starts[i] + 1 + at;
+        });
+        if (plot >= 0) return { pos: plot, node: true };
+      }
     }
   } else {
     if (block !== null) {

@@ -344,11 +344,20 @@ pub fn read_change(file: &Path, name: &str) -> Result<String, String> {
         .map_err(|e| format!("Could not read {name}: {e}"))
 }
 
-/// Copies figures both ways between the working copy and the shared
-/// folder; the newer file wins. Returns the figures that arrived here.
+/// Copies figures, and datasets attached for R, both ways between the
+/// working copy and the shared folder; the newer file wins. Returns the
+/// figures that arrived here.
 pub fn sync_assets(file: &Path, folder: &Path) -> Result<Vec<String>, String> {
-    let shared = shared_dir(file).join(ASSETS_DIR);
-    let local = folder.join(ASSETS_DIR);
+    let data = crate::r::DATA_DIR;
+    if shared_dir(file).join(data).is_dir() || folder.join(data).is_dir() {
+        sync_folder(file, folder, data)?;
+    }
+    sync_folder(file, folder, ASSETS_DIR)
+}
+
+fn sync_folder(file: &Path, folder: &Path, name: &str) -> Result<Vec<String>, String> {
+    let shared = shared_dir(file).join(name);
+    let local = folder.join(name);
     fs::create_dir_all(&shared).map_err(|e| e.to_string())?;
     fs::create_dir_all(&local).map_err(|e| e.to_string())?;
     let files = |d: &Path| -> Vec<String> {

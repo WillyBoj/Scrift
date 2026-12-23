@@ -775,6 +775,7 @@ fn write_block(out: &mut String, block: &Value, indent: usize) {
                 let _ = writeln!(out, "{pad}$ {body} ${label}");
             }
         }
+        "rBlock" => write_r_block(out, block, indent),
         "typstBlock" => {
             // Raw Typst typed by the user: passed through unchanged.
             let code = plain_text(block);
@@ -814,6 +815,49 @@ fn write_list_item(out: &mut String, item: &Value, marker: &str, indent: usize) 
     }
     if parts.is_empty() {
         let _ = writeln!(out, "{pad}{marker}");
+    }
+}
+
+/// Whether an R block's code is in the PDF and the Word copy: as the block
+/// says, or else as the document does (Insert → R → Show code).
+pub fn shows_r_code(block: &Value, layout: &Layout) -> bool {
+    match block["attrs"]["code"].as_str() {
+        Some("show") => true,
+        Some("hide") => false,
+        _ => layout.r_show_code,
+    }
+}
+
+/// An R block: its code, if shown, and its results. Figures and tables
+/// among them are ordinary ones, numbered with the others.
+fn write_r_block(out: &mut String, block: &Value, indent: usize) {
+    let pad = " ".repeat(indent);
+    let show = CTX.with(|c| shows_r_code(block, &c.borrow().layout));
+    for part in children(block) {
+        match node_type(part) {
+            "rCode" if show && !plain_text(part).trim().is_empty() => {
+                let _ = writeln!(
+                    out,
+                    "{pad}#block(width: 100%, fill: luma(245), inset: 8pt, radius: 2pt, raw(block: true, lang: \"r\", {}))\n",
+                    string_literal(plain_text(part).trim_end())
+                );
+            }
+            "rCode" => {}
+            "rOutput" => {
+                let text = part["attrs"]["text"].as_str().unwrap_or("");
+                if !text.trim().is_empty() {
+                    let _ = writeln!(
+                        out,
+                        "{pad}#block(width: 100%, inset: (x: 8pt), raw(block: true, {}))\n",
+                        string_literal(text.trim_end())
+                    );
+                }
+            }
+            _ => {
+                write_block(out, part, indent);
+                out.push('\n');
+            }
+        }
     }
 }
 

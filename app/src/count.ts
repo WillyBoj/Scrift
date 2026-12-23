@@ -87,7 +87,7 @@ export function countDocument(doc: PMNode, excluded: Set<Kind>, refName: (label:
 
     // Walk the block's text, sorting captions and tables out of the body.
     const visit = (node: PMNode, where: "body" | "captions" | "tables") => {
-      if (node.type.name === "typstBlock") return; // code, not prose
+      if (node.type.spec.code) return; // Typst and R code, not prose
       if (node.isTextblock) {
         const target = where === "captions" ? captions : where === "tables" ? tables : current;
         const c = zero();
@@ -100,7 +100,7 @@ export function countDocument(doc: PMNode, excluded: Set<Kind>, refName: (label:
         const name = node.type.name;
         const childName = child.type.name;
         let next = where;
-        if (name === "figure" || childName === "tableCaption") next = "captions";
+        if (name === "figure" || childName === "figure" || childName === "tableCaption") next = "captions";
         else if (childName === "table") next = "tables";
         visit(child, next);
       });

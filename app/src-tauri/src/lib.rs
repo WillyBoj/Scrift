@@ -19,6 +19,7 @@ use tauri_plugin_opener::OpenerExt;
 mod collab;
 mod documents;
 mod grammar;
+mod r;
 mod references;
 mod spell;
 mod spell_backend;
@@ -276,11 +277,19 @@ fn open_here(
     }
     let previous = state.docs.lock().unwrap().remove(label);
     if let Some(prev) = previous {
+        app.state::<r::Sessions>().end(label);
         documents::close(prev)?;
     }
     let opened = documents::open(&file, create)?;
     let mut doc = opened.doc;
     let info = doc_info(&mut doc, opened.recovered)?;
+    // Not in a shared document: a co-author's text may be newer than ours.
+    if let Some(content) = &info.doc
+        && !opened.recovered
+        && !collab::is_shared(&doc.file)
+    {
+        r::remove_unused_plots(&doc.folder, &content.to_string());
+    }
     versions::attach(&mut doc);
     if !create {
         versions::opened(&doc);
@@ -440,7 +449,9 @@ fn save_now(window: Window, state: State<AppState>) -> Result<documents::Saved, 
 fn close_document(
     window: Window,
     state: State<AppState>,
+    sessions: State<r::Sessions>,
 ) -> Result<Option<documents::Saved>, String> {
+    sessions.end(window.label());
     let doc = state.docs.lock().unwrap().remove(window.label());
     doc.map(documents::close).transpose()
 }
@@ -2118,6 +2129,7 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_opener::init())
         .manage(AppState::default())
+        .manage(r::Sessions::default())
         .setup(|app| {
             let args: Vec<String> = std::env::args().collect();
             if let Some(file) = file_argument(&args, None) {
@@ -2133,6 +2145,7 @@ pub fn run() {
             // If a window goes away without closing its document (e.g. the
             // page crashed), still save it.
             if let tauri::WindowEvent::Destroyed = event {
+                window.state::<r::Sessions>().end(window.label());
                 let state = window.state::<AppState>();
                 let doc = state.docs.lock().unwrap().remove(window.label());
                 if let Some(doc) = doc {
@@ -2234,11 +2247,27 @@ pub fn run() {
             set_signature,
             figure_preview,
             open_link,
-            read_signature_file
+            read_signature_file,
+            r::r_info,
+            r::r_choose,
+            r::r_approved,
+            r::r_approve,
+            r::r_session,
+            r::r_run,
+            r::r_stop,
+            r::r_install,
+            r::r_files,
+            r::r_data_list,
+            r::r_data_add,
+            r::r_data_code,
+            r::r_data_remove
         ])
         .build(tauri::generate_context!())
         .expect("error while starting Scrift")
         .run(|_app, _event| {
+            if let tauri::RunEvent::Exit = _event {
+                _app.state::<r::Sessions>().end_all();
+            }
             // On a Mac, files double-clicked in Finder arrive as an event,
             // not on the command line.
             #[cfg(target_os = "macos")]

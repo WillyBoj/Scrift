@@ -12,7 +12,7 @@ use scrift_core::history::{self, History, Kind, Version};
 use scrift_core::{Engine, package};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tauri::{State, Window};
+use tauri::{Manager, State, Window};
 
 use crate::documents::{self, OpenDoc};
 use crate::{AppState, DOC_FILE, DocInfo, DocSettings, doc_info, with_doc, write_whole};
@@ -485,6 +485,8 @@ pub fn restore_version(
             return Err("This document is shared. Save the version as a file instead, or stop sharing first.".into());
         }
         restore(doc, &id)?;
+        // R still holds the data of the text that was replaced.
+        window.state::<crate::r::Sessions>().end(window.label());
         doc_info(doc, false)
     })
 }

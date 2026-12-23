@@ -62,6 +62,7 @@ import { panelComposer } from "./panels";
 import { saveFigureDialog, saveTableDialog } from "./saveas";
 import { findTableFigure } from "./tables";
 import { showInfo } from "./info";
+import { checkBeforeExport, rDocumentOpened, rExtensions, rSettingsDialog, runR, setupR } from "./r";
 
 type Problem = { error: boolean; message: string; line: number | null; hints: string[] };
 type CompileResult = { ok: boolean; pages: (string | null)[]; hashes: string[]; problems: Problem[]; millis: number; words: number; blocks: [number, number, number][] };
@@ -222,6 +223,7 @@ const editor = new Editor({
     TrackChanges,
     PageBreak,
     TypstBlock,
+    ...rExtensions,
     Figure,
     TextBox,
     Signature,
@@ -612,6 +614,9 @@ const commands: Record<string, () => void> = {
   indent: () => editor.chain().focus().sinkListItem("listItem").run(),
   outdent: () => editor.chain().focus().liftListItem("listItem").run(),
   pageBreak: () => editor.chain().focus().insertPageBreak().run(),
+  rBlock: () => hasDoc && editor.chain().focus().insertRBlock().run(),
+  rRunAll: () => hasDoc && void runR(),
+  rSettings: () => void rSettingsDialog(),
   typst: () => editor.chain().focus().insertTypstBlock().run(),
   figure: () => void pickFigure(),
   figurePanels: () => hasDoc && void panelComposer(editor, { status: setStatus }),
@@ -976,6 +981,19 @@ editor.view.dom.addEventListener("dblclick", (e) => {
 });
 
 setupLinkBar(editor, setStatus);
+
+// ---- R in the report ----
+
+setupR({
+  editor,
+  status: setStatus,
+  filesChanged: () => {
+    scheduleFlush();
+    localAssetsChanged();
+    if (library.visible) void library.refresh();
+  },
+  language: () => languageSelect.value,
+});
 
 // Double-click a citation to edit it. Listened for on the chip itself:
 // the first click selects the chip and redraws it, and on Windows the
@@ -1731,6 +1749,7 @@ function showNotice(text: string, actions: HTMLElement[] = [], isError = false) 
  */
 async function exportPdf(chooseLocation = false, kind: ExportKind = "pdf") {
   if (!hasDoc) return;
+  if (!(await checkBeforeExport())) return;
   await compileNow(); // make sure the PDF matches what is on screen
   try {
     let path: string | null = null;
@@ -1960,6 +1979,7 @@ function loadDoc(info: DocInfo) {
   editor.commands.setTrackChanges(false);
   editor.chain().setMeta("addToHistory", false).setContent(info.doc ?? starter, { emitUpdate: false }).run();
   updateCvMode();
+  rDocumentOpened();
   void invoke<boolean>("get_track_changes").then((on) => setTracking(on, false)).catch(() => {});
   clearUndo();
   editor.setEditable(true);
@@ -2167,6 +2187,7 @@ async function closeDocument() {
   clearLayout();
   updateCvMode();
   comments.clearComments();
+  rDocumentOpened();
   navList.replaceChildren();
   timingEl.textContent = "";
   void showBackstage();

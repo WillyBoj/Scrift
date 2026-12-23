@@ -57,6 +57,8 @@ export function linesOf(doc: JSONContent): string[] {
     const kids = n.content ?? [];
     if (n.type === "figure") out.push(`[Figure] ${kids.map(inline).join("")}`.trim());
     else if (n.type === "mathBlock") out.push(`[Equation] ${n.attrs?.math ?? ""}`);
+    else if (n.type === "rCode") out.push(...kids.map(inline).join("").split("\n").filter((l) => l.trim()));
+    else if (n.type === "rOutput") out.push(...String(n.attrs?.text ?? "").split("\n").filter((l) => l.trim()));
     else if (n.type === "frontPage" || n.type === "cv") {
       // Forms: every filled-in field is a line.
       const raw = n.attrs?.fields ?? n.attrs?.data;

@@ -27,6 +27,8 @@ pub const PACKED: &[&str] = &[
     "citation-style.csl",
     "collab.yjs",
     "assets",
+    // Datasets attached to the document for its R blocks.
+    "data",
 ];
 
 /// Marks the zip as a Scrift document (first entry, uncompressed, as the
