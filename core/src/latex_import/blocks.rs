@@ -171,7 +171,11 @@ impl Importer<'_, '_> {
                         out.end_paragraph();
                         out.inline = self.inline_with(&t, &Marks::bold());
                     }
-                    "appendices" | "appendix" | "subappendices" => self.report.appendix = true,
+                    "appendices" | "appendix" => {
+                        self.command("appendix", &mut Cur::new(""), out, &mut Marks::default())
+                    }
+                    // Appendices to one chapter; the chapters go on after them.
+                    "subappendices" => self.report.appendix = true,
                     _ if bare.starts_with("ack") => {
                         self.new_heading("section*", "Acknowledgments", out)
                     }

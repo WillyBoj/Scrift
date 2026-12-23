@@ -219,7 +219,7 @@ impl Importer<'_, '_> {
             ));
         }
         if r.appendix {
-            out.push("Appendix headings go on in the same numbering instead of A, B, C.".into());
+            out.push("The appendices inside a chapter go on in the chapter's numbering instead of A, B, C.".into());
         }
         if r.parts {
             out.push("Parts became top-level headings.".into());
