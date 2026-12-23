@@ -97,7 +97,7 @@ jobs:
           includeUpdaterJson: true
 
       - name: Keep the installer on the run's page
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: Scrift-installer
           path: target/release/bundle/nsis/*-setup.exe
@@ -148,7 +148,7 @@ jobs:
           includeUpdaterJson: true
 
       - name: Keep the .dmg on the run's page
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: Scrift-mac
           path: target/universal-apple-darwin/release/bundle/dmg/*.dmg
@@ -202,7 +202,7 @@ jobs:
           includeUpdaterJson: true
 
       - name: Keep the Linux files on the run's page
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: Scrift-linux
           path: |
