@@ -175,6 +175,20 @@ fn word_font(name: &str) -> String {
     }
 }
 
+/// Hidden bookmarks where the supplement and the appendices start, with
+/// "_title" after them around a title. They bring the marks back when the
+/// Word copy is opened in Scrift.
+pub const SUPPLEMENT_MARK: &str = "_scrift_supplement";
+pub const APPENDIX_MARK: &str = "_scrift_appendix";
+/// Kept in every copy, so Scrift knows its own.
+pub const COPY_MARK: &str = "_scrift_copy";
+
+/// Whether this `document.xml` is from a Word copy Scrift made.
+pub fn made_by_scrift(document: &[u8]) -> bool {
+    let mark = format!("w:name=\"{COPY_MARK}\"");
+    document.windows(mark.len()).any(|w| w == mark.as_bytes())
+}
+
 const CM: f64 = 566.93; // twips per cm
 
 #[derive(Default, Clone, Copy)]
@@ -307,6 +321,8 @@ struct Writer<'a> {
     table_sizes: std::collections::BTreeSet<i64>,
     /// Set right after a front page: a page break following it is dropped.
     skip_break: bool,
+    /// The bookmark for the next paragraph, where a new part starts.
+    part_mark: String,
     /// The next paragraph starts a new page.
     page_break_next: bool,
     /// The last id given to a tracked change.
@@ -341,6 +357,7 @@ impl<'a> Writer<'a> {
             image_count: 0,
             table_sizes: Default::default(),
             skip_break: false,
+            part_mark: COPY_MARK.into(),
             page_break_next: false,
             change_id: 0,
         }
@@ -575,7 +592,17 @@ impl<'a> Writer<'a> {
         } else {
             format!("<w:pPr>{ppr}</w:pPr>")
         };
-        let _ = write!(self.body, "<w:p>{ppr}{content}</w:p>");
+        let mark = match std::mem::take(&mut self.part_mark) {
+            m if m.is_empty() => m,
+            m => {
+                self.bookmark += 1;
+                format!(
+                    r#"<w:bookmarkStart w:id="{0}" w:name="{m}"/><w:bookmarkEnd w:id="{0}"/>"#,
+                    self.bookmark
+                )
+            }
+        };
+        let _ = write!(self.body, "<w:p>{ppr}{mark}{content}</w:p>");
     }
 
     fn block(&mut self, block: &Value, rasterize: &mut Rasterize) {
@@ -598,12 +625,18 @@ impl<'a> Writer<'a> {
         self.numbers.start(part);
         let new_page = attrs["newPage"].as_bool() != Some(false) && !self.skip_break;
         let title = attrs["title"].as_str().unwrap_or("").trim();
+        let mark = match part {
+            Part::Appendix => APPENDIX_MARK,
+            _ => SUPPLEMENT_MARK,
+        };
         self.skip_break = false;
         if !title.is_empty() {
             let ppr = if new_page { "<w:pageBreakBefore/>" } else { "" };
+            self.part_mark = format!("{mark}_title");
             self.para(Some("Heading1"), ppr, &run(title, RunStyle::default()));
-        } else if new_page {
-            self.page_break_next = true;
+        } else {
+            self.part_mark = mark.to_string();
+            self.page_break_next = new_page;
         }
     }
 

@@ -243,6 +243,8 @@ design** sets how they look.
 
 ### Supplement and appendices
 
+![The mark where the supplement starts, and Table S1 after it](images/supplement.png)
+
 Put the cursor at the start of the heading where the supplement begins, or
 after the last paragraph of the main text, and choose **Insert → Supplement**.
 A mark in the text shows where it starts.
@@ -551,6 +553,8 @@ is, and **List design** sets its title and spacing.
 
 ### Abbreviations
 
+![The abbreviations in the text and what they stand for](images/abbreviations.png)
+
 Write an abbreviation in full the first time, with the short form in brackets:
 "hazard ratio (HR)". Scrift then knows what it stands for.
 
@@ -580,6 +584,8 @@ the language for the whole section or only the paragraph. A line in the margin
 shows it. The part gets its own spelling, grammar and hyphenation, and its
 figures and cross-references say "Figur 2". The language at the bottom of the
 window is the one at the cursor.
+
+![Choosing the language of a section](images/part-language.png)
 
 | Line under the text | Means |
 | --- | --- |

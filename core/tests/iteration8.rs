@@ -325,7 +325,7 @@ fn supplement_and_appendices_in_word() {
 
 #[test]
 fn an_equation_in_the_text_is_shown_whole() {
-    let mut engine = Engine::new(&std::env::temp_dir());
+    let mut engine = Engine::new(std::env::temp_dir());
     let mut height = |math: &str| -> f64 {
         let svg = engine.math_svg(math, false, 12.0).unwrap();
         let h = svg.split("height=\"").nth(1).unwrap();
@@ -377,4 +377,100 @@ fn the_list_of_abbreviations_is_printed() {
         para("Text.", None),
     ]);
     assert!(!pdf_text("abbr-none", &empty, &numbered(), "en").contains("Abbreviations"));
+}
+
+fn back_from_word(doc: &Value, lang: &str) -> Value {
+    let options = docx::WordOptions {
+        lang,
+        layout: &numbered(),
+        bibliography: None,
+        title: "Test",
+        comments: &[],
+    };
+    let bytes = docx::export(doc, std::path::Path::new("."), &options, &mut |_, _| {
+        Ok((vec![1, 2, 3], 100, 50))
+    })
+    .unwrap();
+    let mut store = |_: &str, _: &[u8]| -> Result<String, String> { Err("none".into()) };
+    let mut ok = |_: &str, _: bool| true;
+    let back = scrift_core::docx_import::import(&bytes, &mut store, &mut ok).expect("import");
+    assert_eq!(back.language, lang);
+    back.doc
+}
+
+fn all_text(node: &Value) -> String {
+    match node["text"].as_str() {
+        Some(t) => t.to_string(),
+        None => node["content"]
+            .as_array()
+            .map(|c| c.iter().map(all_text).collect())
+            .unwrap_or_default(),
+    }
+}
+
+#[test]
+fn a_word_copy_opened_again_keeps_the_danish_part() {
+    let back = back_from_word(&two_languages(), "en");
+    let blocks = back["content"].as_array().unwrap();
+    let lang_of = |text: &str| -> Value {
+        let b = blocks
+            .iter()
+            .find(|b| all_text(b).contains(text))
+            .unwrap_or_else(|| panic!("no {text} in {back:#}"));
+        match b["type"].as_str() {
+            Some("tableFigure") => {
+                let parts = b["content"].as_array().unwrap();
+                parts.iter().find(|p| p["type"] == "tableCaption").unwrap()["attrs"]["lang"].clone()
+            }
+            _ => b["attrs"]["lang"].clone(),
+        }
+    };
+    assert_eq!(lang_of("Resumé"), "da");
+    assert_eq!(lang_of("Se "), "da");
+    assert_eq!(lang_of("Aldre"), "da");
+    assert_eq!(lang_of("Methods"), Value::Null);
+    assert_eq!(lang_of("Ages"), Value::Null);
+    // The words before the numbers are Scrift's own again.
+    let t = all_text(&back);
+    assert!(!t.contains("Tabel") && !t.contains("Table"), "{t}");
+}
+
+#[test]
+fn a_word_copy_opened_again_keeps_the_supplement_and_appendices() {
+    let back = back_from_word(&with_parts(), "en");
+    let parts: Vec<&Value> = back["content"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|b| b["type"] == "partStart")
+        .map(|b| &b["attrs"])
+        .collect();
+    assert_eq!(
+        parts,
+        [
+            &json!({"kind": "supplement", "title": "Supplementary material", "newPage": true}),
+            &json!({"kind": "appendix", "title": "", "newPage": true}),
+        ]
+    );
+    let headings: Vec<String> = back["content"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|b| b["type"] == "heading")
+        .map(all_text)
+        .collect();
+    assert_eq!(
+        headings,
+        [
+            "Results",
+            "More methods",
+            "Details",
+            "Questionnaire",
+            "Codes",
+            "Diagnoses"
+        ]
+    );
+    let t = all_text(&back);
+    has(&t, "Extra");
+    assert!(!t.contains("S1. Extra") && !t.contains("Table S1"), "{t}");
 }

@@ -509,6 +509,12 @@ enum Piece {
     },
     /// A finished block, such as a text box.
     Block(Value),
+    /// Where the supplement or the appendices start, in a Word copy Scrift
+    /// made. `title`: the next paragraph is its title.
+    Part {
+        kind: &'static str,
+        title: bool,
+    },
 }
 
 struct Ctx<'a> {
@@ -544,6 +550,12 @@ struct Ctx<'a> {
     change: Option<Value>,
     cited_fields: usize,
     images: usize,
+    /// The file is a Word copy Scrift made. Only then is Word's language of
+    /// the text taken over: in other files it is often wrong, as Word sets
+    /// it from the keyboard.
+    ours: bool,
+    /// Bookmarks met in this paragraph that mark a supplement or appendices.
+    part: Option<Piece>,
 }
 
 /// A complex field being read.
@@ -568,11 +580,62 @@ fn citation_node(c: &citations::Cite) -> Value {
     }})
 }
 
+/// The language Word has for a paragraph, if all its text is in one.
+fn language_of(p: &El) -> Option<&'static str> {
+    let mut runs = vec![];
+    p.find_all("w:r", &mut runs);
+    let mut found = None;
+    for r in runs {
+        if r.child("w:t").is_none_or(|t| t.text().trim().is_empty()) {
+            continue;
+        }
+        let lang = match r.child("w:rPr").and_then(|x| x.val("w:lang"))? {
+            l if l.to_lowercase().starts_with("da") => "da",
+            l if l.to_lowercase().starts_with("en") => "en",
+            _ => return None,
+        };
+        if found.is_some_and(|f| f != lang) {
+            return None;
+        }
+        found = Some(lang);
+    }
+    found
+}
+
+/// Moves the language noted on the text to the paragraph, heading or
+/// caption it is in, where it differs from the document's.
+fn settle_language(node: &mut Value, document: &str) {
+    let mut lang = None;
+    if let Some(content) = node.get_mut("content").and_then(Value::as_array_mut) {
+        for c in content {
+            if let Some(l) = c.as_object_mut().and_then(|o| o.remove("_lang")) {
+                lang = l.as_str().map(str::to_string);
+            }
+            settle_language(c, document);
+        }
+    }
+    if let Some(l) = lang.filter(|l| l != document) {
+        if !node["attrs"].is_object() {
+            node["attrs"] = json!({});
+        }
+        node["attrs"]["lang"] = json!(l);
+    }
+}
+
 /// The tag of a content control (`<w:sdtPr><w:tag w:val="…"/>`).
 fn sdt_tag(e: &El) -> Option<&str> {
     e.child("w:sdtPr")
         .and_then(|p| p.child("w:tag"))
         .and_then(|t| t.attr("w:val"))
+}
+
+/// The bookmark around "Table 2" for the one around its number only, in a
+/// Word copy Scrift made.
+fn whole_target(bookmark: &str) -> &str {
+    bookmark
+        .strip_suffix("_n")
+        .filter(|b| b.starts_with("_td_"))
+        .unwrap_or(bookmark)
 }
 
 fn label_for(bookmark: &str) -> String {
@@ -703,6 +766,17 @@ impl<'a> Ctx<'a> {
             Marks::default(),
             None,
         );
+        if let Some(part) = self.part.take() {
+            // The page break before the mark is the mark's own.
+            out.push(part);
+        }
+        if self.ours
+            && let Some(lang) = language_of(p)
+        {
+            for n in inline.iter_mut().filter(|n| n.is_object()) {
+                n["_lang"] = json!(lang);
+            }
+        }
         let toc_here = pending.iter().any(|x| matches!(x, Piece::Toc(_)));
         let bibl_here = pending.iter().any(|x| matches!(x, Piece::Bibliography));
         if (was_in_bibl || self.in_bibl || bibl_here) && !matches!(kind, Kind::Heading(_)) {
@@ -834,8 +908,21 @@ impl<'a> Ctx<'a> {
                 "w:bookmarkStart" => {
                     if let Some(n) = e.attr("w:name")
                         && !n.starts_with("_GoBack")
+                        && n != crate::docx::COPY_MARK
                     {
-                        bookmarks.push(n.to_string());
+                        let kind = match n.trim_end_matches("_title") {
+                            crate::docx::SUPPLEMENT_MARK => Some("supplement"),
+                            crate::docx::APPENDIX_MARK => Some("appendix"),
+                            _ => None,
+                        };
+                        if let Some(kind) = kind {
+                            let title = n.ends_with("_title");
+                            self.part = Some(Piece::Part { kind, title });
+                            continue;
+                        }
+                        if whole_target(n) == n {
+                            bookmarks.push(n.to_string());
+                        }
                     }
                 }
                 "w:ins" | "w:del" | "w:moveTo" | "w:moveFrom" => {
@@ -955,7 +1042,7 @@ impl<'a> Ctx<'a> {
                 if let Some(target) = instr.split_whitespace().nth(1) {
                     let mut tmp = vec![];
                     self.runs(e, &mut tmp, bookmarks, pending, marks, link);
-                    inline.push(json!({"type": "crossRef", "attrs": {"target": label_for(target), "fallback": plain(&tmp)}}));
+                    inline.push(json!({"type": "crossRef", "attrs": {"target": label_for(whole_target(target)), "fallback": plain(&tmp)}}));
                     return;
                 }
             }
@@ -1081,7 +1168,7 @@ impl<'a> Ctx<'a> {
                             {
                                 // The result text that follows becomes the fallback.
                                 inline.push(
-                                    json!({"type": "_refstart", "attrs": {"target": label_for(t)}}),
+                                    json!({"type": "_refstart", "attrs": {"target": label_for(whole_target(t))}}),
                                 );
                             }
                         }
@@ -1608,6 +1695,15 @@ fn strip_caption_label(inline: &mut Vec<Value>) {
     };
     let rest = &text[w.len()..];
     let trimmed = rest.trim_start();
+    // "Table S1", "Figure B2": in a supplement or an appendix.
+    let letter = trimmed.chars().next().filter(char::is_ascii_uppercase);
+    let trimmed = letter
+        .and_then(|_| {
+            trimmed[1..]
+                .starts_with(|c: char| c.is_ascii_digit())
+                .then(|| &trimmed[1..])
+        })
+        .unwrap_or(trimmed);
     let digits: String = trimmed
         .chars()
         .take_while(|c| c.is_ascii_digit() || *c == '.' || *c == '-')
@@ -1657,6 +1753,30 @@ fn strip_heading_number(inline: &mut Vec<Value>, always: bool) {
     if tab {
         let cut = num.len() + rest.len() - rest.trim_start().len();
         remove_prefix(inline, cut);
+    }
+}
+
+/// Removes "Appendix A.", "S1.2" or "B.1" before a heading in a supplement
+/// or appendices of a Word copy Scrift made.
+fn strip_part_number(inline: &mut Vec<Value>) {
+    let text = plain(inline);
+    let mut rest = text.as_str();
+    let word = ["Appendix ", "Bilag "]
+        .iter()
+        .find_map(|w| rest.strip_prefix(w));
+    if let Some(r) = word {
+        rest = r;
+    }
+    let number = rest.split(['\t', ' ']).next().unwrap_or("");
+    let letters = number.chars().take_while(char::is_ascii_uppercase).count();
+    let ok = (1..=3).contains(&letters)
+        && number[letters..]
+            .chars()
+            .all(|c| c.is_ascii_digit() || c == '.')
+        && (word.is_some() || number.len() > letters);
+    if ok {
+        let after = &rest[number.len()..];
+        remove_prefix(inline, text.len() - after.trim_start().len());
     }
 }
 
@@ -1791,6 +1911,11 @@ pub fn import<'a>(
         change: None,
         cited_fields: 0,
         images: 0,
+        ours: pkg
+            .files
+            .get("word/document.xml")
+            .is_some_and(|d| crate::docx::made_by_scrift(d)),
+        part: None,
     };
     let mut pieces = vec![];
     ctx.body(body, &mut pieces);
@@ -1813,6 +1938,7 @@ pub fn import<'a>(
             .all(|h| h.chars().next().is_some_and(|c| c.is_ascii_digit()));
 
     let mut doc = assemble(pieces, &ctx.numbering, all_numbered);
+    settle_language(&mut doc, &language);
 
     // Scrift gives the reference list its heading, so Word's goes; an
     // unusual one is kept as the list's title.
@@ -1933,6 +2059,8 @@ fn assemble(pieces: Vec<Piece>, numbering: &Numbering, strip_numbers: bool) -> V
     let n = pieces.len();
     let pieces: Vec<Option<Piece>> = pieces.into_iter().map(Some).collect();
     let mut pieces = pieces;
+    // Past the start of a supplement or appendices.
+    let mut in_part = false;
 
     // Is piece `j` a caption paragraph? Returns its text with the label stripped.
     fn caption_at(pieces: &mut [Option<Piece>], j: usize) -> Option<(Vec<Value>, Vec<String>)> {
@@ -1974,6 +2102,16 @@ fn assemble(pieces: Vec<Piece>, numbering: &Numbering, strip_numbers: bool) -> V
                 blocks.push(json!({"type": "tableOfContents", "attrs": {"depth": depth}}))
             }
             Piece::Bibliography => blocks.push(json!({"type": "bibliography"})),
+            Piece::Part { kind, title } => {
+                let new_page = blocks.pop_if(|b| b["type"] == "pageBreak").is_some();
+                let mut text = String::new();
+                if title && let Some(Some(Piece::Para { inline, .. })) = pieces.get(i + 1) {
+                    text = plain(inline).trim().to_string();
+                    pieces[i + 1] = None;
+                }
+                in_part = true;
+                blocks.push(json!({"type": "partStart", "attrs": {"kind": kind, "title": text, "newPage": new_page}}));
+            }
             Piece::Block(node) => blocks.push(node),
             Piece::Math { math, valid } => {
                 blocks.push(json!({"type": "mathBlock", "attrs": {"math": math, "valid": valid, "numbered": false, "label": format!("eq-w{}", blocks.len())}}));
@@ -2073,7 +2211,11 @@ fn assemble(pieces: Vec<Piece>, numbering: &Numbering, strip_numbers: bool) -> V
                         blocks.push(json!({"type": "title", "content": inline}));
                     }
                     Kind::Heading(level) if !empty => {
-                        strip_heading_number(&mut inline, strip_numbers);
+                        if in_part {
+                            strip_part_number(&mut inline);
+                        } else {
+                            strip_heading_number(&mut inline, strip_numbers);
+                        }
                         let label = bookmarks
                             .first()
                             .map(|b| label_for(b))
@@ -2282,7 +2424,18 @@ fn fix_refs(v: &mut Value, labels: &[String], alias: &HashMap<String, String>) {
                 && let Some(t) = arr[i - 1]["text"].as_str()
             {
                 let mut t = t.to_string();
-                for w in ["Section ", "section ", "Afsnit ", "afsnit ", "“", "\""] {
+                // "Table " and then the number alone.
+                let target = arr[i]["attrs"]["target"].as_str().unwrap_or("");
+                let number_only = arr[i]["attrs"]["fallback"]
+                    .as_str()
+                    .is_some_and(|f| f.chars().any(|c| c.is_ascii_digit()) && !f.contains(' '))
+                    && (labels.iter().any(|l| l == target) || alias.contains_key(target));
+                let words = ["Figure ", "Table ", "Box ", "Figur ", "Tabel ", "Boks "];
+                let words = words.iter().filter(|_| number_only).copied();
+                for w in ["Section ", "section ", "Afsnit ", "afsnit ", "“", "\""]
+                    .into_iter()
+                    .chain(words)
+                {
                     if let Some(stripped) = t.strip_suffix(w) {
                         t = stripped.to_string();
                         break;
