@@ -10,6 +10,8 @@
 //! - commas: missing commas the checker is fairly sure about (after an
 //!   opening phrase or clause, before *but*/*men* between clauses), and in
 //!   Danish a comma that should not be there (*Derfor, er det*);
+//! - Danish words split in two (*patient gruppe*) and wrong articles (*en
+//!   studie*);
 //! - punctuation and spacing: spaces before a comma, two spaces, a missing
 //!   space, doubled punctuation, a bracket that is not closed, a missing
 //!   capital letter after a full stop, abbreviations without their full stop;
@@ -25,6 +27,7 @@
 //! counts them.
 
 mod da;
+mod da_nouns;
 mod en;
 
 use std::collections::HashMap;
@@ -484,14 +487,7 @@ impl Found {
     }
 
     fn finish(mut self, src: &str) -> Vec<Issue> {
-        // UTF-16 position of each byte position that starts a character.
-        let mut utf16 = vec![0; src.len() + 1];
-        let mut at = 0;
-        for (i, c) in src.char_indices() {
-            utf16[i] = at;
-            at += c.len_utf16();
-        }
-        utf16[src.len()] = at;
+        let utf16 = utf16_positions(src);
         self.list
             .sort_by_key(|r| (r.start, std::cmp::Reverse(r.end)));
         let mut kept: Vec<Raw> = Vec::new();
@@ -519,6 +515,18 @@ impl Found {
             })
             .collect()
     }
+}
+
+/// The UTF-16 position of each byte position that starts a character.
+pub(crate) fn utf16_positions(src: &str) -> Vec<usize> {
+    let mut utf16 = vec![0; src.len() + 1];
+    let mut at = 0;
+    for (i, c) in src.char_indices() {
+        utf16[i] = at;
+        at += c.len_utf16();
+    }
+    utf16[src.len()] = at;
+    utf16
 }
 
 /// `s` with the capitalisation of `like`: "Could have" for "Could of".

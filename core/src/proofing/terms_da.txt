@@ -1,0 +1,87 @@
+# Danish words in medicine, epidemiology and statistics that dictionaries
+# often lack. Endings are added after "+", or as a group after ":" —
+#   :er  -en -er -erne      (epidemi: epidemien, epidemier, epidemierne)
+#   :r   -n -r -rne         (kohorte)
+#   :et  -et -er -erne      (studi: studiet …)
+#   :n   -et -ene           (forløb: forløbet, forløbene)
+#   :e   -en -e -ene        (blodprop)
+#   :a   -t -e              (adjectives)
+#   :v   -r -s -t -de       (verbs in -ere: justere, justerer …)
+# Every noun is also accepted with a genitive -s.
+
+# Epidemiologi
+komorbiditet:er komorbid:a multimorbiditet:er multimorbid:a polyfarmaci+en multisygdom+men multisyg+e
+konfounder+e+en+ne confounder+e+en+ne+s confounding kovariat:er kovariabel+len kovariable+r kovariabler
+kohorte:r kohortestudie+t+r+rne casekontrolstudie+t+r+rne tværsnitsstudie+t+r+rne
+tværsnitsundersøgelse:r followup opfølgningstid+en opfølgningsperiode:r opfølgningsstudie+t+r+rne
+incidens:er incidensrate:r incidensrater incidenstæthed+en prævalens:er prævalensrate:r punktprævalens+en
+mortalitet+en mortalitetsrate:r morbiditet+en letalitet+en dødelighedsrate:r overdødelighed+en
+eksponeret eksponerede ueksponeret ueksponerede eksponering:er eksponeringsstatus eksponeringsvariabel
+endepunkt+et+er+erne effektmål+et+ene udfaldsmål+et+ene surrogatmål+et+ene
+ætiologi:er ætiologisk+e patofysiologi+en patofysiologisk+e epidemiolog+en+er+erne epidemiologi+en
+epidemiologisk+e farmakoepidemiologi+en farmakoepidemiologisk+e farmakovigilans+en farmakokinetik+ken farmakokinetisk+e
+farmakodynamik+ken farmakodynamisk+e farmakologisk+e farmakoterapi+en seroprævalens+en serokonversion+en
+prognostisk+e prædiktor+en+er+erne prædiktiv:a prædiktion:er prædiktionsmodel+len+ler+lerne prædiktere:v
+prædiabetes misklassifikation+en misklassificeret misklassificerede selektionsbias informationsbias
+recallbias publikationsbias immortaltidsbias bias biasen underrapportering+en overdiagnostik+ken overbehandling+en
+underbehandling+en genindlæggelse:r genindlæggelsesrate:r reoperation:er rehospitalisering:er
+socioøkonomisk+e sociodemografisk+e registerstudie+t+r+rne registerbaseret registerbaserede registerdata
+registerforskning+en landspatientregister landspatientregisteret landspatientregistret lægemiddelstatistikregister
+lægemiddelstatistikregisteret dødsårsagsregister dødsårsagsregisteret dødsårsagsregistret cancerregister
+cancerregisteret cancerregistret befolkningsundersøgelse:r populationsbaseret populationsbaserede
+baselinekarakteristika baseline baselinedata cprnummer cprnumre
+
+# Statistik
+heteroskedasticitet+en homoskedasticitet+en multikollinearitet+en kollinearitet+en kollineær:a autokorrelation:er
+dikotom:a dikotomisere:v dikotomiseret dikotomiserede dikotomisering+en multinomial+e binomial binomialfordeling:er normalfordeling:er
+normalfordelt normalfordelte lognormal lognormalfordelt kovarians:er estimand+er+en estimator+en+er+erne estimat+et+er+erne
+estimere:v estimeret estimerede estimering+en punktestimat+et+er+erne parametrisk+e nonparametrisk+e ikkeparametrisk semiparametrisk+e
+imputation:er imputere:v imputeret imputerede kvantil:er kvartil:er tertil:er kvintil:er decil:er percentil:er interkvartil
+interkvartilområde+t interkvartilafstand+en skævhed+en kurtosis residual+er+et+erne regressionsanalyse:r
+regressionsmodel+len+ler+lerne regressionskoefficient:er overlevelsesanalyse:r overlevelseskurve:r multivariat+e bivariat+e univariat+e
+multivariabel multivariable multipel+t multiple intraklassekorrelation interobservatørvariation subgruppe:r subgruppeanalyse:r sensitivitetsanalyse:r
+følsomhedsanalyse:r konfidensinterval+let+ler+lerne konfidensgrænse:r sikkerhedsinterval+let+ler+lerne signifikansniveau+et+er+erne signifikanstest+en+s+ene
+hazardratio+en+er hazard hazarden oddsratio+en+er odds ratio ratioen risikoratio+en+er risikodifferens:er incidensrateratio+en+er
+nulhypotese:r alternativhypotese:r stikprøvestørrelse:r styrkeberegning:er power stratificere:v stratificeret stratificerede stratificering+en stratum strata
+randomisere:v randomiseret randomiserede randomisering:er blokrandomisering+en klyngerandomiseret klyngerandomiserede urandomiseret blinding+en dobbeltblindet dobbeltblindede
+enkeltblindet enkeltblindede ublindet ublindede dobbeltblind:a placebokontrolleret placebokontrollerede placebo+en placebogruppe:r kontrolgruppe:r interventionsgruppe:r
+interventionsstudie+t+r+rne effektstudie+t+r+rne pilotstudie+t+r+rne feasibilitystudie+t+r+rne metaanalyse:r metaregression:er heterogenitet+en homogenitet+en
+kontrafaktisk+e mediator+en+er+erne mediatoranalyse:r effektmodifikation+en interaktionsled+det+dene lineær:a lineært ikkelineær ujusteret ujusterede justere:v justeret justerede
+kategorisere:v kategoriseret kategoriserede standardafvigelse:r standardfejl+en+ene varians:er variansanalyse:r korrelationskoefficient:er
+datasæt+tet+tene databehandleraftale:r pseudonymisere:v pseudonymiseret pseudonymiserede pseudonymisering+en anonymisere:v anonymiseret anonymiserede anonymisering+en
+spørgeskemaundersøgelse:r spørgeskemastudie+t+r+rne semistruktureret semistrukturerede fokusgruppeinterview+et+ene fænomenologisk+e hermeneutisk+e tematisk+e
+validere:v valideret validerede validering+en reliabilitet+en validitet+en sensitivitet+en specificitet+en generaliserbarhed+en reproducerbarhed+en
+inklusionskriterie+t+r+rne inklusionskriterium+met eksklusionskriterie+t+r+rne eksklusionskriterium+met ekskludere:v ekskluderet ekskluderede inkludere:v inkluderet inkluderede
+
+# Medicin
+adenokarcinom+et+er+erne adjuverende adipositas akutmodtagelse:r allogen:a ambulatorium ambulatoriet ambulatorier ambulatorierne analgetika analgetisk+e
+anafylaksi+en anafylaktisk+e angina angiografi:er angioplastik+ken antidepressiv+a+um antidepressivum antidiabetika antiepileptika antihypertensiv:a antihypertensiva
+antikoagulans antikoagulantia antikoagulation+en antikoagulerende antimikrobiel+t+le antipsykotika antipsykotisk+e antistof+fet+fer+ferne antitrombotisk+e
+aorta aortastenose:r apopleksi:er apopleksipatient:er arteriosklerose+n aterosklerose+n aterosklerotisk+e aterom+er arytmi:er artrose+n artroskopi:er artrit artritis ascites astmatisk+e
+asymptomatisk+e atopisk+e atrieflimren atrieflagren autoimmun:a autolog:a bakteriæmi:er behandlingsforløb+et+ene behandlingsresistent+e benzodiazepin+er+erne
+bilirubin bioanalytiker+e+en+ne biobank+en+er+erne biomarkør+en+er+erne biopsi:er blodfortyndende blodpropper blodprop+pen+perne blodsukker+et blodtrykssænkende blodtryksmåling:er
+bradykardi+en brystkræft+en bronkitis bronkiektasi:er bronkoskopi:er cerebral+t+e cerebrovaskulær:a cirrose+n colitis cytokin+er+erne cytostatika cytotoksisk+e
+dekompenseret dekompenserede demenssygdom+men+me+mene dermatitis dermatologisk+e diabetespatient:er diabetiker+e+en+ne diabetisk+e diabetesbehandling+en dialysepatient:er dialyse:r diastolisk+e differentialdiagnose:r
+diuretika diuretikum divertikulitis dyslipidæmi:er dysfagi+en dyspnø+en dysplasi:er dysregulation+en døgnblodtryksmåling:er ejektionsfraktion:er ekkokardiografi:er ekkokardiografisk+e eksacerbation:er
+ekstracellulær:a ekstubation+en elektrokardiogram+met+mer+merne elektrolyt+ter+terne emboli:er encefalitis encefalopati+en endokardit endokarditis endokrinologi+en endokrinologisk+e
+endometriose+n endoskopi:er endoskopisk+e endotel+et endotelial+e endovaskulær:a eosinofil:a epidural+t+e erytrocyt+ter+terne farmaceut+en+er+erne ferritin fibrose+n fibromyalgi+en
+flebotomi gastrit gastritis gastroenteritis gastroenterologi+en gastroenterologisk+e gastrointestinal+t+e gastroskopi:er genotype:r gestationel+t+le gestationsalder+en gestationsdiabetes
+glaukom+et+er glomerulær:a glomerulonefrit glukokortikoid+er+erne glukose+n glykæmisk+e gynækologi+en gynækologisk+e hepatisk+e hepatitis hepatocellulær:a heterozygot+e homozygot+e
+histologi+en histologisk+e histopatologisk+e hjerteinfarkt+et+er+erne hjerteinsufficiens+en hjertekarsygdom+men+me+mene hjertesvigt+et hjernerystelse:r hofteartrose+n hoftefraktur+en+er+erne hoftealloplastik+ken+ker
+hyperglykæmi+en hyperglykæmisk+e hyperkolesterolæmi+en hyperlipidæmi+en hyperkaliæmi+en hypertension+en hypertensiv:a hypertrofi+en hypertrofisk+e hyperthyreose+n hypoglykæmi:er hypoglykæmisk+e
+hypokaliæmi+en hyponatriæmi+en hypotension+en hypotermi+en hypothyreose+n hypoksi+en hypoksisk+e hysterektomi:er hæmatologi+en hæmatologisk+e hæmatom+et+er+erne hæmaturi+en hæmodialyse:r hæmodynamisk+e hæmoglobin+et hæmolyse+n hæmolytisk+e
+hæmoragi+en hæmoragisk+e hæmostase+n iatrogen:a idiopatisk+e immundefekt+en+er immunforsvar+et immunglobulin+er+et immunhistokemi+en immunhistokemisk+e immunkompromitteret immunkompromitterede immunologisk+e immunsupprimeret immunsupprimerede
+immunsuppression+en immunsuppressiv:a immunterapi:er infarkt+et+er+erne inflammation+en inflammatorisk+e insufficiens+en insulinbehandling+en insulinresistens+en intensivafdeling:er interferon+er interleukin+er interstitiel+t+le
+intracerebral+t+e intrakraniel+t+le intramuskulær:a intraoperativ:a intrauterin:a intravenøs+t+e intubation+en intuberet intuberede ipsilateral+t+e iskæmi+en iskæmisk+e karcinom+et+er+erne kardiologi+en kardiologisk+e kardiomyopati:er kardiometabolisk+e kardiovaskulær:a
+karkirurgi+en karkirurgisk+e kateter kateteret katetre ketoacidose+n kemoterapi+en kemoterapeutisk+e kikkertoperation:er kikkertundersøgelse:r kirurgisk+e knæalloplastik+ken+ker knæartrose+n koagulation+en koagulopati+en kolecystektomi:er kolecystitis kolesterol+et kolesterolsænkende
+koloskopi:er kolorektal+t+e komplikationsrate:r kontraindikation:er kontraindiceret kontralateral+t+e koronar+t+e koronararterie:r koronarangiografi:er kortikosteroid+er+erne kræftpatient:er kræftpakke:r kreatinin+et laktat laparoskopi:er laparoskopisk+e laparotomi:er
+leukocyt+ter+terne leukæmi:er lipidsænkende lipoprotein+er+erne lumbal+t+e lungeemboli:er lungekræft+en lungefunktion+en lymfocyt+ter+terne lymfom+et+er+erne lægemiddelinteraktion:er lægemiddelbehandling:er makrofag+er+erne makrovaskulær:a malign+t+e malignitet:er mammografi:er
+mammacancer+en mastektomi:er melanom+et+er+erne meningitis metabolisk+e metabolit+ter+terne metastase:r metastatisk+e metastaserende mikrobiota mikrobiologisk+e mikrovaskulær:a monoklonal+t+e monoterapi+en mukosa muskuloskeletal+t+e myalgi:er myelom myelomatose+n myokardie+t myokardieinfarkt+et+er+erne myokarditis
+nefrologi+en nefrologisk+e nefropati:er nefrotisk+e nefrotoksisk+e nekrose:r nekrotisk+e neoadjuverende neonatal+t+e neonatologi+en neurodegenerativ:a neurokirurgi+en neurokirurgisk+e neuroleptika neurologisk+e neuropati:er neuropatisk+e neuropsykologisk+e neutrofil:a neutropeni+en neutrofilocyt+ter
+nosokomiel+t+le nyreinsufficiens+en nyrefunktion+en obstetrik+ken obstetrisk+e obstruktiv:a onkologi+en onkologisk+e opioid+er+erne ortopædkirurgi+en ortopædkirurgisk+e ortostatisk+e osteoartrit osteomyelitis osteopeni+en osteoporose+n osteoporotisk+e otitis palliativ:a palliation+en
+pankreas pankreatitis paraklinisk+e parenteral+t+e patogen:a patogenese+n patologisk+e peptid+er+erne perifer+t+e perioperativ:a peritonealdialyse+n peritonitis perkutan:a pleuravæske+n pneumoni:er pneumothorax polyneuropati+en postoperativ:a postpartum præeklampsi+en præklinisk+e præmatur:a præoperativ:a prænatal+t+e
+profylakse+n profylaktisk+e proksimal+t+e prostatakræft+en proteinuri+en psoriasis psykofarmaka psykosocial+t+e pulmonal+t+e pyelonefrit pyelonefritis radiologisk+e radioterapi+en recidiv+et+er+erne recidivrate:r remission:er renal+t+e reperfusion+en resektion:er resistens+en retinopati+en
+revaskularisering:er reumatoid reumatologi+en reumatologisk+e rygestatus sarkoidose+n sarkopeni+en sepsis septisk+e serologisk+e serotonin+et skizofreni+en sklerose+n spirometri+en spontanabort:er statin+er+erne statinbehandling+en steatose+n stenose:r stent+en+e+ene strålebehandling:er strålebehandlet subduralt subkutan:a subklinisk+e
+supraventrikulær:a synkope:r systolisk+e takykardi:er toksicitet:er toksisk+e trakeostomi:er transfusion:er transitorisk+e triglycerid+er+erne trombe:r trombektomi:er trombocyt+ter+terne trombocytopeni+en tromboembolisk+e tromboemboli+er trombolyse:r trombose:r troponin+er tumor+en+er+erne tumorer thyroidea thyreoidea tyreotoksikose
+ulcerøs+t+e ultralydsscanning:er ultralydsundersøgelse:r ultralyd+en uræmi+en urinvejsinfektion:er urologi+en urologisk+e urtikaria vaccinationsdækning+en vaskulær:a vaskulitis vasopressor+er venetrombose:r venøs+t+e ventrikulær:a virologisk+e viræmi+en xerostomi ødem+et+er+erne øsofagus
+sundhedsprofessionel+le sundhedsprofessionelle sundhedsdatastyrelsen sygehusophold+et+ene telemedicin+en telemedicinsk+e videokonsultation:er egenomsorg+en sygdomsbyrde+n sygdomsvarighed+en livskvalitet+en rehabiliteringsforløb+et+ene

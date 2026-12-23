@@ -1,0 +1,58 @@
+# Names, medicines and programs, the same in English and Danish. Words with
+# a capital are only accepted with it. "+s" adds a form with that ending.
+
+# Names in statistics and research
+Kaplan Meier Cox Mantel Haenszel Bonferroni Holm Hochberg Benjamini Šidák Sidak
+Wilcoxon Mann Whitney Kruskal Wallis Cochran Cronbach Cronbachs Shapiro Wilk
+Kolmogorov Smirnov Bartlett Levene Welch Tukey Dunnett Scheffé Scheffe Friedman McNemar Fisher
+Pearson Spearman Kendall Bland Altman Hosmer Lemeshow Nagelkerke Snell Breslow Schoenfeld
+Aalen Nelson Greenwood Weibull Gompertz Poisson Gauss Gaussian Bernoulli Dirichlet
+Bayes Bayesian Laplace Markov Gibbs Hastings Metropolis Rubin Heckman Akaike Schwarz
+Jaccard Mahalanobis Hotelling Durbin Watson Breusch Pagan Wald Kullback Leibler Youden
+Brier Harrell Uno Firth Huber Kenward Satterthwaite Egger Begg Galbraith DerSimonian Laird
+Hedges Glass Cohen Cohens Likert Guttman Rasch Charlson Elixhauser Karnofsky Barthel
+Delphi Helsinki Cochrane Embase Medline PubMed MEDLINE Scopus PsycInfo CINAHL
+Mendelian Jadad Zotero EndNote Mendeley Covidence Rayyan REDCap ClinicalTrials PROSPERO
+Stata RStudio Tidyverse Bioconductor GraphPad MedCalc OpenEpi EpiData NVivo Qualtrics
+Danmarks Statistik Sundhedsstyrelsen Rigshospitalet Statens Ottawa Vancouver
+
+# Names in medicine
+Alzheimer Alzheimers Parkinson Parkinsons Crohn Crohns Hodgkin Hodgkins Huntington Hashimoto
+Sjögren Sjögrens Raynaud Raynauds Barré Guillain Creutzfeldt Jakob Tourette Tourettes
+Marfan Ehlers Danlos Klinefelter Turner Down Downs Duchenne Becker Wernicke Korsakoff
+Barrett Barretts Ménière Menière Graves Cushing Cushings Addison Addisons Conn
+Dupuytren Kawasaki Takayasu Behçet Behcet Wegener Kaposi Burkitt Ewing Wilms Gleason
+Breslow Dukes Apgar Glasgow Ranson Killip Wagner Fitzpatrick Doppler Holter Röntgen Roentgen
+Escherichia Staphylococcus Streptococcus Pseudomonas Klebsiella Enterococcus Clostridioides
+Clostridium Helicobacter Mycobacterium Salmonella Campylobacter Legionella Listeria
+Chlamydia Neisseria Haemophilus Candida Aspergillus Plasmodium Toxoplasma Borrelia
+Acinetobacter Enterobacter Proteus Serratia Shigella Vibrio Yersinia Bordetella Treponema
+aureus epidermidis pneumoniae pyogenes agalactiae aeruginosa coli difficile pylori tuberculosis
+meningitidis gonorrhoeae influenzae albicans falciparum vivax gondii faecalis faecium
+
+# Generic names of medicines
+acetazolamide adalimumab alendronate allopurinol amiodarone amitriptyline amlodipine
+amoxicillin apixaban aripiprazole atenolol atezolizumab atorvastatin azathioprine
+azithromycin baricitinib bevacizumab bisoprolol bupropion candesartan capecitabine
+carbamazepine carboplatin carvedilol ceftriaxone cetuximab ciclosporin ciprofloxacin
+cisplatin citalopram clarithromycin clopidogrel clozapine dabigatran dalteparin dapagliflozin
+daratumumab denosumab dexamethasone diazepam diclofenac digoxin diltiazem docetaxel donepezil
+doxorubicin doxycycline duloxetine dulaglutide dupilumab durvalumab edoxaban empagliflozin
+enalapril enoxaparin erenumab ertugliflozin escitalopram esomeprazole etanercept everolimus
+evolocumab ezetimibe fentanyl finerenone fluconazole fluoxetine fluvoxamine fondaparinux
+furosemide gabapentin gemcitabine gentamicin glargine glibenclamide gliclazide glimepiride
+golimumab haloperidol hydrochlorothiazide hydroxychloroquine ibrutinib imatinib infliximab
+ipilimumab irbesartan irinotecan ivabradine ketoconazole lamotrigine lansoprazole
+leflunomide lenalidomide letrozole levetiracetam levothyroxine linagliptin linezolid
+liraglutide lisinopril lithium losartan mepolizumab meropenem metformin methotrexate
+methylphenidate metoprolol metronidazole mirtazapine montelukast mycophenolate naloxone
+naproxen natalizumab nebivolol nivolumab nortriptyline ocrelizumab olanzapine olaparib
+omalizumab omeprazole ondansetron oseltamivir osimertinib oxaliplatin oxycodone paclitaxel
+palbociclib pantoprazole paracetamol paroxetine pembrolizumab pertuzumab pioglitazone
+piperacillin prasugrel pravastatin prednisolone prednisone pregabalin propranolol
+quetiapine ramipril ranibizumab remdesivir risperidone ritonavir rituximab rivaroxaban
+rosuvastatin sacubitril salbutamol salmeterol saxagliptin secukinumab semaglutide
+sertraline sildenafil simvastatin sitagliptin sofosbuvir sorafenib spironolactone
+sunitinib tacrolimus tamoxifen tazobactam temozolomide ticagrelor tirzepatide tocilizumab
+tofacitinib topiramate tramadol trastuzumab ustekinumab valproate valsartan vancomycin
+vedolizumab venetoclax venlafaxine verapamil vildagliptin vincristine warfarin zoledronate

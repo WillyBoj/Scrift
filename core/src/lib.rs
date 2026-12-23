@@ -18,6 +18,7 @@ pub mod history;
 pub mod layout;
 pub mod locate;
 pub mod package;
+pub mod proofing;
 pub mod refs;
 pub mod starters;
 pub mod template;

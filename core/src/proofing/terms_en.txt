@@ -1,0 +1,143 @@
+# English words in medicine, epidemiology and statistics that dictionaries
+# often lack. "+s" adds a form with that ending. British and American
+# spellings: one of the two is enough (see english.rs).
+
+# Epidemiology
+comorbidity comorbidities comorbid multimorbidity multimorbid polypharmacy
+confounder+s confounding covariate+s collider+s subcohort+s cohort+s biomarker+s
+endpoint+s subgroup+s subpopulation+s substudy substudies pharmacoepidemiology
+pharmacoepidemiologic pharmacoepidemiological pharmacovigilance epidemiologic epidemiologist+s
+epidemiological epidemiologically seroprevalence seroconversion serostatus seronegative seropositive
+aetiologically etiologically prognostication prognosticate prognosticator+s
+overdiagnosis overtreatment undertreatment underdiagnosis underdiagnosed underreporting underreported
+misclassification misclassified pathophysiology pathophysiological pathophysiologic
+sociodemographic+s socioeconomic socioeconomically normotensive hypertensive+s normoglycemic
+prediabetes prediabetic euglycemic incident prevalent readmission+s rehospitalization+s
+rehospitalisation+s reoperation+s reintervention+s nonadherence nonadherent nonresponder+s
+nonresponse nonsmoker+s nonfatal noninferiority noninferior nonsignificant nonrandomized
+nonrandomised noncompliance unadjusted unmeasured unexposed unvaccinated unblinded unblinding
+geocode+d geospatial spatiotemporal birthweight+s stillbirth+s multiparous nulliparous
+primiparous parity gravidity gestational perinatal neonatal neonate+s antenatal prenatal postnatal
+postpartum preterm perimenopausal postmenopausal premenopausal periconceptional intrapartum
+
+# Statistics
+heteroscedasticity heteroscedastic homoscedasticity homoscedastic heteroskedasticity
+multicollinearity collinearity collinear autocorrelation autoregressive autocorrelated
+dichotomous dichotomize+d dichotomized dichotomised trichotomized polytomous multinomial
+binomial lognormal covariance+s collapsibility noncollapsible estimand+s estimator+s
+parametric nonparametric semiparametric resampling bootstrapped bootstrapping jackknife
+imputed imputation+s impute winsorized winsorised quantile+s quartile+s tertile+s quintile+s
+decile+s centile+s interquartile kurtosis skewness leptokurtic platykurtic residual+s
+regressor+s regressors dummy interrater intrarater intraclass interobserver intraobserver
+multilevel multivariable multivariate bivariate univariate univariable stepwise
+subdistribution cumulative cointegration overfitting underfitting overfitted overdispersion
+overdispersed underpowered underdispersion hyperparameter+s regularization regularisation
+penalized penalised unpenalized lasso elasticnet spline+s knot+s loess lowess eigenvalue+s eigenvector+s
+loglikelihood likelihood+s prior+s posterior+s hyperprior+s noninformative uninformative
+metaanalysis metaanalyses metaregression heterogeneity homogeneity funnel subsample+s subsampling
+stratum strata stratification stratified unstratified restratified poststratification
+counterfactual+s exchangeability positivity ignorability instrument+s mediator+s moderator+s
+estimable identifiability nonlinearity nonlinear nonlinearly loglinear additivity submultiplicative
+supraadditive bioequivalence crossover washout allocator randomizer timepoint+s datapoint+s
+dataset+s codebook+s workflow+s pseudonymised pseudonymized pseudonymisation pseudonymization
+pseudovalue+s pseudorandom classifier+s ensemble+s tokenization preprocess+ed+ing preprocessing
+scatterplot+s boxplot+s histogram+s forestplot violin
+
+# Medicine
+adenocarcinoma+s adenoma+s adenomatous adipocyte+s adipokine+s adiponectin adiposity adjuvant neoadjuvant
+aldosterone allograft+s alloimmune alopecia amyloid amyloidosis anaphylaxis anaphylactic
+angioedema angiogenesis angiogenic angiogram+s angiography angiographic angioplasty
+angiotensin anticoagulant+s anticoagulated anticoagulation anticonvulsant+s antidepressant+s
+antidiabetic+s antiemetic+s antiepileptic+s antigenic antihypertensive+s antimicrobial+s
+antiplatelet antipsychotic+s antipyretic+s antiretroviral+s antithrombotic+s antiviral+s
+aortic apolipoprotein+s arrhythmia+s arrhythmic arteriosclerosis arteriovenous arthroplasty
+arthroscopy arthroscopic ascites asymptomatic atherogenic atheroma atherosclerosis
+atherosclerotic atherothrombotic atopic atopy atrial atrioventricular autoantibody autoantibodies
+autoimmune autoimmunity autologous axillary bariatric benzodiazepine+s bilirubin bioavailability biobank+s
+biologic+s biopsied biosimilar+s bisphosphonate+s bradycardia bronchiectasis bronchiolitis
+bronchoconstriction bronchodilator+s bronchodilation bronchopulmonary bronchoscopy calcification+s calcineurin
+carcinogenesis carcinogenic carcinoid cardiometabolic cardiomyopathy cardiomyopathies cardioprotective
+cardiorenal cardiorespiratory cardiotoxicity cardiovascular cardioversion carotid catecholamine+s
+cephalosporin+s cerebrovascular chemoradiation chemoradiotherapy chemoprophylaxis chemotherapeutic cholecystectomy
+cholecystitis cholestasis cholestatic cholinesterase chondrocyte+s chorioamnionitis cirrhosis cirrhotic
+coagulopathy colectomy colitis colonoscopy colonoscopies colorectal colostomy comedication+s computed
+contralateral contraindicated contraindication+s corticosteroid+s cortisol craniotomy creatinine
+cryptogenic cutaneous cystectomy cystitis cytokine+s cytology cytological cytomegalovirus cytopenia cytopenias
+cytotoxic cytotoxicity debridement decompensated decompensation decompression deprescribing deprescribe+d dermatitis
+dermatological dermatology desaturation diabetologist+s diastolic dipeptidyl diuresis diuretic+s
+diverticulitis dopaminergic duodenal dysbiosis dyslipidemic dyspepsia dysphagia dysplasia dysplastic
+dysregulated dysregulation dysthymia dystonia dystrophy dysuria echocardiogram+s echocardiographic
+echocardiography eclampsia preeclampsia ectopic electrocardiogram+s electrocardiographic electrocardiography
+electroencephalography electromyography embolism embolization embolisation embolus emboli
+encephalitis encephalopathy endarterectomy endocarditis endocrinology endocrinologist+s endometrial
+endometriosis endometrium endoscopic endoscopically endoscopy endoscopies endothelial endothelium endotracheal
+endovascular enterocolitis eosinophil+s eosinophilia eosinophilic epicardial epidural epigenetic+s epigenome
+epithelium erythema erythematous erythrocyte+s erythropoietin exacerbation+s exocrine extracellular
+extracorporeal extracranial extrahepatic extrapulmonary extubated extubation exudate+s
+fasciitis febrile afebrile ferritin fibrillation fibrinogen fibrinolysis fibrinolytic fibroblast+s fibromyalgia fibrosis
+fibrotic fluoroquinolone+s fluoroscopy frailty gastrectomy gastritis gastroenteritis
+gastroenterology gastroenterologist+s gastrointestinal gastroesophageal genotype+s genotyped genotyping
+gingivitis glaucoma glioblastoma+s glioma+s glomerular glomerulonephritis glucagon glucocorticoid+s
+glucuronide glycated glycolysis gonadotropin granulocyte+s granuloma+s granulomatous
+haplotype+s hemiparesis hemiplegia heparin hepatectomy hepatic hepatitis hepatobiliary hepatocellular
+hepatocyte+s hepatology hepatomegaly hepatosplenomegaly hepatotoxicity hepatotoxic herniation heterozygote+s heterozygous
+histologic histological histologically histology histopathology histopathological homocysteine homozygous
+hospitalist+s hydrocephalus hydronephrosis hypercapnia hypercoagulability hyperparathyroidism hyperplasia hyperprolactinemia
+hypersensitivity hypertension hyperthermia hyperthyroidism hyperthyroid hypertrophic hypertrophy
+hypogonadism hypoperfusion hypopituitarism hypotension hypotensive hypothermia hypothyroid hypothyroidism
+hypoxia hypoxic hysterectomy hysterectomies iatrogenic idiopathic ileostomy ileum immunization+s immunoassay+s
+immunocompetent immunocompromised immunodeficiency immunogenic immunogenicity immunoglobulin+s
+immunohistochemical immunohistochemistry immunomodulatory immunosuppressant+s immunosuppressed
+immunosuppression immunosuppressive immunotherapy immunotherapies incretin+s infarct+s infarction+s
+infiltrate+s inhaler+s inotrope+s inotropic inpatient+s outpatient+s insulinoma interferon+s interleukin+s interstitial intima
+intracellular intracerebral intracranial intradermal intramuscular intramuscularly intraocular
+intraoperative intraoperatively intraperitoneal intrathecal intratracheal intrauterine intravascular
+intravenous intravenously intraventricular intravitreal intubated intubation ipsilateral isoform+s jejunum
+ketoacidosis ketone+s keratinocyte+s keratosis kinase+s kyphosis lactate laparoscopic laparoscopically laparoscopy
+laparotomy leukopenia ligand+s lipase lipid+s lipoprotein+s lobectomy lumbosacral lumpectomy lupus
+lymphadenectomy lymphadenopathy lymphocyte+s lymphocytic lymphocytosis lymphoid lymphoma+s lymphopenia
+macrophage+s macrovascular microvascular malabsorption mammography mastectomy melanocyte+s melanoma+s meningioma+s
+meningitis meniscectomy mesenchymal mesenteric mesothelioma metabolite+s metabolomic+s metaphase
+metastasectomy metastasis metastases metastatic methylation microalbuminuria microbiome+s
+microbiota microglia microsatellite mineralocorticoid mitochondrial monoclonal monocyte+s monotherapy
+monotherapies morbidities mucosa mucosal musculoskeletal mutagenic myalgia myasthenia myelodysplastic myeloid
+myeloma myocardial myocarditis myocardium myocyte+s myopathy myositis narcolepsy natriuretic necrosis necrotic
+necrotizing neoplasia neoplasm+s neoplastic neovascularization nephrectomy nephritis nephrolithiasis
+nephrology nephrologist+s nephropathy nephrotic nephrotoxic nephrotoxicity neurocognitive neurodegeneration
+neurodegenerative neurodevelopmental neuroimaging neuroleptic+s neuropathic neuropathy
+neuropathies neuropsychiatric neuropsychological neurosurgery neurosurgical neurotransmitter+s neutropenia neutropenic
+neutrophil+s nocturia nocturnal normothermia nosocomial obstetric+s obstetrician+s oligonucleotide+s oliguria oncogene+s
+oncogenic oncologic oncological oncologist+s oncology oophorectomy ophthalmologist+s ophthalmology
+opioid+s orthostatic oscillometric osteoarthritis osteoblast+s osteoclast+s osteomyelitis osteonecrosis
+osteopenia osteoporosis osteoporotic osteotomy otitis ovarian oximetry oxygenation palliation palliative pancreatectomy pancreatic
+pancreatitis papillary paracentesis parenchyma parenchymal parenteral paresthesia parathyroid
+pathogen+s pathogenesis pathogenic pathogenicity pathologic peptide+s percutaneous percutaneously
+perforation+s perfusion reperfusion pericardial pericarditis perioperative perioperatively peripheral
+peritoneal peritonitis phagocytosis pharmacist+s pharmacodynamic+s pharmacogenetic+s pharmacogenomic+s
+pharmacokinetic+s pharmacologic pharmacological pharmacologically pharmacotherapy phenotype+s phenotypic phlebotomy phosphatase
+phosphorylation photocoagulation phototherapy placebo+s placental plasmapheresis platelet+s pleural pneumonectomy
+pneumonia pneumonitis pneumothorax polycystic polycythemia polymorphism+s polyneuropathy polyp+s
+polypectomy polysomnography postmortem postoperative postoperatively preoperative preoperatively postprandial
+posttraumatic preclinical procalcitonin proinflammatory antiinflammatory prophylactic prophylactically prophylaxis prostatectomy
+prostatic prostatitis prosthesis prostheses prosthetic proteinuria proteomic+s prothrombin
+prothrombotic proton pruritus pseudomembranous psoriasis psoriatic psychosocial psychotropic pulmonary
+pyelonephritis radiculopathy radiograph+s radiographic radiographically radiologic radiological radiologist+s radiotherapy
+radiosensitivity rehabilitative remission+s renal renin resected resection+s resectable unresectable respirator resuscitated resuscitation
+retinopathy retroperitoneal retrovirus revascularization revascularisation rhabdomyolysis rheumatic rheumatoid
+rheumatologist+s rheumatology rhinitis rhinosinusitis sarcoidosis sarcoma+s sarcopenia sarcopenic schizoaffective
+sclerosis scoliosis sedation sepsis septic sequela sequelae serologic serological serology serotonergic
+serotonin shunt+s sinusitis somatic somatostatin spirometry splenectomy splenomegaly spondylitis
+spondyloarthritis squamous statin+s steatohepatitis steatosis stenosis stenoses stenotic stent+s stented
+stenting sternotomy stomatitis stratum subarachnoid subclinical subcutaneous subcutaneously subdural
+sublingual substernal sulfonylurea+s supraventricular symptomatology syncope synovial systolic tachyarrhythmia+s tachycardia
+teratogenic teratogenicity thiazide+s thoracic thoracotomy thrombectomy thrombin thrombocyte+s
+thrombocytopenia thrombocytosis thromboembolic thromboembolism thrombolysis thrombolytic thromboprophylaxis
+thrombosis thrombotic thrombus thyroidectomy thyroiditis thyrotropin thyroxine tocolysis tonsillectomy
+toxicities toxicology tracheostomy tracheotomy transaminase+s transaminases transcatheter transcranial transcriptome transcriptomic+s transdermal
+transesophageal transferrin transfused transfusion+s transient transplantation+s transthoracic transurethral
+transvaginal triage triaged triglyceride+s troponin+s tumorigenesis tumorigenic ulceration+s ulcerative
+ultrasonographic ultrasonography ultrasound+s urinalysis urogenital urologic urological urologist+s urology
+urosepsis urothelial urticaria uveitis vaccinated vaccinee+s vaginosis valvular varices vasculature vasculitis
+vasoconstriction vasodilation vasodilator+s vasopressin vasopressor+s vasospasm ventilator+s
+ventricular vertebral viral virologic virological virology virulence vitiligo xenograft+s
+videoconference+s telehealth telemedicine teleconsultation+s ehealth mhealth caregiver+s

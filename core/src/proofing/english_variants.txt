@@ -1,0 +1,279 @@
+# British and American spellings. One pair per line:
+#
+#   british american [endings]
+#
+# The endings (after +) are added to both. "=": each spelling belongs to one
+# side only. ">": only the British spelling is telling; the other is used in
+# both (a "program" on a computer is a program in Britain too).
+
+# -our / -or
+= colour color + s ed ing ful fully less ation ist
+= discolour discolor + s ed ing ation
+= honour honor + s ed ing able ably
+= dishonour dishonor + s ed ing able
+= favour favor + s ed ing able ably ite ites itism
+= unfavour unfavor + able ably
+= behaviour behavior + s al ally ist ists ism
+= neurobehaviour neurobehavior + al
+= biobehaviour biobehavior + al
+= misbehaviour misbehavior + s
+= flavour flavor + s ed ing ings
+= harbour harbor + s ed ing
+= labour labor + s ed ing er ers
+= neighbour neighbor + s ing hood hoods ly
+= rumour rumor + s ed
+= tumour tumor + s al ous igenic igenicity
+= odour odor + s less
+= vigour vigor
+= rigour rigor + s
+= saviour savior + s
+= parlour parlor + s
+= humour humor + s less
+= endeavour endeavor + s ed ing
+= vapour vapor + s
+= armour armor + ed y
+= clamour clamor + s
+= candour candor
+= splendour splendor
+= valour valor
+= rancour rancor
+= fervour fervor
+
+# -re / -er
+= centre center + s d
+= centring centering
+= epicentre epicenter + s
+= multicentre multicenter
+= fibre fiber + s
+= microfibre microfiber + s
+= litre liter + s
+= millilitre milliliter + s
+= microlitre microliter + s
+= decilitre deciliter + s
+= centilitre centiliter + s
+= nanolitre nanoliter + s
+> metre meter + s
+= kilometre kilometer + s
+= centimetre centimeter + s
+= millimetre millimeter + s
+= micrometre micrometer + s
+= nanometre nanometer + s
+= decimetre decimeter + s
+= theatre theater + s
+= calibre caliber + s
+= sombre somber + ly
+= spectre specter + s
+= meagre meager + ly
+= lustre luster
+= titre titer + s
+= goitre goiter + s
+= sabre saber + s
+= manoeuvre maneuver + s d
+= manoeuvring maneuvering
+= manoeuvrable maneuverable
+= manoeuvrability maneuverability
+
+# -yse / -yze
+= analyse analyze + d r rs
+= analysing analyzing
+= reanalyse reanalyze + d
+= reanalysing reanalyzing
+= paralyse paralyze + d s
+= paralysing paralyzing
+= catalyse catalyze + d s
+= catalysing catalyzing
+= dialyse dialyze + d
+= dialysing dialyzing
+= hydrolyse hydrolyze + d s
+= hydrolysing hydrolyzing
+= electrolyse electrolyze + d
+= urinalyse urinalyze + d
+
+# ae and oe in medicine
+= anaemia anemia + s
+= anaemic anemic
+= leukaemia leukemia + s
+= leukaemic leukemic
+= ischaemia ischemia
+= ischaemic ischemic
+= hyperaemia hyperemia
+= glycaemia glycemia
+= glycaemic glycemic
+= hyperglycaemia hyperglycemia
+= hyperglycaemic hyperglycemic
+= hypoglycaemia hypoglycemia + s
+= hypoglycaemic hypoglycemic
+= normoglycaemia normoglycemia
+= hyperlipidaemia hyperlipidemia
+= dyslipidaemia dyslipidemia + s
+= hypercholesterolaemia hypercholesterolemia
+= hypertriglyceridaemia hypertriglyceridemia
+= hyperinsulinaemia hyperinsulinemia
+= septicaemia septicemia
+= bacteraemia bacteremia + s
+= viraemia viremia
+= uraemia uremia
+= uraemic uremic
+= hyperuricaemia hyperuricemia
+= hyperkalaemia hyperkalemia
+= hypokalaemia hypokalemia
+= hypernatraemia hypernatremia
+= hyponatraemia hyponatremia
+= hypercalcaemia hypercalcemia
+= hypocalcaemia hypocalcemia
+= hypoalbuminaemia hypoalbuminemia
+= hypovolaemia hypovolemia
+= hypovolaemic hypovolemic
+= hypoxaemia hypoxemia
+= hypoxaemic hypoxemic
+= thalassaemia thalassemia + s
+= toxaemia toxemia
+= acidaemia acidemia
+= haemoglobin hemoglobin + s opathy opathies uria
+= haematocrit hematocrit
+= haematology hematology
+= haematological hematological
+= haematologic hematologic
+= haematologist hematologist + s
+= haematoma hematoma + s
+= haematopoietic hematopoietic
+= haematuria hematuria
+= haemodialysis hemodialysis
+= haemodynamic hemodynamic + s ally
+= haemolysis hemolysis
+= haemolytic hemolytic
+= haemophilia hemophilia
+= haemophiliac hemophiliac + s
+= haemorrhage hemorrhage + s d
+= haemorrhaging hemorrhaging
+= haemorrhagic hemorrhagic
+= haemorrhoid hemorrhoid + s
+= haemostasis hemostasis
+= haemostatic hemostatic
+= haemoptysis hemoptysis
+= haemothorax hemothorax
+= haemofiltration hemofiltration
+= oesophagus esophagus
+= oesophageal esophageal
+= oesophagitis esophagitis
+= gastrooesophageal gastroesophageal
+= oestrogen estrogen + s ic
+= oestradiol estradiol
+= oestrus estrus
+= oedema edema + s tous
+= lymphoedema lymphedema
+> foetus fetus + es
+> foetal fetal
+= diarrhoea diarrhea + l
+= gonorrhoea gonorrhea
+= amenorrhoea amenorrhea
+= dysmenorrhoea dysmenorrhea
+= dyspnoea dyspnea
+= apnoea apnea + s
+= tachypnoea tachypnea
+= paediatric pediatric + s ian ians
+= orthopaedic orthopedic + s
+= anaesthesia anesthesia
+= anaesthetic anesthetic + s
+= anaesthetist anesthetist + s
+= anaesthesiology anesthesiology
+= anaesthesiologist anesthesiologist + s
+= gynaecology gynecology
+= gynaecological gynecological
+= gynaecologist gynecologist + s
+= caesarean cesarean + s
+= aetiology etiology
+= aetiologies etiologies
+= aetiological etiological
+= aetiologic etiologic
+= faeces feces
+= faecal fecal
+= coeliac celiac
+= caecum cecum
+= caecal cecal
+= naevus nevus
+= naevi nevi
+= paedophile pedophile + s
+= paedophilia pedophilia
+> leucocyte leukocyte + s
+> leucocytosis leukocytosis
+> encyclopaedia encyclopedia + s
+> mediaeval medieval
+
+# Doubled l and the like
+= labelled labeled
+= labelling labeling + s
+= unlabelled unlabeled
+= relabelled relabeled
+= mislabelled mislabeled
+= modelled modeled
+= modelling modeling
+= remodelled remodeled
+= remodelling remodeling
+= modeller modeler + s
+= travelled traveled
+= travelling traveling
+= traveller traveler + s
+> cancelled canceled
+= cancelling canceling
+= counselled counseled
+= counselling counseling
+= counsellor counselor + s
+= signalled signaled
+= signalling signaling
+= fuelled fueled
+= fuelling fueling
+= channelled channeled
+= channelling channeling
+= levelled leveled
+= levelling leveling
+= totalled totaled
+= totalling totaling
+= tunnelled tunneled
+= tunnelling tunneling
+= quarrelled quarreled
+= quarrelling quarreling
+= marvellous marvelous + ly
+= jewellery jewelry
+= woollen woolen
+= fulfil fulfill + s ment
+= enrol enroll + s ment ments
+= instalment installment + s
+= skilful skillful + ly
+= wilful willful + ly
+= distil distill + s
+= instil instill + s
+
+# -ce / -se
+= defence defense + s less
+= offence offense + s
+= pretence pretense + s
+> licence license + s
+> practise practice + s
+= practised practiced
+= practising practicing
+
+# Others
+> programme program + s
+= grey gray + s ish er
+= mould mold + s y
+= plough plow + s ed ing
+= sceptic skeptic + s al ally ism
+= sulphur sulfur
+= sulphate sulfate + s
+= sulphide sulfide + s
+= sulphonamide sulfonamide + s
+= aluminium aluminum
+= ageing aging
+> judgement judgment + s
+> acknowledgement acknowledgment + s
+= speciality specialty
+= specialities specialties
+= artefact artifact + s
+= pyjamas pajamas
+= cosy cozy
+= moustache mustache + s
+= aeroplane airplane + s
+> learnt learned
+> analogue analog + s
+> whilst while

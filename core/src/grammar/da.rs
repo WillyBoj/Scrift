@@ -5,6 +5,7 @@
 
 use std::sync::OnceLock;
 
+use super::da_nouns;
 use super::{Found, GRAMMAR, Phrase, Phrases, STYLE, Text, Tk, case_like};
 
 pub(crate) fn check(t: &Text, out: &mut Found) {
@@ -13,6 +14,10 @@ pub(crate) fn check(t: &Text, out: &mut Found) {
         .get_or_init(|| Phrases::new(PHRASE_LIST))
         .check(t, out);
     verb_forms(t, out);
+    relative_verbs(t, out);
+    ere_verbs(t, out);
+    da_nouns::split_words(t, out);
+    da_nouns::articles(t, out);
     object_pronouns(t, out);
     comparatives(t, out);
     lowercase_names(t, out);
@@ -76,8 +81,102 @@ const PHRASE_LIST: &[Phrase] = &[
     sp("forøvrigt", "for øvrigt"),
     sp("tilstede", "til stede"),
     sp("efterhinanden", "efter hinanden"),
-    sp("indimellem", "ind imellem"),
+    sp("ihenhold", "i henhold"),
+    sp("imodsætning", "i modsætning"),
+    sp("iforbindelse", "i forbindelse"),
+    sp("påbaggrund", "på baggrund"),
+    sp("pågrund", "på grund"),
+    sp("vedhjælp", "ved hjælp"),
+    sp("medhenblik", "med henblik"),
+    sp("såvidt", "så vidt"),
+    sp("tildels", "til dels"),
+    sp("vedsiden", "ved siden"),
+    sp("idetmindste", "i det mindste"),
+    sp("ihvert", "i hvert"),
+    sp("ligenu", "lige nu"),
+    // One word
+    one("så ledes", "således"),
+    one("lige ledes", "ligeledes"),
+    one("der ud over", "derudover"),
+    one("her ud over", "herudover"),
+    one("med mindre at|du|vi|man|de|der|det|den", "medmindre $3"),
+    one("hoved parten", "hovedparten"),
+    one("største delen", "størstedelen"),
+    one("er|blev|har|blevet på vist", "$1 påvist"),
     // Mix-ups
+    g("af gangen", "ad gangen", "The phrase is “ad gangen”"),
+    g(
+        "ind af døren|vinduet",
+        "ind ad $3",
+        "“Ind ad døren”: through it",
+    ),
+    g(
+        "ud af døren|vinduet",
+        "ud ad $3",
+        "“Ud ad døren”: through it",
+    ),
+    g(
+        "hen af vejen",
+        "hen ad vejen",
+        "The phrase is “hen ad vejen”",
+    ),
+    g(
+        "ligge vægt på",
+        "lægge vægt på",
+        "“Lægge vægt på” (to stress)",
+    ),
+    g(
+        "ligger vægt på",
+        "lægger vægt på",
+        "“Lægge vægt på” (to stress)",
+    ),
+    g("lå vægt på", "lagde vægt på", "“Lægge vægt på” (to stress)"),
+    g(
+        "ligger op til",
+        "lægger op til",
+        "“Lægge op til” (to invite, to suggest)",
+    ),
+    g(
+        "der|som lægger til grund",
+        "$1 ligger til grund",
+        "Something “ligger til grund for” something",
+    ),
+    g("nogen gange", "nogle gange", "“Nogle” means some, several"),
+    g(
+        "har|have|havde blevet",
+        "er blevet|var blevet",
+        "“Blive” takes “er” or “var”",
+    ),
+    g(
+        "jeg|han|hun|vi|man|det|der|de kunde",
+        "$1 kunne",
+        "“Kunne” (could); “kunde” is a customer",
+    ),
+    g(
+        "mere|mindre|større|højere|lavere|flere|færre|bedre|ældre|yngre|længere|kortere|hyppigere|oftere|dårligere ind !i|til|på|mod|under|over|ad|fra|for|med|og|på",
+        "$1 end",
+        "Comparisons use “end”",
+    ),
+    g(
+        "afhængig|afhængigt|afhængige på",
+        "$1 af",
+        "The phrase is “afhængig af”",
+    ),
+    g(
+        "interesseret|interesserede for",
+        "$1 i",
+        "The phrase is “interesseret i”",
+    ),
+    g(
+        "statistik signifikant|signifikante",
+        "statistisk $2",
+        "“Statistisk” describes “signifikant”",
+    ),
+    g(
+        "relativ højere|lavere|større|mindre|flere|færre|bedre|dårligere",
+        "relativt $2",
+        "Describing how much, it is “relativt”",
+    ),
     g(
         "ligge mærke",
         "lægge mærke",
@@ -122,6 +221,25 @@ const PHRASE_LIST: &[Phrase] = &[
     s("som følge af det faktum at", "fordi", "Wordy: “fordi”"),
     s("på grund af det faktum at", "fordi", "Wordy: “fordi”"),
     s("med henblik på at", "for at", "Wordy: “for at”"),
+    s(
+        "det skal bemærkes at",
+        "",
+        "Often the sentence is as clear without it",
+    ),
+    s(
+        "foretog en undersøgelse af",
+        "undersøgte",
+        "Wordy: “undersøgte”",
+    ),
+    s("foretage en analyse af", "analysere", "Wordy: “analysere”"),
+    s(
+        "foretog en analyse af",
+        "analyserede",
+        "Wordy: “analyserede”",
+    ),
+    s("på trods af det faktum at", "selvom", "Wordy: “selvom”"),
+    s("på trods af at", "selvom", "Wordy: “selvom”"),
+    s("i det tilfælde at", "hvis", "Wordy: “hvis”"),
     s("gøre brug af", "bruge", "Wordy: “bruge”"),
     s("gør brug af", "bruger", "Wordy: “bruger”"),
     s("gjorde brug af", "brugte", "Wordy: “brugte”"),
@@ -156,6 +274,17 @@ const PHRASE_LIST: &[Phrase] = &[
     ),
     s("fremtidige planer", "planer", "Says the same thing twice"),
 ];
+
+/// One word, wrongly written as two.
+const fn one(pat: &'static str, rep: &'static str) -> Phrase {
+    Phrase {
+        pat,
+        rep,
+        kind: GRAMMAR,
+        rule: "da.split",
+        msg: "Written as one word in Danish",
+    }
+}
 
 /// Infinitive and present tense of common verbs.
 const VERBS: &[(&str, &str)] = &[
@@ -235,10 +364,44 @@ const VERBS: &[(&str, &str)] = &[
     ("hente", "henter"),
     ("sende", "sender"),
     ("vente", "venter"),
+    ("modtage", "modtager"),
+    ("indgå", "indgår"),
+    ("foreslå", "foreslår"),
+    ("indeholde", "indeholder"),
+    ("angive", "angiver"),
+    ("fremgå", "fremgår"),
+    ("opstå", "opstår"),
+    ("bestå", "består"),
+    ("omfatte", "omfatter"),
+    ("måle", "måler"),
+    ("teste", "tester"),
+    ("indsamle", "indsamler"),
+    ("behandle", "behandler"),
+    ("medføre", "medfører"),
+    ("udføre", "udfører"),
+    ("gennemføre", "gennemfører"),
+    ("øge", "øger"),
+    ("mindske", "mindsker"),
+    ("forbedre", "forbedrer"),
+    ("overveje", "overvejer"),
+    ("antage", "antager"),
+    ("forvente", "forventer"),
+    ("understøtte", "understøtter"),
+    ("bekræfte", "bekræfter"),
+    ("afhænge", "afhænger"),
+    ("udgøre", "udgør"),
+    ("afgøre", "afgør"),
+    ("forekomme", "forekommer"),
+    ("stige", "stiger"),
+    ("falde", "falder"),
+    ("ryge", "ryger"),
+    ("dø", "dør"),
 ];
 /// Present forms that are also nouns ("en lærer", "prøver" = tests), not
 /// used after "at" or a modal verb.
-const ALSO_NOUNS: &[&str] = &["lærer", "prøver", "hjælper", "lever", "tager", "løser"];
+const ALSO_NOUNS: &[&str] = &[
+    "lærer", "prøver", "hjælper", "lever", "tager", "løser", "dør",
+];
 /// Infinitives that are also nouns or adjectives, not used after a subject.
 const INF_ALSO_OTHER: &[&str] = &[
     "tro", "bo", "se", "få", "tage", "vise", "lave", "arbejde", "leve", "have", "prøve", "tale",
@@ -302,6 +465,281 @@ fn verb_forms(t: &Text, out: &mut Found) {
     }
 }
 
+/// A modal verb, "at", or a verb that takes an infinitive, among the few
+/// words before `w` in its sentence: an infinitive is then right.
+fn wants_infinitive(t: &Text, w: usize, back: usize) -> bool {
+    let from = t.sentence_of(w).start.max(w.saturating_sub(back));
+    (from..w).any(|k| {
+        let l = t.words[k].lower.as_str();
+        BEFORE_INFINITIVE.contains(&l)
+            || matches!(
+                l,
+                "lader"
+                    | "lod"
+                    | "lade"
+                    | "ladet"
+                    | "får"
+                    | "fik"
+                    | "ser"
+                    | "så"
+                    | "hører"
+                    | "hørte"
+                    | "ses"
+                    | "burde"
+                    | "behøver"
+                    | "kunnet"
+                    | "skullet"
+                    | "villet"
+            )
+    })
+}
+
+/// The present tense of a verb in the list, for its infinitive; or of any
+/// verb in -ere (randomisere → randomiserer).
+fn present_of(inf: &str) -> Option<String> {
+    if INF_ALSO_OTHER.contains(&inf) || matches!(inf, "være" | "have" | "dø") {
+        return None;
+    }
+    if let Some((_, p)) = VERBS.iter().find(|(i, _)| *i == inf) {
+        return Some(p.to_string());
+    }
+    is_ere_verb(inf).then(|| format!("{inf}r"))
+}
+
+/// Verbs made with -ere: analysere, randomisere, indikere. (Comparatives
+/// such as "hurtigere" and "billigere" end the same way.)
+fn is_ere_verb(word: &str) -> bool {
+    const ENDINGS: &[&str] = &[
+        "isere", "icere", "ificere", "ikere", "ulere", "inere", "tere", "dere", "sere", "nere",
+        "lere", "kere", "vere", "udere", "mere", "pere",
+    ];
+    /// Not verbs, or also something else.
+    const NOT: &[&str] = &[
+        "senere",
+        "yderligere",
+        "tidligere",
+        "nærmere",
+        "videre",
+        "flere",
+        "mere",
+        "værre",
+        "lettere",
+        "nemmere",
+        "pænere",
+        "renere",
+        "bredere",
+        "oftere",
+        "tættere",
+        "kortere",
+        "stærkere",
+        "svagere",
+        "dybere",
+        "blødere",
+        "hårdere",
+        "koldere",
+        "mildere",
+        "sundere",
+        "rundere",
+        "smallere",
+        "ringere",
+        "friskere",
+        "klogere",
+        "glattere",
+        "hvidere",
+        "lysere",
+        "mørkere",
+        "løsere",
+        "tykkere",
+        "tyndere",
+        "slankere",
+        "enklere",
+        "ædlere",
+        "simplere",
+        "dansere",
+        "kunstnere",
+        "partnere",
+        "designere",
+        "trænere",
+        "lærere",
+        "forskere",
+        "læsere",
+        "brugere",
+        "ledere",
+        "ydere",
+        "indere",
+        "medlemmere",
+        "løbere",
+        "varmere",
+        "langsommere",
+        "voldsommere",
+        "sammere",
+        "tommere",
+        "kønnere",
+        "sikrere",
+        "blankere",
+        "flinkere",
+        "smukkere",
+        "kvikkere",
+        "stejlere",
+        "dyrere",
+        "federe",
+        "mættere",
+        "slettere",
+        "tørrere",
+        "vådere",
+        "bedre",
+        "besværligere",
+        "ledigere",
+        "arbejdere",
+        "modstandere",
+        "udlændere",
+        "englændere",
+        "hollændere",
+        "islændere",
+        "spillere",
+        "handlere",
+        "udviklere",
+        "rejsere",
+        "vindere",
+        "sendere",
+        "hackere",
+        "bankere",
+        "musikere",
+        "politikere",
+        "teknikere",
+        "mekanikere",
+        "kritikere",
+        "alkoholikere",
+        "diabetikere",
+        "klinikere",
+        "statistikere",
+        "akademikere",
+        "matematikere",
+        "containere",
+        "computere",
+        "printere",
+        "scannere",
+        "routere",
+        "filtere",
+        "katetere",
+        "parametere",
+        "plastere",
+        "klistere",
+        "ministere",
+        "registere",
+    ];
+    word.chars().count() >= 8
+        && ENDINGS.iter().any(|e| word.ends_with(e))
+        && !NOT.contains(&word)
+        // Comparatives: -tigere, -ligere, -sommere, -ere of -ende.
+        && !word.ends_with("igere")
+        && !word.ends_with("sommere")
+        && !word.ends_with("ikere")
+        && !word.ends_with("holdere")
+        || matches!(
+            word,
+            "indikere"
+                | "estimere"
+                | "vurdere"
+                | "studere"
+                | "justere"
+                | "fungere"
+                | "variere"
+                | "eksistere"
+                | "kontrollere"
+                | "præsentere"
+                | "rapportere"
+                | "inkludere"
+        )
+}
+
+/// "patienter, der modtage" → "der modtager", "som indikere" → "som
+/// indikerer".
+fn relative_verbs(t: &Text, out: &mut Found) {
+    for w in 0..t.words.len() {
+        let a = &t.words[w];
+        if a.first || !matches!(a.lower.as_str(), "der" | "som") {
+            continue;
+        }
+        let Some(mut v) = t.next(w, 1) else { continue };
+        let mut at = w + 1;
+        // "der ikke modtage", "som ofte vise"
+        if matches!(
+            v.lower.as_str(),
+            "ikke" | "ofte" | "også" | "aldrig" | "altid" | "typisk" | "kun"
+        ) && let Some(n) = t.next(w, 2)
+        {
+            v = n;
+            at = w + 2;
+        }
+        let Some(pres) = present_of(&v.lower) else {
+            continue;
+        };
+        if wants_infinitive(t, at, 6) {
+            continue;
+        }
+        out.add(
+            v.start,
+            v.end,
+            GRAMMAR,
+            "da.present",
+            format!("After “{}”, use the present tense “{}”", a.text, pres),
+            vec![case_like(v.text, &pres)],
+        );
+    }
+}
+
+/// Verbs in -ere: "at analyserer" → "analysere", "vi analysere" →
+/// "analyserer", "Resultaterne indikere" → "indikerer".
+fn ere_verbs(t: &Text, out: &mut Found) {
+    for w in 1..t.words.len() {
+        let v = &t.words[w];
+        let Some(a) = t.prev(w) else { continue };
+        if v.text != v.lower {
+            continue;
+        }
+        if let Some(inf) = v.lower.strip_suffix('r')
+            && inf.ends_with("ere")
+            && is_ere_verb(inf)
+            && BEFORE_INFINITIVE.contains(&a.lower.as_str())
+        {
+            out.add(
+                v.start,
+                v.end,
+                GRAMMAR,
+                "da.infinitive",
+                format!("After “{}”, use the infinitive “{}”", a.text, inf),
+                vec![inf.to_string()],
+            );
+            continue;
+        }
+        let Some(pres) = present_of(&v.lower) else {
+            continue;
+        };
+        let pronoun = SUBJECTS.contains(&a.lower.as_str()) && is_ere_verb(&v.lower);
+        // A plural with "the" that opens the sentence is its subject.
+        let r = t.sentence_of(w);
+        let l = a.lower.as_str();
+        let opens = w == r.start + 1
+            || w == r.start + 2
+                && matches!(t.words[r.start].lower.as_str(), "disse" | "alle" | "begge");
+        let noun = opens
+            && l.chars().count() >= 7
+            && (l.ends_with("erne") || l.ends_with("ene") || l.ends_with("elsen"));
+        if !(pronoun || noun) || wants_infinitive(t, w, 5) {
+            continue;
+        }
+        out.add(
+            v.start,
+            v.end,
+            GRAMMAR,
+            "da.present",
+            format!("After “{}”, use the present tense “{}”", a.text, pres),
+            vec![pres],
+        );
+    }
+}
+
 const PREPOSITIONS: &[&str] = &[
     "med", "af", "til", "for", "om", "på", "hos", "mod", "fra", "uden", "over", "under", "efter",
     "mellem", "blandt", "imod", "omkring", "bag", "foran", "ved", "end",
@@ -330,6 +768,10 @@ fn object_pronouns(t: &Text, out: &mut Found) {
                 matches!(n.lower.as_str(), "og" | "eller" | "selv" | "alle" | "begge")
             });
         if !ends {
+            continue;
+        }
+        // "de(t) valgte afsnit"
+        if t.after(w).is_some_and(|a| a.text == "(") {
             continue;
         }
         out.add(

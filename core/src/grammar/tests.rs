@@ -362,6 +362,110 @@ fn danish_finds() {
 }
 
 #[test]
+fn danish_words_split_in_two() {
+    let da = |t, a, s| has("da", t, "da.split", a, s);
+    da(
+        "Hver patient gruppe blev fulgt.",
+        "patient gruppe",
+        "patientgruppe",
+    );
+    da(
+        "Patient grupperne var ens.",
+        "Patient grupperne",
+        "Patientgrupperne",
+    );
+    da(
+        "Vi lavede en spørgeskema undersøgelse.",
+        "spørgeskema undersøgelse",
+        "spørgeskemaundersøgelse",
+    );
+    da(
+        "Alle behandlings forløb blev set.",
+        "behandlings forløb",
+        "behandlingsforløb",
+    );
+    da(
+        "Det er en stor risiko faktor.",
+        "risiko faktor",
+        "risikofaktor",
+    );
+    da(
+        "Et population studie viste det.",
+        "population studie",
+        "populationsstudie",
+    );
+    da("Hans blod tryk var højt.", "blod tryk", "blodtryk");
+    da(
+        "Vi går, med mindre det regner.",
+        "med mindre det",
+        "medmindre det",
+    );
+}
+
+#[test]
+fn danish_present_tense() {
+    let p = |t, a, s| has("da", t, "da.present", a, s);
+    p(
+        "Patienter, der modtage behandling, lever længere.",
+        "modtage",
+        "modtager",
+    );
+    p("Tal, som ikke indgå i analysen.", "indgå", "indgår");
+    p("Resultaterne indikere en effekt.", "indikere", "indikerer");
+    p(
+        "Disse studier er små. Undersøgelserne medføre det samme.",
+        "medføre",
+        "medfører",
+    );
+    p(
+        "I dag analysere vi data, og vi randomisere patienterne.",
+        "randomisere",
+        "randomiserer",
+    );
+    has(
+        "da",
+        "For at analyserer data.",
+        "da.infinitive",
+        "analyserer",
+        "analysere",
+    );
+    has(
+        "da",
+        "Vi vil randomiserer dem.",
+        "da.infinitive",
+        "randomiserer",
+        "randomisere",
+    );
+}
+
+#[test]
+fn danish_articles_and_phrases() {
+    let da = |t, r, a, s| has("da", t, r, a, s);
+    da("Vi lavede en studie.", "da.article", "en", "et");
+    da("Dette undersøgelse er ny.", "da.article", "Dette", "Denne");
+    da("Et analyse af data.", "da.article", "Et", "En");
+    da("Tag én af gangen.", "da.phrase", "af gangen", "ad gangen");
+    da(
+        "Den ligger vægt på det.",
+        "da.phrase",
+        "ligger vægt på",
+        "lægger vægt på",
+    );
+    da(
+        "Den er større ind før.",
+        "da.phrase",
+        "større ind",
+        "større end",
+    );
+    da(
+        "Vi kom ihenhold til loven.",
+        "da.spacing",
+        "ihenhold",
+        "i henhold",
+    );
+}
+
+#[test]
 fn danish_stays_quiet() {
     for t in [
         "Når han kommer, går vi.",
@@ -388,6 +492,23 @@ fn danish_stays_quiet() {
         "Vi har lagt mærke til, at prøver tager tid.",
         "Lad os se på det. Vil du se det?",
         "De vise mænd kom med gaver, og de få deltagere svarede.",
+        // Words that belong apart.
+        "Dokumentets størrelse og patientens forløb blev vurderet.",
+        "En behandlings effekt afhænger af dosis.",
+        "Vi gav patienter data om et antal patienter og en gruppe patienter.",
+        "Den ene gruppe fik medicin, og kontrol af data er vigtig.",
+        // An infinitive is right here.
+        "Der kan være tal, der skal analysere sig selv.",
+        "Vi lod computeren vurdere det, og der må ikke modtage nogen noget.",
+        "Vi ser patienterne modtage behandling.",
+        "Hurtigere og billigere metoder, der senere blev brugt.",
+        "Forskere som diabetikere og klinikere deltog.",
+        // Articles that go with a later noun.
+        "Vi brugte en resultat- og procesmodel samt en niveau 3-overskrift.",
+        "Det tog 5 min interval for interval.",
+        "Den er større ind mod kysten.",
+        "Hen ad vejen gik det bedre, og vi tog to ad gangen.",
+        "Ifølge lægen, eller i følge andre, er det indimellem svært.",
         "",
     ] {
         clean("da", t);
