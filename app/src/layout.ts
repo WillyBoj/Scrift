@@ -93,6 +93,8 @@ type Resolved = Required<Look>;
 type Hooks = {
   /** Typeset again and save, after a change. */
   changed: () => Promise<void>;
+  /** Layout → Columns → Choose for each section…. */
+  sectionColumns: () => void;
   status: (text: string, action?: { label: string; run: () => void }) => void;
 };
 
@@ -124,6 +126,11 @@ export function setupLayout(h: Hooks) {
     sel.addEventListener("change", () => {
       if (!layout) return;
       const key = sel.dataset.layout as keyof Layout;
+      if (key === "columns" && sel.value === "sections") {
+        sel.value = String(layout.columns);
+        hooks.sectionColumns();
+        return;
+      }
       let value: unknown = sel.value;
       if (sel.hasAttribute("data-number")) value = Number(sel.value);
       if (sel.hasAttribute("data-bool")) value = sel.value === "true";

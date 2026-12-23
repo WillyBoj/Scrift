@@ -10,8 +10,9 @@ use std::fmt::Write;
 
 use serde_json::Value;
 
+use crate::columns;
 use crate::language;
-use crate::layout::Layout;
+use crate::layout::{COLUMN_GAP, Layout};
 use crate::numbering::{self, Kind, Numbers, Part, Target};
 
 /// The document's bibliography, if one is linked.
@@ -67,7 +68,14 @@ struct Ctx {
     /// The list of abbreviations with English and with Danish explanations,
     /// if the document prints one.
     abbreviations: [Vec<(String, String)>; 2],
+    /// The document's settings; `columns` is that of the section being
+    /// written.
     layout: Layout,
+    /// The number of columns of each of the document's own blocks.
+    columns: Vec<u8>,
+    /// The number of columns of a reference list the user has not placed,
+    /// if there is one.
+    references_columns: Option<u8>,
 }
 
 thread_local! {
@@ -118,6 +126,8 @@ pub fn to_typst_with(doc: &Value, options: &Options) -> String {
                 Default::default()
             },
             layout: layout.clone(),
+            columns: columns::of_blocks(children(doc), &layout, bibliography),
+            references_columns: bibliography.then_some(layout.columns),
         }
     });
 
@@ -125,6 +135,7 @@ pub fn to_typst_with(doc: &Value, options: &Options) -> String {
     let blocks = children(doc);
 
     write_metadata(&mut out, blocks, &layout);
+    write_columns_of(&mut out, 0);
 
     // A title page holds the title and what follows it, up to the first
     // Heading 1, contents list or page break.
@@ -146,6 +157,7 @@ pub fn to_typst_with(doc: &Value, options: &Options) -> String {
                             | "abbreviationList"
                             | "pageBreak"
                             | "bibliography"
+                            | "partStart"
                     ) || (node_type(b) == "heading"
                         && b["attrs"]["level"].as_u64().unwrap_or(1) == 1)
                 })
@@ -184,6 +196,7 @@ pub fn to_typst_with(doc: &Value, options: &Options) -> String {
             .replacen(BIB_PLACEHOLDER, &code, 1)
             .replace(BIB_PLACEHOLDER, "");
     } else if !code.is_empty() {
+        write_columns(&mut out, layout.columns);
         let _ = writeln!(out, "\n{code}");
     }
     out
@@ -346,8 +359,22 @@ fn write_top(out: &mut String, blocks: &[Value], first: usize, markers: bool) {
         if i > 0 {
             out.push('\n');
         }
+        let part = Part::of(&blocks[i]);
+        if part.is_some() {
+            write_references_before_mark(out);
+        }
+        write_columns_of(out, first + i);
         if markers {
             let _ = writeln!(out, "#metadata({}) <td-block>", first + i);
+        }
+        let done = CTX.with(|c| {
+            let c = c.borrow();
+            let next = &c.columns[(first + i).min(c.columns.len())..];
+            columns::break_is_done(&blocks[i..], next, 0)
+        });
+        if done {
+            i += 1;
+            continue;
         }
         if beside(&blocks[i], blocks.get(i + 1)) {
             if markers {
@@ -357,7 +384,7 @@ fn write_top(out: &mut String, blocks: &[Value], first: usize, markers: bool) {
             i += 2;
             continue;
         }
-        if let Some(part) = Part::of(&blocks[i]) {
+        if let Some(part) = part {
             write_part_start(out, &blocks[i], part);
             i += 1;
             continue;
@@ -387,21 +414,50 @@ fn write_blocks(out: &mut String, blocks: &[Value], indent: usize) {
     }
 }
 
+/// The reference list belongs to the main text, unless placed elsewhere: it
+/// goes before the first supplement or appendix mark.
+fn write_references_before_mark(out: &mut String) {
+    let (here, columns) = CTX.with(|c| {
+        let c = c.borrow();
+        (
+            c.numbers.part == Part::Main && !c.places_bibliography && c.bib_keys.is_some(),
+            c.references_columns,
+        )
+    });
+    if here {
+        if let Some(n) = columns {
+            write_columns(out, n);
+        }
+        let _ = writeln!(out, "{BIB_PLACEHOLDER}\n");
+    }
+}
+
+/// Sets the number of columns block `i` of the document has.
+fn write_columns_of(out: &mut String, i: usize) {
+    if let Some(n) = CTX.with(|c| c.borrow().columns.get(i).copied()) {
+        write_columns(out, n);
+    }
+}
+
+/// From here on the pages have `n` columns. Typst starts a new page, unless
+/// this one is still empty.
+fn write_columns(out: &mut String, n: u8) {
+    let before = CTX.with(|c| std::mem::replace(&mut c.borrow_mut().layout.columns, n));
+    if before == n {
+        return;
+    }
+    let _ = writeln!(out, "#set page(columns: {n})");
+    if n > 1 {
+        let _ = writeln!(out, "#set columns(gutter: {COLUMN_GAP})");
+    }
+}
+
 /// "Supplement starts here" or "Appendices start here": a new page, a title
 /// if there is one, and everything numbered from the start again (see
 /// [`numbering`]). The rules hold for the rest of the document.
 fn write_part_start(out: &mut String, block: &Value, part: Part) {
     let attrs = &block["attrs"];
-    let (first_mark, places) = CTX.with(|c| {
-        let mut c = c.borrow_mut();
-        let first = c.numbers.part == Part::Main;
-        c.numbers.start(part);
-        (first, c.places_bibliography)
-    });
-    // The reference list belongs to the main text, unless placed elsewhere.
-    if first_mark && !places && CTX.with(|c| c.borrow().bib_keys.is_some()) {
-        let _ = writeln!(out, "{BIB_PLACEHOLDER}\n");
-    }
+    CTX.with(|c| c.borrow_mut().numbers.start(part));
     if attrs["newPage"].as_bool() != Some(false) && !SKIP_BREAK.with(|s| s.replace(false)) {
         let _ = writeln!(out, "#pagebreak(weak: true)");
     }

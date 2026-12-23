@@ -38,6 +38,7 @@ import { english, ignoreIssue, ignoreRule, ignoreWord, loadProofing, onProofingC
 import { SpellCheck, changeDictionary, configureSpelling, dictionaryWords, loadDictionary, misspellingAt, misspellingMessage, onNativeSpelling, suggestions, usingNativeSpelling } from "./spell";
 import { LANGUAGES, PartLanguage, languageAtCursor, rangeLanguage, sectionScope, selectionScope, setLanguage, type Lang, type Scope } from "./language";
 import { AbbreviationCheck, AbbreviationList, abbreviationIssueAt, abbreviationsDialog, configureAbbreviations, ignoreAbbreviation } from "./abbreviations";
+import { sectionColumnsDialog } from "./columns";
 import { PartStart, ScriftDocument, partAt, partDialog, selectPart } from "./parts";
 import { FindReplace, findNext, findState, replaceAll, replaceCurrent, scrollToCurrent, setSearch } from "./find";
 import { DRAG_TYPE, ImageLibrary, IMAGE_TYPES, importFile, isImageFile } from "./library";
@@ -1385,6 +1386,7 @@ listMenu($<HTMLButtonElement>("#btn-list-marker"), "bulletList", "marker", "Bull
 listMenu($<HTMLButtonElement>("#btn-list-numbering"), "orderedList", "numbering", "Numbering style", NUMBER_STYLES);
 
 setupLayout({
+  sectionColumns: () => sectionColumnsDialog(editor),
   changed: async () => {
     scheduleFlush();
     localMetaChanged();

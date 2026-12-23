@@ -436,6 +436,13 @@ export const HeadingLabels = Extension.create({
             parseHTML: (el) => el.hasAttribute("data-nocount"),
             renderHTML: (attrs) => (attrs.noCount ? { "data-nocount": "" } : {}),
           },
+          // The number of text columns of a Heading 1's section (columns.ts).
+          columns: {
+            default: null,
+            keepOnSplit: false,
+            parseHTML: (el) => Number(el.getAttribute("data-columns")) || null,
+            renderHTML: (attrs) => (attrs.columns ? { "data-columns": attrs.columns } : {}),
+          },
         },
       },
     ];

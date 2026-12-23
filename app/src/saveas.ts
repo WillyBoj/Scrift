@@ -6,6 +6,7 @@
 import type { Editor } from "@tiptap/core";
 import { invoke } from "@tauri-apps/api/core";
 import { save } from "@tauri-apps/plugin-dialog";
+import { columnsAt } from "./columns";
 import { targetName, targets } from "./references";
 import { button, dialog, field, select } from "./ui";
 
@@ -69,7 +70,7 @@ export function saveFigureDialog(editor: Editor, pos: number, opts: { file: stri
     opts.status(`Saving ${name}…`);
     try {
       const figure = editor.state.doc.nodeAt(pos)?.toJSON();
-      const out = await invoke<string>("save_figure_as", { figure, path, format: format.value, dpi: Number(dpi.value) });
+      const out = await invoke<string>("save_figure_as", { figure, path, format: format.value, dpi: Number(dpi.value), columns: columnsAt(editor, pos) });
       opts.status(`${name} saved as ${out}`);
     } catch (e) {
       opts.status(String(e), true);
@@ -106,7 +107,7 @@ export function saveTableDialog(editor: Editor, pos: number, opts: { file: strin
     d.close();
     try {
       const figure = editor.state.doc.nodeAt(pos)?.toJSON();
-      const out = await invoke<string>("save_table_as", { figure, path, format: format.value });
+      const out = await invoke<string>("save_table_as", { figure, path, format: format.value, columns: columnsAt(editor, pos) });
       opts.status(`${name} saved as ${out}`);
     } catch (e) {
       opts.status(String(e), true);

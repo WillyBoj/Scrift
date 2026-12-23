@@ -5,6 +5,7 @@
 
 import type { Editor } from "@tiptap/core";
 import { invoke } from "@tauri-apps/api/core";
+import { columnsAt } from "./columns";
 import { currentColumnPixels, findTableFigure, isDark } from "./tables";
 import { getFonts } from "./layout";
 
@@ -220,7 +221,7 @@ export function tableDesignDialog(editor: Editor) {
     timer = window.setTimeout(async () => {
       const mine = ++seq;
       try {
-        const svg = await invoke<string>("table_preview", { figure: previewFigure() });
+        const svg = await invoke<string>("table_preview", { figure: previewFigure(), columns: columnsAt(editor, found!.pos) });
         if (closed || mine !== seq) return;
         if (pictureUrl) URL.revokeObjectURL(pictureUrl);
         pictureUrl = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));

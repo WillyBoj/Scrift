@@ -22,6 +22,7 @@ use hayagriva::{
 };
 use serde_json::Value;
 
+use crate::columns;
 use crate::language;
 use crate::layout::{Layout, ResolvedStyle};
 use crate::numbering::{self, Kind, Numbers, Part, Target};
@@ -73,21 +74,29 @@ pub fn export(
     w.prerender_math(doc, rasterize);
 
     let blocks = children(doc);
-    for block in blocks {
-        if let Some(part) = Part::of(block) {
-            // The reference list belongs to the main text, unless placed
-            // elsewhere.
-            if !places_bibliography && !w.bib_written && !w.bib_items.is_empty() {
-                w.bibliography();
-            }
-            w.part_start(block, part);
+    let columns = columns::of_blocks(blocks, &layout, !w.bib_items.is_empty());
+    for (i, block) in blocks.iter().enumerate() {
+        let part = Part::of(block);
+        // The reference list belongs to the main text, unless placed
+        // elsewhere.
+        if part.is_some() && !places_bibliography && !w.bib_written && !w.bib_items.is_empty() {
+            w.set_columns(layout.columns);
+            w.bibliography();
+            w.skip_break = false;
+        }
+        w.set_columns(columns[i]);
+        if columns::break_is_done(blocks, &columns, i) {
             continue;
         }
-        w.block(block, rasterize);
+        match part {
+            Some(part) => w.part_start(block, part),
+            None => w.block(block, rasterize),
+        }
     }
     // A reference list is added at the end when something is cited and
     // no place was chosen for it, as in the PDF.
     if !w.bib_written && !w.bib_items.is_empty() {
+        w.set_columns(layout.columns);
         w.bibliography();
     }
     w.finish(options.title)
@@ -327,6 +336,10 @@ struct Writer<'a> {
     page_break_next: bool,
     /// The last id given to a tracked change.
     change_id: usize,
+    /// The number of columns of the section being written.
+    columns: u8,
+    /// A section with another number of columns is written.
+    any_section: bool,
 }
 
 impl<'a> Writer<'a> {
@@ -360,6 +373,8 @@ impl<'a> Writer<'a> {
             part_mark: COPY_MARK.into(),
             page_break_next: false,
             change_id: 0,
+            columns: layout.columns,
+            any_section: false,
         }
     }
 
@@ -419,7 +434,7 @@ impl<'a> Writer<'a> {
         let page = crate::layout::paper_cm(&self.layout.paper).0 * 566.93;
         let (l, r) = self.margins_lr();
         let width = page - l - r;
-        let cols = self.layout.columns.max(1) as f64;
+        let cols = self.columns.max(1) as f64;
         (width - (cols - 1.0) * 0.6 * CM) / cols
     }
 
@@ -2205,7 +2220,9 @@ impl<'a> Writer<'a> {
 
     // ---- The package ----
 
-    fn finish(self, title: &str) -> Result<Vec<u8>, String> {
+    /// The page setup of the section written last: paper, margins, header and
+    /// footer, columns.
+    fn section_setup(&self) -> String {
         let l = self.layout;
         let (w_cm, h_cm) = crate::layout::paper_cm(&l.paper);
         let (page_w, page_h) = (
@@ -2218,14 +2235,13 @@ impl<'a> Writer<'a> {
             "wide" => (3.0 * CM, 3.0 * CM),
             _ => (2.5 * CM, 2.5 * CM),
         };
-        let mut rels = self.rels.clone();
         let (header_slots, footer_slots) = l.page_slots();
         let has = |slots: &Vec<Vec<crate::layout::Part>>| slots.iter().any(|s| !s.is_empty());
         let header_rel = has(&header_slots).then(|| "rIdHeader1".to_string());
         let footer_rel = has(&footer_slots).then(|| "rIdFooter1".to_string());
         let mirror = l.mirror_even && (header_rel.is_some() || footer_rel.is_some());
-        let mut cols = if l.columns > 1 {
-            format!(r#"<w:cols w:num="{}" w:space="340"/>"#, l.columns)
+        let mut cols = if self.columns > 1 {
+            format!(r#"<w:cols w:num="{}" w:space="340"/>"#, self.columns)
         } else {
             String::new()
         };
@@ -2241,7 +2257,7 @@ impl<'a> Writer<'a> {
                 }
             );
         }
-        let sect = format!(
+        format!(
             r#"<w:sectPr>{}{}<w:pgSz w:w="{page_w}" w:h="{page_h}"/><w:pgMar w:top="{:.0}" w:right="{:.0}" w:bottom="{:.0}" w:left="{:.0}" w:header="709" w:footer="709" w:gutter="0"/>{cols}{}</w:sectPr>"#,
             header_rel
                 .as_ref()
@@ -2269,12 +2285,41 @@ impl<'a> Writer<'a> {
             mr,
             mb,
             ml,
-            if l.plain_first_page {
+            if l.plain_first_page && !self.any_section {
                 "<w:titlePg/>"
             } else {
                 ""
             },
-        );
+        )
+    }
+
+    /// From here on the pages have `n` columns: a section break, which in
+    /// Word starts a new page and holds the setup of what is before it.
+    fn set_columns(&mut self, n: u8) {
+        if self.columns == n {
+            return;
+        }
+        if !self.body.is_empty() {
+            let sect = self.section_setup();
+            let _ = write!(
+                self.body,
+                r#"<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>{sect}</w:pPr></w:p>"#
+            );
+            self.any_section = true;
+            self.skip_break = true;
+        }
+        self.columns = n;
+    }
+
+    fn finish(self, title: &str) -> Result<Vec<u8>, String> {
+        let l = self.layout;
+        let sect = self.section_setup();
+        let mut rels = self.rels.clone();
+        let (header_slots, footer_slots) = l.page_slots();
+        let has = |slots: &Vec<Vec<crate::layout::Part>>| slots.iter().any(|s| !s.is_empty());
+        let header_rel = has(&header_slots).then(|| "rIdHeader1".to_string());
+        let footer_rel = has(&footer_slots).then(|| "rIdFooter1".to_string());
+        let mirror = l.mirror_even && (header_rel.is_some() || footer_rel.is_some());
         let document = format!(
             r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>{}{sect}</w:body></w:document>"#,

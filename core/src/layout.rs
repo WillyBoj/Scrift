@@ -32,7 +32,7 @@ pub struct Layout {
     /// 1: paragraphs are no longer indented by default.
     #[serde(default)]
     pub version: u32,
-    /// 1–3.
+    /// 1–3. A section can have its own number (see `columns`).
     pub columns: u8,
     /// `1.1`, `1.1.`, `I.A.1`, `A.1` or `none`.
     pub numbering: String,
@@ -1061,6 +1061,9 @@ fn num(v: f64) -> String {
     s.trim_end_matches('0').trim_end_matches('.').to_string()
 }
 
+/// The gap between text columns.
+pub const COLUMN_GAP: &str = "1.6em";
+
 /// Width and height of a paper size in cm.
 pub fn paper_cm(paper: &str) -> (f64, f64) {
     match paper {
@@ -1116,7 +1119,7 @@ pub fn setup(layout: &Layout, lang: &str) -> String {
         footer_code(&l, da),
     );
     if l.columns > 1 {
-        let _ = writeln!(s, "#set columns(gutter: 1.6em)");
+        let _ = writeln!(s, "#set columns(gutter: {COLUMN_GAP})");
     }
 
     // Text and paragraphs

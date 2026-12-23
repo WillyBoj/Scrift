@@ -841,18 +841,14 @@ fn cv_fit(
 /// Typesets one table on its own for Table → Design…'s live preview, as
 /// it will look in the document. Returns SVG.
 #[tauri::command]
-fn table_preview(window: Window, state: State<AppState>, figure: Value) -> Result<String, String> {
+fn table_preview(
+    window: Window,
+    state: State<AppState>,
+    figure: Value,
+    columns: Option<u8>,
+) -> Result<String, String> {
     with_doc(&state, &window, |open| {
-        let layout = DocSettings::load(&open.folder)
-            .layout
-            .unwrap_or_default()
-            .sanitized();
-        let options = convert::Options {
-            lang: open.language.clone(),
-            bibliography: sync_bibliography(open),
-            layout,
-            markers: false,
-        };
+        let options = section_options(open, columns);
         let lang = open.language.clone();
         open.engine.table_preview(&figure, &options, &lang)
     })
@@ -1524,6 +1520,15 @@ fn convert_options(open: &mut OpenDoc) -> convert::Options {
     }
 }
 
+/// The same for something in a section with its own number of columns.
+fn section_options(open: &mut OpenDoc, columns: Option<u8>) -> convert::Options {
+    let mut options = convert_options(open);
+    if let Some(n) = columns {
+        options.layout.columns = n.clamp(1, 3);
+    }
+    options
+}
+
 /// Adds the extension of `ext` to a path that lacks it.
 fn with_ending(path: String, ext: &str, also: &[&str]) -> PathBuf {
     let mut p = PathBuf::from(path);
@@ -1566,6 +1571,7 @@ fn save_figure_as(
     path: String,
     format: String,
     dpi: Option<u32>,
+    columns: Option<u8>,
 ) -> Result<String, String> {
     let format = scrift_core::export::Format::parse(&format).ok_or("Unknown file type")?;
     let target = with_ending(
@@ -1578,7 +1584,7 @@ fn save_figure_as(
         },
     );
     with_doc(&state, &window, |open| {
-        let options = convert_options(open);
+        let options = section_options(open, columns);
         let figure = assets::apply_crops(&figure, &open.folder);
         let lang = open.language.clone();
         let bytes =
@@ -1598,11 +1604,12 @@ fn save_table_as(
     figure: Value,
     path: String,
     format: String,
+    columns: Option<u8>,
 ) -> Result<String, String> {
     let word = format == "docx";
     let target = with_ending(path, if word { "docx" } else { "pdf" }, &[]);
     with_doc(&state, &window, |open| {
-        let options = convert_options(open);
+        let options = section_options(open, columns);
         let lang = open.language.clone();
         let bytes = if word {
             let doc = json!({"type": "doc", "content": [figure]});

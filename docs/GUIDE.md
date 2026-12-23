@@ -234,6 +234,10 @@ you changed yourself stay when you switch.
   list are left out unless you say otherwise.
 - **In two or three columns**, set a figure or table to **Across all columns** to
   use the full width.
+- **Another number of columns in some sections**, such as a two-column report with
+  the appendices in one: click **Columns → Choose for each section…**. Every
+  Heading 1 is listed, and the supplement or appendices as a whole. A section
+  with another number of columns than the one before it starts on a new page.
 
 ### Table of contents
 

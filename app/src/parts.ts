@@ -7,6 +7,7 @@
 
 import { Node, mergeAttributes, type Editor } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
+import { columnsSelect, columnsText, ownColumns, sameAsDocument } from "./columns";
 import { quickButton } from "./quick";
 import { button, check, dialog, field, select, textInput } from "./ui";
 
@@ -36,6 +37,8 @@ export const PartStart = Node.create({
       // A heading without a number at the start; empty: none.
       title: { default: "" },
       newPage: { default: true },
+      // The number of text columns from here on; null: as the document.
+      columns: { default: null },
     };
   },
   parseHTML: () => [
@@ -43,7 +46,7 @@ export const PartStart = Node.create({
       tag: "div[data-part-start]",
       getAttrs: (el) => {
         const d = (el as HTMLElement).dataset;
-        return { kind: d.partStart === "appendix" ? "appendix" : "supplement", title: d.title ?? "", newPage: d.newPage !== "0" };
+        return { kind: d.partStart === "appendix" ? "appendix" : "supplement", title: d.title ?? "", newPage: d.newPage !== "0", columns: Number(d.columns) || null };
       },
     },
   ],
@@ -53,6 +56,7 @@ export const PartStart = Node.create({
       "data-part-start": node.attrs.kind,
       "data-title": node.attrs.title,
       "data-new-page": node.attrs.newPage ? "1" : "0",
+      ...(node.attrs.columns ? { "data-columns": node.attrs.columns } : {}),
       class: "part-start",
     }),
   ],
@@ -68,7 +72,7 @@ export const PartStart = Node.create({
         const pos = getPos();
         if (pos !== undefined) partDialog(editor, { pos });
       };
-      line.append(name, note, quickButton("Change", "Supplement or appendices, its title, and whether it starts on a new page", edit));
+      line.append(name, note, quickButton("Change", "Supplement or appendices, its title, its columns, and whether it starts on a new page", edit));
       const title = document.createElement("div");
       title.className = "part-title";
       dom.append(line, title);
@@ -76,7 +80,8 @@ export const PartStart = Node.create({
       const show = (n: typeof node) => {
         const [text, what] = TEXTS[n.attrs.kind as PartKind] ?? TEXTS.supplement;
         name.textContent = text;
-        note.textContent = what;
+        const columns = ownColumns(n);
+        note.textContent = columns ? `${columnsText(columns)}. ${what}` : what;
         title.textContent = n.attrs.title;
         title.hidden = !n.attrs.title;
       };
@@ -118,6 +123,7 @@ export function partDialog(editor: Editor, opts: { pos?: number; kind?: PartKind
     start,
   );
   const title = textInput(old ? old.attrs.title : defaultTitle(start, lang), "No title");
+  const columns = columnsSelect(old ? ownColumns(old) : null, sameAsDocument());
   const page = check("Start on a new page", old ? old.attrs.newPage !== false : true);
   let touched = !!old && old.attrs.title !== defaultTitle(start, lang);
   const explain = () => {
@@ -132,10 +138,10 @@ export function partDialog(editor: Editor, opts: { pos?: number; kind?: PartKind
     explain();
   });
   explain();
-  d.body.append(field("What starts here", kind), field("Title", title, "A heading without a number, such as “Supplementary material”. Leave it empty for none."), page.label);
+  d.body.append(field("What starts here", kind), field("Title", title, "A heading without a number, such as “Supplementary material”. Leave it empty for none."), field("Columns", columns, "Text columns from here on. Another number than before starts on a new page."), page.label);
 
   const save = () => {
-    const attrs = { kind: kind.value, title: title.value.trim(), newPage: page.input.checked };
+    const attrs = { kind: kind.value, title: title.value.trim(), newPage: page.input.checked, columns: columns.value ? Number(columns.value) : null };
     d.close();
     if (old) {
       const pos = opts.pos!;
@@ -168,7 +174,7 @@ export function partDialog(editor: Editor, opts: { pos?: number; kind?: PartKind
  * it (as when standing at the heading of the supplement), in place of an
  * empty paragraph, and otherwise after the block.
  */
-function insertPart(editor: Editor, attrs: { kind: string; title: string; newPage: boolean }) {
+function insertPart(editor: Editor, attrs: { kind: string; title: string; newPage: boolean; columns: number | null }) {
   const { state } = editor;
   const { $from } = state.selection;
   const part = state.schema.nodes.partStart.create(attrs);
