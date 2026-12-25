@@ -151,7 +151,6 @@ function onNextFrame(key: string, fn: () => void) {
 }
 
 let compileTimer: number | undefined;
-let compileSeq = 0;
 let exportSuggestion = "";
 let spellcheck = true;
 let previewVisible = true;
@@ -463,16 +462,37 @@ function showTrackState() {
   for (const c of ["acceptChange", "rejectChange"]) $<HTMLButtonElement>(`[data-cmd=${c}]`).disabled = !here;
 }
 
+/**
+ * What reads or writes the open document runs one at a time, in the order
+ * asked for. The commands work in the background, so without this an older
+ * text could be saved after a newer one.
+ */
+let lastTurn: Promise<unknown> = Promise.resolve();
+function inTurn<T>(job: () => Promise<T>): Promise<T> {
+  const run = lastTurn.then(job);
+  lastTurn = run.catch(() => {});
+  return run;
+}
+
+/** The typesetting that waits for its turn. It takes the text as it is when it starts, so one is enough. */
+let waiting: Promise<void> | null = null;
+
 /** Typesets the document (and shows the pages if the preview is visible). */
-async function compileNow() {
+function compileNow(): Promise<void> {
   window.clearTimeout(compileTimer);
+  waiting ??= inTurn(() => {
+    waiting = null;
+    return typeset();
+  });
+  return waiting;
+}
+
+async function typeset() {
   if (!hasDoc) return;
-  const seq = ++compileSeq;
   try {
     // Pages the preview already shows are not drawn or sent again.
     const result = await invoke<CompileResult & { dirty: boolean }>("compile", { doc: editor.getJSON(), pages: previewVisible, known: pageHashes });
     if (result.dirty) scheduleFlush();
-    if (seq !== compileSeq) return; // a newer compile has started
     if (result.ok) {
       const before = blockPositions.get(cursorBlock())?.[0];
       blockPositions = new Map(result.blocks.map(([i, page, y]) => [i, [page, y]]));
@@ -501,10 +521,9 @@ async function compileNow() {
 /** While the preview is hidden, only save: no typesetting at all. */
 async function saveOnly() {
   window.clearTimeout(compileTimer);
-  if (!hasDoc) return;
-  ++compileSeq;
   try {
-    const result = await invoke<{ words: number; dirty: boolean }>("save_document", { doc: editor.getJSON() });
+    const result = await inTurn(async () => (hasDoc ? invoke<{ words: number; dirty: boolean }>("save_document", { doc: editor.getJSON() }) : null));
+    if (!result) return;
     if (result.dirty) scheduleFlush();
     setStatus("Ready");
   } catch (e) {
@@ -1883,8 +1902,8 @@ async function exportPdf(chooseLocation = false, kind: ExportKind = "pdf") {
     const word = kind === "docx" || (path?.toLowerCase().endsWith(".docx") ?? false);
     if (kind === "pdfa") setStatus("Making the PDF/A…");
     const result = word
-      ? await invoke<ExportResult>("export_word", { doc: editor.getJSON(), path })
-      : await invoke<ExportResult>("export_pdf", { path, archival: kind === "pdfa" });
+      ? await inTurn(() => invoke<ExportResult>("export_word", { doc: editor.getJSON(), path }))
+      : await inTurn(() => invoke<ExportResult>("export_pdf", { path, archival: kind === "pdfa" }));
     if (chooseLocation && !word) exportSuggestion = result.path;
     const name = result.path.split(/[\\/]/).pop();
     const done = chooseLocation ? `Saved ${name}${kind === "pdfa" ? " (PDF/A)" : ""}` : `Saved ${name} in Downloads`;
@@ -2048,7 +2067,7 @@ function scheduleFlush() {
 async function syncText() {
   if (!hasDoc) return;
   window.clearTimeout(compileTimer);
-  await invoke("save_document", { doc: editor.getJSON() }).catch(() => {});
+  await inTurn(() => invoke("save_document", { doc: editor.getJSON() })).catch(() => {});
 }
 
 /** Writes the .scrift file now. */
@@ -2057,7 +2076,7 @@ async function flush() {
   if (!hasDoc) return;
   try {
     setSaveState("saving");
-    const saved = await invoke<Saved>("save_now");
+    const saved = await inTurn(() => invoke<Saved>("save_now"));
     currentFile = saved.file;
     showName(saved.name);
     setSaveState("saved");
@@ -2302,7 +2321,7 @@ async function saveAsDialog() {
   });
   if (!path) return;
   try {
-    const saved = await invoke<Saved>("save_as", { path });
+    const saved = await inTurn(() => invoke<Saved>("save_as", { path }));
     currentFile = saved.file;
     showName(saved.name);
     setSaveState("saved");
@@ -2316,7 +2335,7 @@ async function closeDocument() {
   await closeCollab();
   await syncText();
   window.clearTimeout(flushTimer);
-  await invoke("close_document").catch((e) => setStatus(String(e), true));
+  await inTurn(() => invoke("close_document")).catch((e) => setStatus(String(e), true));
   hasDoc = false;
   // Loading is not an edit: Undo must never take the document away.
   editor.chain().setMeta("addToHistory", false).setContent({ type: "doc", content: [{ type: "paragraph" }] }, { emitUpdate: false }).run();
@@ -2362,7 +2381,7 @@ setupUpdates({
     if (!hasDoc) return;
     await closeCollab();
     await syncText();
-    await invoke("save_now").catch(() => {});
+    await inTurn(() => invoke("save_now")).catch(() => {});
   },
   status: (t, err) => setStatus(t, err),
 });
@@ -2448,7 +2467,7 @@ void getCurrentWindow().onCloseRequested(async () => {
   if (!hasDoc) return;
   await closeCollab();
   await syncText();
-  await invoke("close_document").catch(() => {});
+  await inTurn(() => invoke("close_document")).catch(() => {});
 });
 
 // ---- Editing together ----

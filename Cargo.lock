@@ -4227,9 +4227,13 @@ dependencies = [
 name = "scrift-core"
 version = "0.1.0"
 dependencies = [
+ "base64 0.23.1",
  "chrono",
+ "comemo",
  "hayagriva",
+ "image",
  "quick-xml 0.42.0",
+ "rayon",
  "serde",
  "serde_json",
  "two-face",

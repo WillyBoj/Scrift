@@ -25,6 +25,7 @@ pub mod layout;
 pub mod locate;
 pub mod numbering;
 pub mod package;
+mod pictures;
 pub mod proofing;
 pub mod refs;
 pub mod starters;
@@ -68,6 +69,11 @@ pub fn local_time(secs: i64) -> String {
 /// would not show.
 pub(crate) fn page_svg(page: &typst_layout::Page) -> String {
     escape_addresses(typst_svg::svg(page, &typst_svg::SvgOptions::default()))
+}
+
+/// A page as SVG for the window, with smaller copies of large photos.
+fn screen_svg(page: &typst_layout::Page) -> String {
+    pictures::for_screen(page_svg(page), pictures::PREVIEW)
 }
 
 /// Escapes the values of the `href` attributes in an SVG from Typst, where
@@ -294,7 +300,7 @@ impl Engine {
             .pages()
             .first()
             .ok_or("The front page is empty")?;
-        Ok(page_svg(page))
+        Ok(screen_svg(page))
     }
 
     pub fn table_preview(
@@ -341,7 +347,7 @@ impl Engine {
             .pages()
             .first()
             .ok_or("The table is empty")?;
-        Ok(page_svg(page))
+        Ok(screen_svg(page))
     }
 
     /// The same as a PNG (for the Word copy), with its size in pixels at
@@ -426,9 +432,18 @@ impl Engine {
         }
     }
 
+    /// Lets go of what Typst has kept from earlier compiles and not used in
+    /// the last ten. To be called after each compile of a document that is
+    /// being written: without it every edit takes up more memory, several
+    /// megabytes each, for as long as the app is open.
+    pub fn forget_unused() {
+        comemo::evict(10);
+    }
+
     /// The pages for the live preview: each page's hash, and its SVG only
     /// when the preview does not have that page already (`known` holds the
     /// hashes it shows). Typing on page 12 of 30 redraws one page, not 30.
+    /// Large photos are smaller here than in the document (see `pictures`).
     pub fn preview_pages(compiled: &Compiled, known: &[String]) -> Vec<(String, Option<String>)> {
         compiled
             .document
@@ -437,7 +452,7 @@ impl Engine {
             .enumerate()
             .map(|(i, page)| {
                 let hash = format!("{:032x}", typst::utils::hash128(page));
-                let svg = (known.get(i) != Some(&hash)).then(|| page_svg(page));
+                let svg = (known.get(i) != Some(&hash)).then(|| screen_svg(page));
                 (hash, svg)
             })
             .collect()
@@ -617,7 +632,7 @@ impl Engine {
             .document
             .pages()
             .first()
-            .map(page_svg)
+            .map(|page| pictures::for_screen(page_svg(page), pictures::THUMBNAIL))
             .ok_or_else(|| "Nothing to show".to_string())
     }
 

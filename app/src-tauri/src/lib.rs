@@ -480,7 +480,7 @@ fn new_window(
 }
 
 /// Writes this window's document into its .scrift file now.
-#[tauri::command]
+#[tauri::command(async)]
 fn save_now(window: Window, state: State<AppState>) -> Result<documents::Saved, String> {
     with_doc(&state, &window, |doc| {
         let changed = doc.dirty;
@@ -620,7 +620,7 @@ struct SaveResult {
 }
 
 /// Saves without typesetting: used while the preview is hidden.
-#[tauri::command]
+#[tauri::command(async)]
 fn save_document(window: Window, state: State<AppState>, doc: Value) -> Result<SaveResult, String> {
     with_doc(&state, &window, |open| {
         save_json(open, &doc)?;
@@ -686,7 +686,7 @@ fn locate_click(
 /// Saves the document if it changed, converts it to Typst and compiles it.
 /// With `pages`, also returns the preview pages (skipped when the preview
 /// is hidden and only an export is wanted).
-#[tauri::command]
+#[tauri::command(async)]
 fn compile(
     window: Window,
     state: State<AppState>,
@@ -742,6 +742,7 @@ fn compile(
         },
     };
     open.last_source = source;
+    Engine::forget_unused();
     Ok(result)
 }
 
@@ -781,7 +782,7 @@ struct CvFit {
     fits: bool,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn cv_fit(
     window: Window,
     state: State<AppState>,
@@ -834,7 +835,7 @@ fn cv_fit(
 
 /// Typesets one table on its own for Table → Design…'s live preview, as
 /// it will look in the document. Returns SVG.
-#[tauri::command]
+#[tauri::command(async)]
 fn table_preview(
     window: Window,
     state: State<AppState>,
@@ -850,7 +851,7 @@ fn table_preview(
 
 /// The typeset front page (Insert → Front page), as SVG, for the live
 /// preview.
-#[tauri::command]
+#[tauri::command(async)]
 fn front_page_preview(
     window: Window,
     state: State<AppState>,
@@ -1010,13 +1011,13 @@ fn import_figure_bytes(
 }
 
 /// Lists the images in the document's library.
-#[tauri::command]
+#[tauri::command(async)]
 fn list_assets(window: Window, state: State<AppState>) -> Result<Vec<assets::AssetInfo>, String> {
     with_doc(&state, &window, |doc| Ok(assets::list(&doc.folder)))
 }
 
 /// A thumbnail of an image as SVG, rendered by Typst (works for PDFs too).
-#[tauri::command]
+#[tauri::command(async)]
 fn asset_thumbnail(window: Window, state: State<AppState>, name: String) -> Result<String, String> {
     assets::check_name(&name)?;
     with_doc(&state, &window, |doc| {
@@ -1157,7 +1158,7 @@ fn resolved_styles(
 
 // ---- Editing together (M5c) ----
 
-#[tauri::command]
+#[tauri::command(async)]
 fn collab_status(window: Window, state: State<AppState>) -> Result<collab::Status, String> {
     with_doc(&state, &window, |doc| {
         let status = collab::status(&doc.file, &doc.folder);
@@ -1207,7 +1208,7 @@ fn collab_read_local(window: Window, state: State<AppState>) -> Result<Option<St
 }
 
 /// Writes this PC's presence; lists the others' change files and who is here.
-#[tauri::command]
+#[tauri::command(async)]
 fn collab_scan(
     window: Window,
     state: State<AppState>,
@@ -1230,7 +1231,7 @@ fn collab_leave(window: Window, state: State<AppState>) -> Result<(), String> {
 }
 
 /// Copies figures both ways; returns those that arrived.
-#[tauri::command]
+#[tauri::command(async)]
 fn collab_sync_assets(window: Window, state: State<AppState>) -> Result<Vec<String>, String> {
     with_doc(&state, &window, |doc| {
         let arrived = collab::sync_assets(&doc.file, &doc.folder)?;
@@ -1762,7 +1763,7 @@ fn read_signature_file(path: String) -> Result<SavedSignature, String> {
 
 /// A figure typeset on its own, as SVG, for the figure panel composer's
 /// live preview.
-#[tauri::command]
+#[tauri::command(async)]
 fn figure_preview(window: Window, state: State<AppState>, figure: Value) -> Result<String, String> {
     with_doc(&state, &window, |open| {
         let options = convert_options(open);
