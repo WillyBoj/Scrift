@@ -9,6 +9,7 @@ import { Extension, Node, mergeAttributes, type Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { blockLanguage, ownLanguage } from "./language";
 import { openQuickTool, quickButton } from "./quick";
+import { inMenu, select } from "./ui";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -471,19 +472,23 @@ function outlineNode(name: string, title: () => string, body: (editor: Editor, d
         list.className = "outline-list";
         dom.append(head, list);
         let current = node;
+        // Made once and left in place, so a redraw doesn't close it.
+        let depth: HTMLSelectElement | null = null;
+        if (name === "tableOfContents") {
+          const sel = select([1, 2, 3, 4].map((d) => [String(d), `${d} level${d > 1 ? "s" : ""}`]), String(current.attrs.depth));
+          sel.title = "How many heading levels to list";
+          sel.addEventListener("mousedown", (e) => e.stopPropagation());
+          sel.addEventListener("change", () => {
+            const pos = typeof getPos === "function" ? getPos() : undefined;
+            if (pos !== undefined) editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, { depth: Number(sel.value) }));
+          });
+          depth = sel;
+          head.append(sel);
+        }
         const draw = () => {
-          head.replaceChildren(title());
-          if (name === "tableOfContents") {
-            const sel = document.createElement("select");
-            sel.title = "How many heading levels to list";
-            for (const d of [1, 2, 3, 4]) sel.append(new Option(`${d} level${d > 1 ? "s" : ""}`, String(d), false, d === current.attrs.depth));
-            sel.addEventListener("mousedown", (e) => e.stopPropagation());
-            sel.addEventListener("change", () => {
-              const pos = typeof getPos === "function" ? getPos() : undefined;
-              if (pos !== undefined) editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, { depth: Number(sel.value) }));
-            });
-            head.append(sel);
-          }
+          for (const el of [...head.childNodes]) if (el !== depth) el.remove();
+          head.prepend(title());
+          if (depth && depth.value !== String(current.attrs.depth)) depth.value = String(current.attrs.depth);
           if (name === "bibliography") {
             head.append(quickButton("Manage references", "Open the reference library: see, add and edit the references", () => openQuickTool({ tool: "manageRefs" })));
           }
@@ -511,7 +516,7 @@ function outlineNode(name: string, title: () => string, body: (editor: Editor, d
             draw();
             return true;
           },
-          stopEvent: (e) => e.target instanceof HTMLSelectElement || e.target instanceof HTMLButtonElement,
+          stopEvent: (e) => inMenu(e.target) || e.target instanceof HTMLButtonElement,
           ignoreMutation: () => true,
           destroy: () => {
             editor.off("update", onUpdate);

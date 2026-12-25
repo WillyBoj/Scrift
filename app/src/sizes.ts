@@ -2,7 +2,7 @@
 // "Other size…", a share of the text width or a width in centimetres. The
 // widths are read by core/src/convert.rs.
 
-import { button, dialog, field, numberInput, select } from "./ui";
+import { button, dialog, field, numberInput, select, setChoices } from "./ui";
 
 /** The value of the "Other size…" item. It is never stored. */
 export const OTHER = "other";
@@ -32,8 +32,7 @@ export function fillWidths(menu: HTMLSelectElement, choices: [string, string][],
   const items = [...choices];
   if (!items.some(([v]) => v === value)) items.push([value, sizeName(value)]);
   items.push([OTHER, "Other size…"]);
-  menu.replaceChildren(...items.map(([v, label]) => new Option(label, v, false, v === value)));
-  menu.value = value;
+  setChoices(menu, items, value);
 }
 
 /** "8.5cm" → "8.5 cm", "60" and "60%" → "60%". */

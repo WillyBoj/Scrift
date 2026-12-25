@@ -97,6 +97,21 @@ export function select(options: [string, string][], value: string) {
   return s;
 }
 
+/**
+ * Sets a menu's choices and value. The choices are rebuilt only when they
+ * differ: rebuilding them would disturb a menu that is open.
+ */
+export function setChoices(menu: HTMLSelectElement, choices: [string, string][], value: string) {
+  const same = menu.options.length === choices.length && choices.every(([v, t], i) => menu.options[i].value === v && menu.options[i].text === t);
+  if (!same) menu.replaceChildren(...choices.map(([v, t]) => new Option(t, v)));
+  if (menu.value !== value) menu.value = value;
+}
+
+/** Whether an event is on a menu or on one of the choices in its open list. */
+export function inMenu(target: EventTarget | null) {
+  return target instanceof Element && !!target.closest("select");
+}
+
 /** A number input with its unit after it. */
 export function withUnit(input: HTMLElement, unit: string) {
   const wrap = document.createElement("span");

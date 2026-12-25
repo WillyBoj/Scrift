@@ -315,6 +315,19 @@ button.small { padding: 2px 8px; font-size: 12px; min-width: 0; }
   content: attr(data-placeholder); color: var(--p-placeholder); float: left; height: 0; pointer-events: none;
 }
 .tiptap button, .tiptap select { color: var(--p-text); background: #fff; border-color: var(--p-border); color-scheme: light; }
+/* Menus on the boxes in the text open as part of the page, above every other
+   box, not as a separate system window. Older webviews keep the system's list. */
+@supports (appearance: base-select) {
+  .tiptap select, .tiptap select::picker(select) { appearance: base-select; }
+  .tiptap select { display: inline-flex; align-items: center; gap: 6px; min-height: 0; min-width: 0; line-height: 1.4; }
+  .tiptap select::picker-icon { content: ""; width: 5px; height: 5px; margin: -3px 2px 0 auto; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  .tiptap select::picker(select) {
+    margin: 3px 0; padding: 4px; color: var(--p-text); background: #fff; border: 1px solid var(--p-border); border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); cursor: default;
+  }
+  .tiptap select option { min-height: 0; padding: 4px 10px 4px 6px; gap: 6px; border-radius: 5px; white-space: nowrap; }
+  .tiptap select option:hover, .tiptap select option:focus-visible { background: var(--p-header); outline: none; }
+}
 
 .tiptap .page-break { margin: 1.2em 0; border-top: 1px dashed #bdb6ae; text-align: center; height: 0; user-select: none; }
 .tiptap .page-break::after {

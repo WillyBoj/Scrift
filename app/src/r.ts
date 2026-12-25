@@ -22,7 +22,7 @@ import { getLayout, saveLayout } from "./layout";
 import { keyText } from "./platform";
 import { quickButton } from "./quick";
 import { NO_TRACK } from "./trackchanges";
-import { button, check, dialog, section } from "./ui";
+import { button, check, dialog, section, inMenu, setChoices } from "./ui";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -897,7 +897,7 @@ export const RBlock = Node.create({
       dom.append(head, content, foot);
 
       head.addEventListener("mousedown", (e) => {
-        if (e.target instanceof HTMLButtonElement || e.target instanceof HTMLSelectElement || (e.target as Element).closest("button")) return;
+        if (e.target instanceof HTMLButtonElement || inMenu(e.target) || (e.target as Element).closest("button")) return;
         const at = pos();
         if (at === undefined) return;
         e.preventDefault();
@@ -938,13 +938,8 @@ export const RBlock = Node.create({
                   ? "Not run yet"
                   : "";
         state.title = f === "stale" ? "The code, a block above it or a data file has changed since these results were made. Run it again." : "";
-        code.replaceChildren(
-          new Option(byDefault ? "Default (code shown)" : "Default (code hidden)", ""),
-          new Option("Show code", "show"),
-          new Option("Hide code", "hide"),
-        );
-        code.value = current.attrs.code;
-        plots.value = current.attrs.size;
+        setChoices(code, [["", byDefault ? "Default (code shown)" : "Default (code hidden)"], ["show", "Show code"], ["hide", "Hide code"]], current.attrs.code);
+        if (plots.value !== current.attrs.size) plots.value = current.attrs.size;
         plots.hidden = !hasPlot;
 
         const parts: HTMLElement[] = [];

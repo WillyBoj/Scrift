@@ -8,6 +8,7 @@ import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { drawingPicture, openDrawingEditor, parseDrawing } from "./drawing";
 import { FIGURE_WIDTHS, OTHER, fillWidths, sizeDialog } from "./sizes";
 import { openQuickTool, quickButton } from "./quick";
+import { inMenu } from "./ui";
 // Brings the heading and paragraph commands into the type definitions.
 import type {} from "@tiptap/extension-heading";
 import type {} from "@tiptap/extension-paragraph";
@@ -263,7 +264,7 @@ export const Figure = Node.create({
       // Clicking the bar selects the whole figure, as clicking an image in
       // Word does: then it can be cut, copied, deleted or dragged.
       header.addEventListener("mousedown", (e) => {
-        if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLButtonElement) return;
+        if (inMenu(e.target) || e.target instanceof HTMLButtonElement) return;
         const pos = typeof getPos === "function" ? getPos() : undefined;
         if (pos === undefined) return;
         e.preventDefault();
@@ -363,7 +364,7 @@ export const Figure = Node.create({
           const own = parseDrawing(n.attrs.drawing)?.w ?? 0;
           art.style.width = n.attrs.enlarge === "yes" ? `min(100%, ${room})` : `min(100%, ${room}, ${Math.round(own * 1.333)}px)`;
         }
-        placement.value = n.attrs.placement;
+        if (placement.value !== n.attrs.placement) placement.value = n.attrs.placement;
       };
       show(node);
       void loadThumb();
@@ -384,11 +385,14 @@ export const Figure = Node.create({
         // The editor leaves the controls and clicks on the bar to the
         // figure (dragging the figure is still handled by the editor).
         stopEvent: (e) =>
-          e.target instanceof HTMLSelectElement ||
+          inMenu(e.target) ||
           e.target instanceof HTMLButtonElement ||
           (picture.contains(e.target as globalThis.Node) && e.type !== "dragstart") ||
           (header.contains(e.target as globalThis.Node) && (e.type === "mousedown" || e.type === "mouseup" || e.type === "click")),
-        ignoreMutation: (m) => !caption.contains(m.target),
+        // The card sets the caption's language itself. Read as an edit, that
+        // made the editor build the figure again, which loaded its pictures
+        // and set the language again, without end.
+        ignoreMutation: (m) => !caption.contains(m.target) || (m.type === "attributes" && m.target === caption),
         destroy: () => {
           document.removeEventListener("scrift:thumbnails", loadThumb);
           if (thumbUrl) URL.revokeObjectURL(thumbUrl);
