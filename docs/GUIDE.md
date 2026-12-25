@@ -183,7 +183,8 @@ Serif 4 and Source Sans 3 come with Scrift.
 
 Select some words and press **Ctrl+K**. A link can go to a web page, an e-mail
 address, or a heading, figure, table or box in the document. Click a link to
-open, edit or remove it. Links also work in the PDF and in Word.
+open, edit or remove it. Links also work in the PDF and in Word, where they are
+blue and underlined, unless you gave the words a colour of their own.
 
 ### Footnotes
 
