@@ -2404,7 +2404,8 @@ $("#bs-versions").addEventListener("click", () => {
 
 // ---- Help and the user's own words ----
 
-$("#bs-help").addEventListener("click", () => helpDialog(setStatus));
+for (const id of ["#bs-help", "#btn-help"]) $(id).addEventListener("click", () => helpDialog(setStatus));
+$("#bs-formats").addEventListener("click", () => helpDialog(setStatus, "file-formats"));
 
 void loadDictionary();
 window.addEventListener("focus", () => void loadDictionary());

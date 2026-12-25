@@ -20,6 +20,7 @@
         <button id="save-state" class="save-state" hidden></button>
         <span id="people" class="people" hidden></span>
       </div>
+      <button id="btn-help" class="title-btn" aria-label="Help" title="Help: search for how something works (F1)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.2"/></svg></button>
       <button id="btn-theme" class="pill" title="Appearance: light or dark, and the colour of the app">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
         <span id="theme-label">System</span>
@@ -159,7 +160,7 @@
         </div>
         <div class="group">
           <div class="group-body">
-            <button data-cmd="figure" class="rb" title="Insert a PDF, SVG or PNG figure (Ctrl+Shift+F), or drag a file into the text"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Figure</button>
+            <button data-cmd="figure" class="rb" title="Insert a figure: PDF, SVG, PNG, JPG, GIF or WebP (Ctrl+Shift+F). You can also drag a file into the text"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Figure</button>
             <button data-cmd="figurePanels" class="rb" title="Several figures in one numbered figure, in a grid with panel letters A, B, C (Figure 2B)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="18" height="8" rx="1"/><path d="M5 5.5h1.5M15 5.5h1.5M5 15.5h1.5"/></svg>Figure panels</button>
             <button data-cmd="drawing" class="rb" title="Draw a flowchart or diagram, such as a STROBE or CONSORT participant flow"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="5" rx="1"/><rect x="2.5" y="16.5" width="8" height="5" rx="1"/><rect x="13.5" y="16.5" width="8" height="5" rx="1"/><path d="M12 7.5v5M6.5 16.5v-4h11v4"/></svg>Drawing</button>
             <button data-cmd="library" class="rb" title="Show the images in this document"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><path d="M17 14v6M14 17h6"/></svg>Image library</button>
@@ -458,7 +459,7 @@
       <nav class="bs-menu">
         <button id="bs-back" class="bs-back" title="Back to the document (Esc)">← Back</button>
         <button id="bs-new" title="A new document (Ctrl+N)">New document</button>
-        <button id="bs-open" title="Ctrl+O">Open</button>
+        <button id="bs-open" title="A Scrift (.scrift), Word (.docx) or LaTeX (.tex, .zip) document (Ctrl+O)">Open</button>
         <button id="bs-info" class="needs-doc" title="Title, authors and keywords for the PDF and Word copy; facts about the file; Inspect before sharing">Info</button>
         <button id="bs-versions" class="needs-doc" title="Earlier versions of this document: what changed, restore one; and backup copies as Scrift, PDF or Word">Version history</button>
         <button id="bs-save" class="needs-doc" title="Ctrl+S">Save</button>
@@ -467,7 +468,7 @@
         <div class="bs-sep"></div>
         <button id="bs-new-cv" title="A résumé made by filling in a form, exported as a PDF. For anything you write, use New document.">New CV (a form)</button>
         <div class="bs-sep"></div>
-        <button id="bs-help" title="Keyboard shortcuts and the user guide (F1)">Help</button>
+        <button id="bs-help" title="Search for how something works, and the keyboard shortcuts (F1)">Help</button>
         <button id="bs-about" title="Version, and look for updates">About &amp; updates</button>
       </nav>
       <section class="bs-main bs-info-page" id="bs-info-page" hidden></section>
@@ -477,8 +478,9 @@
         <p class="bs-lead">Each document is one <b>.scrift</b> file. Keep it in OneDrive and open it on any PC, like a Word file. Each document opens in its own window.</p>
         <div class="bs-actions">
           <button id="bs-new-big" class="bs-card bs-main-card"><b>New document</b><span>For everything you write: papers, reports, letters, notes. A page to type on, as in Word.</span></button>
-          <button id="bs-open-big" class="bs-card"><b>Open</b><span>A .scrift file, or a Word or LaTeX document to convert</span></button>
+          <button id="bs-open-big" class="bs-card"><b>Open</b><span>A Scrift document (.scrift), or one to convert from Word (.docx) or LaTeX (.tex, .zip)</span></button>
         </div>
+        <p class="bs-cv bs-formats">Something else? See <button id="bs-formats" class="link-btn">which files you can open and import</button>.</p>
         <h2>Or start a document from a template</h2>
         <div class="bs-starters">
           <button data-starter="paper"><span class="mini mini-paper"><i></i><b></b><b></b><b></b><b></b></span><b>Paper</b><span>Abstract, introduction, methods, results, discussion</span></button>

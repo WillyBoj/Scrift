@@ -6,6 +6,7 @@ import { panelsOf } from "./references";
 import { invoke } from "@tauri-apps/api/core";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { openCropDialog, type Crop } from "./crop";
+import { helpDialog } from "./help";
 import type { Editor } from "@tiptap/core";
 
 export type AssetInfo = {
@@ -122,11 +123,13 @@ export class ImageLibrary {
       </div>
       <button class="small update-all" hidden>Update all</button>
       <div class="library-list"></div>
-      <p class="library-hint">Drag an image into the text, or click Insert. Images imported here remember their original file, so a new version from R or Stata can be brought in with Update.</p>`;
+      <p class="library-hint">Drag an image into the text, or click Insert. Images imported here remember their original file, so a new version from R or Stata can be brought in with Update.</p>
+      <p class="library-hint">Pictures can be PDF, SVG, PNG, JPG, GIF or WebP. <button class="link-btn" data-act="formats">All file formats</button></p>`;
     this.list = root.querySelector(".library-list")!;
     this.updateAllBtn = root.querySelector(".update-all")!;
     root.querySelector('[data-act="import"]')!.addEventListener("click", () => this.importDialog());
     root.querySelector('[data-act="close"]')!.addEventListener("click", () => this.toggle(false));
+    root.querySelector('[data-act="formats"]')!.addEventListener("click", () => helpDialog(setStatus, "files-you-can-import-into-a-document"));
     this.updateAllBtn.addEventListener("click", () => this.updateAll());
 
     // Files dropped on the panel are added to the library only.

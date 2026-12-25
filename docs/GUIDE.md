@@ -12,9 +12,9 @@ guide says Ctrl.
 | [Your first document](#your-first-document) | [Text and styles](#text-and-styles) | [Figures](#figures) | [Spelling and grammar](#spelling-and-grammar) |
 | [The window](#the-window) | [Lists and paragraphs](#lists-and-paragraphs) | [Tables](#tables) | [Comments and tracked changes](#comments-and-tracked-changes) |
 | [Files and saving](#files-and-saving) | [Layout and design](#layout-and-design) | [Equations](#equations) | [Editing together](#editing-together) |
-| [Version history](#version-history) | [Front pages](#front-pages) | [Drawings](#drawings) | [Export and Word files](#export-and-word-files) |
-| [Problems and answers](#problems-and-answers) | [CVs](#cvs) | [References](#references-and-citations) | [Keyboard shortcuts](#keyboard-shortcuts) |
-| | | [R in the report](#r-in-the-report) | |
+| [File formats](#file-formats) | [Front pages](#front-pages) | [Drawings](#drawings) | [Export and Word files](#export-and-word-files) |
+| [Version history](#version-history) | [CVs](#cvs) | [References](#references-and-citations) | [Keyboard shortcuts](#keyboard-shortcuts) |
+| [Problems and answers](#problems-and-answers) | | [R in the report](#r-in-the-report) | |
 
 ## Your first document
 
@@ -98,7 +98,8 @@ That's it. The rest of this guide explains each part in more detail.
   Click the percentage to go back to 100 %.
 - **Colours**: the button at the top right switches between light and dark and
   sets the colour of the app. It never changes the page or the PDF.
-- **Help**: press F1 for the shortcuts and a link to this guide.
+- **Help**: press F1, or click **?** at the top right, to search this guide
+  inside Scrift.
 - **About & updates** (File) shows the version, looks for a newer one, and
   lists the licences of everything Scrift is built from.
 
@@ -127,6 +128,50 @@ You also see the number of pages and words, and who has edited the document.
 **Inspect before sharing**, on the same page, makes a clean copy to send. It
 can remove comments, accept or reject tracked changes, and replace names with
 "Author".
+
+## File formats
+
+### Files you can open
+
+Choose **File → Open**.
+
+| File | What happens |
+| --- | --- |
+| **Scrift** (`.scrift`) | It opens as it is. So does `.typedown`, Scrift's earlier name. |
+| **Word** (`.docx`) | It is converted to a new Scrift document next to it. See [Open a Word file](#open-a-word-file). |
+| **LaTeX** (`.tex`, or a project in a `.zip`, such as from Overleaf) | It is converted in the same way. See [Open a LaTeX document or template](#open-a-latex-document-or-template). |
+
+The Word or LaTeX file itself is never changed.
+
+**Other documents**, such as `.doc`, `.odt`, `.rtf`, Pages and Google Docs, can't
+be opened directly. Save or download them as Word (`.docx`) first, and open that.
+A **PDF** can't be opened for editing, but you can insert it as a figure.
+
+### Files you can import into a document
+
+| What | File types | Where |
+| --- | --- | --- |
+| **Figures and pictures** | `.pdf`, `.svg`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp` | **Insert → Figure**, or drag the file into the text. Also for logos, front pages and CV photos. |
+| **References** | `.bib`, `.ris`, and Word's source list (`Sources.xml`) | **References → Manage references → Add from file** |
+| **Zotero library**, kept up to date | `.bib` | **References → Link library** |
+| **Journal's citation style** | `.csl` | **References → Journal style** |
+| **Data for R** | `.csv`, `.tsv`, `.txt`, `.xlsx`, `.xls`, `.rds`, `.rda`, `.rdata`, `.dta` (Stata), `.sas7bdat` (SAS), `.sav` (SPSS), `.parquet` | **Data** in an R block. Excel, Stata, SAS, SPSS and Parquet files need an R package. |
+| **Picture of a signature** | `.png`, `.jpg`, `.jpeg`, `.svg` | **Insert → Signature** |
+
+- **Tables from Excel**: copy the cells in Excel and paste them into the text.
+- **Pictures of other types**, such as TIFF, EPS, EMF and HEIC, can't be used.
+  Save them as PDF or PNG first.
+- **PubMed's own file** (`.nbib`) can't be read. Add the article with its PubMed ID
+  instead.
+
+### Files you can save
+
+| What | File types | Where |
+| --- | --- | --- |
+| **The document** | PDF, PDF/A, Word (`.docx`) | **Export**. A CV is PDF or PDF/A only. |
+| **One figure** | PDF, SVG, PNG, TIFF | Right-click it → **Save figure as** |
+| **One table** | Word, PDF | Right-click it → **Save table as** |
+| **The references** | `.bib`, `.ris`, `.xml` for Word | **References → Manage references → Export…** |
 
 ## Version history
 
@@ -172,8 +217,9 @@ numbers, the table of contents and the designs work.
   you changed. **Reset to design** takes it back.
 - **Heading numbers** sets how headings are numbered, how many levels have
   numbers, and whether chapters start on a new page.
-- **Format a few words** with the Font buttons. Type in the font box to search
-  for a font. **Clear formatting** removes it again.
+- **Format a few words** (bold, italic, underline, size or colour) with the Font
+  buttons. Type in the font box to search for a font. **Clear formatting** removes
+  it again.
 - **Find and replace** with Ctrl+F and Ctrl+H. F3 goes to the next match.
 
 You can use any font on your computer. New Computer Modern, Libertinus, Source
@@ -537,7 +583,7 @@ New and changed references in Zotero now come into Scrift by themselves.
 Choose **References → Manage references**. You can add a source:
 
 - by **DOI or PubMed ID**, or a book by **ISBN** (looked up online)
-- **from a file**: `.bib`, `.ris` (EndNote, Mendeley, PubMed, journal sites) or
+- **from a file**: `.bib`, `.ris` (EndNote, Mendeley, journal sites) or
   Word's source list (`Sources.xml`)
 - **by hand**
 
@@ -879,23 +925,23 @@ Report it under **File → About & updates**, or as an
 
 ## Keyboard shortcuts
 
-Press **F1** in Scrift to search them. On a Mac, use ⌘ for Ctrl.
+Press **F1** in Scrift to search this guide. On a Mac, use ⌘ for Ctrl.
 
 **Writing**
 
 | Keys | Does |
 | --- | --- |
 | Ctrl+0 | Body text |
-| Ctrl+1 … Ctrl+4 | Heading 1 … 4 |
-| Ctrl+B / I / U | Bold / italic / underline |
-| Ctrl+Shift+> / < | Larger / smaller text |
-| Ctrl+, / Ctrl+. | Subscript / superscript |
-| Ctrl+Shift+8 / 7 | Bulleted / numbered list |
-| Tab / Shift+Tab | List level down / up, or first line in / out |
+| Ctrl+1 to Ctrl+4 | Heading 1 to 4 |
+| Ctrl+B, Ctrl+I, Ctrl+U | Bold, italic, underline |
+| Ctrl+Shift+> and Ctrl+Shift+< | Larger or smaller text |
+| Ctrl+, and Ctrl+. | Subscript, superscript |
+| Ctrl+Shift+8, Ctrl+Shift+7 | Bulleted list, numbered list |
+| Tab, Shift+Tab | List level down or up; first line of a paragraph in or out |
 | Ctrl+Enter | New page; in an R block: run it |
-| Ctrl+Z / Ctrl+Y | Undo / redo |
-| Ctrl+F / Ctrl+H | Find / find and replace |
-| F3 / Shift+F3 | Next / previous match |
+| Ctrl+Z, Ctrl+Y | Undo, redo |
+| Ctrl+F, Ctrl+H | Find, find and replace |
+| F3, Shift+F3 | Next or previous match |
 
 **Inserting**
 
@@ -913,9 +959,10 @@ Press **F1** in Scrift to search them. On a Mac, use ⌘ for Ctrl.
 
 | Keys | Does |
 | --- | --- |
-| Ctrl+N / Ctrl+O / Ctrl+S | New / open / save now |
+| Ctrl+N, Ctrl+O, Ctrl+S | New, open, save now |
 | Ctrl+Shift+E | PDF to Downloads |
-| F12 | Export menu |
+| F12 | Export menu: PDF, PDF/A or Word |
 | Ctrl+\\ | Show or hide the preview |
-| Ctrl+wheel, Ctrl+plus / minus | Zoom the editor |
+| Ctrl+wheel, Ctrl+plus, Ctrl+minus | Zoom the editor |
+| F7, Shift+F7 | Next or previous spelling and grammar issue |
 | F1 | Help |

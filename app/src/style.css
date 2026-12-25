@@ -1375,11 +1375,41 @@ body.cv-mode #words, body.cv-mode #lang-status { display: none !important; }
 .vh-setting { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; min-height: 34px; font-size: 13px; }
 .modal-note.error { color: var(--error); }
 
-/* Help and My words */
-.help-list { max-height: 420px; overflow: auto; }
-.help-list h3 { font-size: 13px; margin: 14px 0 4px; }
-.help-list dl { display: grid; grid-template-columns: 1fr 190px; gap: 5px 20px; margin: 0; font-size: 13px; }
-.help-list dd { margin: 0; color: var(--muted); }
+/* Help: the topics or what was found on the left, the text on the right */
+.modal.help-dialog { width: min(1040px, 96vw); max-width: none; height: min(780px, 84vh); max-height: none; overflow: hidden; }
+.modal-backdrop:has(> .help-dialog) { padding-top: 7vh; }
+.help-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 290px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 20px; }
+.help-side { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.help-search { padding: 7px 10px; flex: none; }
+.help-topics { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 1px; }
+.help-topics h3 { font-size: 11.5px; font-weight: 600; color: var(--muted); margin: 10px 8px 3px; }
+.help-topics button { flex: none; border: 0; background: none; text-align: left; padding: 4px 8px; font-size: 13px; }
+.help-topics button:hover { background: var(--hover); }
+.help-topics button.active { background: var(--accent-tint); color: var(--accent-text); }
+.help-topics .help-hit { display: grid; gap: 1px; padding: 7px 8px; white-space: normal; }
+.help-hit b { font-weight: 600; }
+.help-hit small { font-size: 11.5px; color: var(--muted); }
+.help-hit span { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.help-dialog mark { background: color-mix(in srgb, var(--warn-border) 45%, transparent); color: inherit; border-radius: 2px; }
+.help-article { overflow: auto; outline: none; padding: 4px 18px 24px 20px; border-left: 1px solid var(--border); font-size: 13.5px; line-height: 1.55; user-select: text; }
+.help-article h2 { font-size: 20px; margin: 0 0 10px; }
+.help-article h3 { font-size: 15px; margin: 24px 0 6px; }
+.help-article p, .help-article ul, .help-article ol { margin: 0 0 10px; }
+.help-article ul, .help-article ol { padding-left: 22px; }
+.help-article li { margin-bottom: 4px; }
+.help-article img { display: block; max-width: 100%; height: auto; margin: 4px 0 14px; border: 1px solid var(--border); border-radius: 8px; }
+.help-article table { width: 100%; border-collapse: collapse; margin: 0 0 14px; font-size: 13px; }
+.help-article th, .help-article td { text-align: left; vertical-align: top; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--border); }
+.help-article th { font-weight: 600; color: var(--muted); }
+.help-article code { font-size: 12.5px; background: var(--hover); padding: 0 4px; border-radius: 3px; }
+.help-article blockquote { margin: 0 0 12px; padding: 8px 12px; background: var(--hover); border-radius: 6px; }
+.help-questions { list-style: none; padding: 0 !important; display: grid; gap: 6px; max-width: 460px; }
+.help-questions button { width: 100%; text-align: left; padding: 8px 12px; }
+@media (max-width: 760px) {
+  .help-body { grid-template-columns: 1fr; grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); gap: 10px; }
+  .help-article { border-left: 0; border-top: 1px solid var(--border); padding: 12px 4px 20px; }
+}
+/* My words */
 .word-list { max-height: 300px; overflow: auto; font-size: 13px; color: var(--text); }
 .word-list > div { display: flex; justify-content: space-between; align-items: center; padding: 3px 4px; border-bottom: 1px solid var(--border); }
 .bs-main-card { flex: 0 0 380px; background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
@@ -1388,6 +1418,8 @@ body.cv-mode #words, body.cv-mode #lang-status { display: none !important; }
 .bs-main-card:hover { background: var(--brand); filter: brightness(1.12); }
 .bs-cv { color: var(--muted); font-size: 12.5px; margin: 22px 0 0; max-width: 760px; }
 .bs-cv .link-btn { font-size: inherit; padding: 0; }
+.bs-formats { margin-top: 10px; }
+.library-hint .link-btn, .rm-note .link-btn { font-size: inherit; padding: 0; }
 /* Undo and Redo, always at hand in the title bar */
 .title-undo { display: flex; gap: 2px; }
 .title-btn { display: grid; place-items: center; width: 30px; height: 28px; padding: 0; border-color: transparent; background: transparent; }

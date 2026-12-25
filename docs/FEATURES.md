@@ -226,6 +226,13 @@ document.
 
 ![The word count, with a tick box for each section](images/word-count.png)
 
+### Help inside the app
+
+Press F1 and search for what you want to do, such as "import" or "page numbers".
+The whole user guide is built in, with pictures and a list of the
+[file formats](GUIDE.md#file-formats) you can open, import and save. It works
+without the internet.
+
 ### Ready to hand in
 
 - **Line numbers** for manuscripts under review.

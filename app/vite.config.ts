@@ -5,5 +5,6 @@ export default defineConfig({
   clearScreen: false,
   // Fonts stay files: the app's security policy has no inline ones.
   build: { assetsInlineLimit: (file) => (file.endsWith(".woff2") ? false : undefined) },
-  server: { port: 1420, strictPort: true, watch: { ignored: ["**/src-tauri/**"] } },
+  // The user guide in docs/ is part of the app (help.ts).
+  server: { port: 1420, strictPort: true, fs: { allow: [".."] }, watch: { ignored: ["**/src-tauri/**"] } },
 });

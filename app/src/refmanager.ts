@@ -8,6 +8,7 @@
 import type { Editor } from "@tiptap/core";
 import { invoke } from "@tauri-apps/api/core";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
+import { helpDialog } from "./help";
 
 export type Ref = {
   key: string;
@@ -129,7 +130,7 @@ export function referenceManager(editor: Editor, hooks: { changed: () => Promise
       <div class="row-tight">
         <button class="small rm-add-id" title="Look up an article by its DOI or PubMed ID">Add by DOI / PubMed ID</button>
         <button class="small rm-add-isbn" title="Look up a book by its ISBN (in Open Library, or else Google Books)">Add by ISBN</button>
-        <button class="small rm-add-file" title="Add the references in a .bib or .ris file (from EndNote, Mendeley, PubMed or a journal), or Word's Sources.xml">Add from file</button>
+        <button class="small rm-add-file" title="Add the references in a .bib or .ris file (from EndNote, Mendeley or a journal), or Word's Sources.xml">Add from file</button>
         <button class="small rm-add-hand">Add by hand</button>
         <button class="small icon-x rm-close" title="Close (Esc)">×</button>
       </div>
@@ -141,7 +142,7 @@ export function referenceManager(editor: Editor, hooks: { changed: () => Promise
       <button class="small rm-unused" title="Remove the references you added that are not cited anywhere">Remove unused</button>
     </div>
     <div class="rm-body"><div class="rm-list ref-list"></div><div class="rm-detail"></div></div>
-    <p class="modal-note rm-note"></p>`;
+    <p class="modal-note rm-note">Add from file takes .bib, .ris and Word's Sources.xml. <button class="link-btn rm-formats">More about adding references</button></p>`;
   backdrop.append(box);
   document.body.append(backdrop);
   const listEl = box.querySelector<HTMLElement>(".rm-list")!;
@@ -151,7 +152,7 @@ export function referenceManager(editor: Editor, hooks: { changed: () => Promise
   const search = box.querySelector<HTMLInputElement>(".rm-search")!;
 
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === "Escape") close();
+    if (e.key === "Escape" && !document.querySelector(".help-dialog")) close();
   };
   const close = () => {
     window.removeEventListener("keydown", onKey, true);
@@ -160,6 +161,7 @@ export function referenceManager(editor: Editor, hooks: { changed: () => Promise
   };
   window.addEventListener("keydown", onKey, true);
   box.querySelector<HTMLButtonElement>(".rm-close")!.onclick = close;
+  box.querySelector<HTMLButtonElement>(".rm-formats")!.onclick = () => helpDialog(hooks.status, "add-references-without-zotero");
   backdrop.addEventListener("mousedown", (e) => e.target === backdrop && close());
   search.addEventListener("input", () => {
     query = search.value.toLowerCase();
