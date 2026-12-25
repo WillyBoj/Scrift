@@ -350,13 +350,14 @@ fn midpoint(pts: &[(f64, f64)]) -> (f64, f64) {
 }
 
 /// A drawing as a figure body sized to `width` (a Typst length such as
-/// `100%`): it is scaled, text and all, like a picture, but never above
-/// its own size.
-pub fn figure_body(drawing: &Value, width: &str) -> Option<String> {
+/// `100%`): it is scaled, text and all, like a picture, but only above its
+/// own size when `enlarge` is set.
+pub fn figure_body(drawing: &Value, width: &str, enlarge: bool) -> Option<String> {
     let code = to_typst(drawing)?;
     let (w, _) = size(drawing);
+    let most = if enlarge { "" } else { "1.0, " };
     Some(format!(
-        "block(width: {width}, layout(size => {{ let d = {code}; let r = calc.min(1.0, size.width / {}); align(center, scale(r * 100%, reflow: true, d)) }}))",
+        "block(width: {width}, layout(size => {{ let d = {code}; let r = calc.min({most}size.width / {}); align(center, scale(r * 100%, reflow: true, d)) }}))",
         pt(w)
     ))
 }

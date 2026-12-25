@@ -979,7 +979,6 @@ body.resizing iframe, body.resizing .preview-pane img { pointer-events: none; }
 .small.on { border-color: var(--accent) !important; }
 .tbl-look-row { display: flex; align-items: center; gap: 6px; }
 .tbl-look-row .tbl-look { display: grid; grid-template-columns: repeat(3, auto); gap: 4px 6px; }
-.tbl-look-row .tbl-look { grid-template-columns: repeat(2, auto); }
 
 /* Editing together */
 .people { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; }
@@ -1400,6 +1399,7 @@ body.cv-mode #words, body.cv-mode #lang-status { display: none !important; }
   .fmt-font-name { width: 130px; }
   .ribbon .rb { padding: 6px 5px; }
   .ribbon .tbl-look select { width: 112px; }
+  .tbl-look-row .tbl-look { grid-template-columns: repeat(2, auto); }
 }
 [data-panel="table"] .field.cap { font-size: 12px; }
 .ribbon .danger { color: var(--error); }

@@ -1077,13 +1077,18 @@ impl<'a> Writer<'a> {
             },
         };
         let src = src.as_str();
-        let fraction = match attrs["width"].as_str().unwrap_or("100%") {
-            "75%" => 0.75,
-            "50%" => 0.5,
-            "33%" => 0.33,
-            _ => 1.0,
-        };
-        let width_twips = self.text_width() * fraction;
+        let fraction = crate::convert::width_share(
+            attrs["width"].as_str().unwrap_or("100%"),
+            self.text_width() / CM,
+        );
+        let mut width_twips = self.text_width() * fraction;
+        // As in the PDF, a drawing keeps its own size unless it is enlarged.
+        if panels.is_none()
+            && !crate::convert::enlarged(attrs)
+            && let Some(d) = crate::convert::drawing_of(attrs)
+        {
+            width_twips = width_twips.min(crate::drawing::size(&d).0 * 20.0);
+        }
         let width_cm = width_twips / CM;
         match rasterize(src, width_cm) {
             Ok((png, px_w, px_h)) => {
@@ -1669,10 +1674,11 @@ impl<'a> Writer<'a> {
         }
         let width = width.max(1);
         // Table width: a share of the text width, or the whole of it.
-        let total = match attrs["width"].as_str().and_then(|w| w.parse::<f64>().ok()) {
-            Some(p) if (10.0..=100.0).contains(&p) => self.text_width() * p / 100.0,
-            _ => self.text_width(),
-        };
+        let total = self.text_width()
+            * crate::convert::width_share(
+                attrs["width"].as_str().unwrap_or("full"),
+                self.text_width() / CM,
+            );
         let grid_info = crate::convert::TableGrid::new(table);
         // Dragged column widths, as shares of the table.
         let mut drag: Vec<Option<f64>> = vec![None; width];

@@ -296,7 +296,8 @@ To change it later, double-click it or choose **Edit front page**.
 text. Write the caption in the box. PDF and SVG figures stay sharp at any size.
 
 **Select a figure** by clicking its grey bar. You can then move, copy or delete
-it. The menus on it set the width and the place on the page.
+it. The menus on it set the width and the place on the page. **Other size** in the
+width menu takes any share of the text width, or a width in centimetres.
 
 **Save a figure** for a journal that wants separate files: right-click it and
 choose **Save figure as**. You can choose PDF, SVG, PNG or TIFF, at 300, 600 or
@@ -356,12 +357,14 @@ paste a table from Excel. Press Tab to go to the next cell.
 
 With the cursor in the table, the **Table** tab lets you:
 
-- add and delete **rows and columns**, and **merge and split** cells (drag
-  across cells to select them)
+- add and delete **rows and columns**, and **merge** cells (drag across cells to
+  select them)
+- **split** any cell, or each selected cell, into columns and rows
 - **align** cells, and **shade** a cell, row or column
 - put a **line below** a row, to separate groups
 - set the **column widths**: drag an edge, or type a share in *Col %*
-- set the table's **width** and **place** on the page
+- set the table's **width** (**Other size** takes a share of the text width or
+  centimetres), **text size**, **spacing** and **place** on the page
 
 The editor doesn't show the final widths. Look at the preview for that.
 
@@ -450,8 +453,10 @@ flow.
 - **Text in a box**: select some of it for bold, italic, size or colour. Enter
   starts a new line, and Ctrl+Enter finishes.
 
-Sizes are in points, so 10 pt text is about the size of body text. A drawing
-that is too wide for the page is made smaller, never larger.
+Sizes are in points, so 10 pt text is about the size of body text. **As drawn**
+keeps a drawing at that size, or smaller if it is too wide for the page. Pick
+another width on the figure to make it larger or smaller, text and all. **Scale
+everything** in the drawing editor changes the drawing itself.
 
 ## R in the report
 

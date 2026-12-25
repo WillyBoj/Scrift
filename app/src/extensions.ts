@@ -6,6 +6,7 @@
 import { Extension, Node, mergeAttributes } from "@tiptap/core";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { drawingPicture, openDrawingEditor, parseDrawing } from "./drawing";
+import { FIGURE_WIDTHS, OTHER, fillWidths, sizeDialog } from "./sizes";
 import { openQuickTool, quickButton } from "./quick";
 // Brings the heading and paragraph commands into the type definitions.
 import type {} from "@tiptap/extension-heading";
@@ -131,13 +132,8 @@ export function refreshFigureThumbnails() {
   document.dispatchEvent(new Event("scrift:thumbnails"));
 }
 
-const WIDTHS: [string, string][] = [
-  ["100%", "Full width"],
-  ["75%", "75%"],
-  ["50%", "Half"],
-  ["33%", "Third"],
-  ["span", "Across all columns"],
-];
+/** A drawing's own size: full width, but never larger than it was drawn. */
+const AS_DRAWN = "as-drawn";
 const PLACEMENTS: [string, string][] = [
   ["here", "In the text"],
   ["top", "Top of page"],
@@ -168,6 +164,8 @@ export const Figure = Node.create({
       width: { default: "100%" },
       placement: { default: "here" },
       label: { default: "" },
+      // "yes": a drawing may be made larger than it was drawn to fill its width.
+      enlarge: { default: "" },
       // A drawing made in Scrift (JSON, see drawing.ts); then src is empty.
       drawing: { default: "" },
       // Several panels in one figure (JSON, see panels.ts); then src is empty.
@@ -195,7 +193,7 @@ export const Figure = Node.create({
       thumb.className = "figure-thumb";
       const title = document.createElement("span");
       title.className = "figure-title";
-      const width = selectBox(WIDTHS, node.attrs.width, "Figure width");
+      const width = selectBox([], "", "Figure width");
       const placement = selectBox(PLACEMENTS, node.attrs.placement, "Where the figure goes on the page");
       const edit = Object.assign(document.createElement("button"), { className: "small figure-edit", textContent: "Edit drawing", title: "Open the drawing to change it (or double-click it)" });
       // A picture's quick button: the image library, with this picture picked out.
@@ -236,12 +234,29 @@ export const Figure = Node.create({
         editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, pos)));
       });
 
-      const setAttr = (name: string, value: string) => {
+      const setAttrs = (attrs: Record<string, string>) => {
         const pos = typeof getPos === "function" ? getPos() : undefined;
         if (pos === undefined) return;
-        editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, { ...current.attrs, [name]: value }));
+        editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, { ...current.attrs, ...attrs }));
       };
-      width.addEventListener("change", () => setAttr("width", width.value));
+      const setAttr = (name: string, value: string) => setAttrs({ [name]: value });
+      const isDrawing = () => !!current.attrs.drawing && !current.attrs.panels;
+      // A width picked for a drawing is the width it gets, also when that is
+      // larger than it was drawn.
+      const setWidth = (value: string) => setAttrs({ width: value, enlarge: isDrawing() ? "yes" : "" });
+      const showWidth = () => {
+        const { width: w, enlarge } = current.attrs;
+        const asDrawn = isDrawing() && w === "100%" && enlarge !== "yes";
+        fillWidths(width, isDrawing() ? [[AS_DRAWN, "As drawn"], ...FIGURE_WIDTHS] : FIGURE_WIDTHS, asDrawn ? AS_DRAWN : w);
+      };
+      width.addEventListener("change", () => {
+        const value = width.value;
+        if (value === AS_DRAWN) return setAttrs({ width: "100%", enlarge: "" });
+        if (value !== OTHER) return setWidth(value);
+        showWidth();
+        const note = "A figure wider than the text is made to fit.";
+        sizeDialog(isDrawing() ? "Drawing size" : "Figure size", current.attrs.width, note, setWidth);
+      });
       placement.addEventListener("change", () => setAttr("placement", placement.value));
       // Keep clicks on the controls from moving the text cursor.
       for (const el of [width, placement, edit]) el.addEventListener("mousedown", (e) => e.stopPropagation());
@@ -303,7 +318,9 @@ export const Figure = Node.create({
           }
           grid.append(cell);
         }
-        if (json === shownPanels) picture.replaceChildren(grid);
+        if (json !== shownPanels) return;
+        picture.replaceChildren(grid);
+        show(current);
       };
       const caption = document.createElement("figcaption");
       const show = (n: typeof node) => {
@@ -336,7 +353,16 @@ export const Figure = Node.create({
         if (n.attrs.lang) dom.dataset.lang = n.attrs.lang;
         else delete dom.dataset.lang;
         caption.lang = n.attrs.lang ?? "";
-        width.value = n.attrs.width;
+        showWidth();
+        // Drawings and panels are shown about as wide as on the page.
+        const shown = parseFloat(n.attrs.width) || 100;
+        const room = n.attrs.width.endsWith("cm") ? `${shown}cm` : `${shown}%`;
+        const art = picture.firstElementChild as HTMLElement | SVGElement | null;
+        if (panelled && art) art.style.width = `min(100%, ${room})`;
+        if (drawn && art) {
+          const own = parseDrawing(n.attrs.drawing)?.w ?? 0;
+          art.style.width = n.attrs.enlarge === "yes" ? `min(100%, ${room})` : `min(100%, ${room}, ${Math.round(own * 1.333)}px)`;
+        }
         placement.value = n.attrs.placement;
       };
       show(node);

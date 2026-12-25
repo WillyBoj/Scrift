@@ -26,6 +26,8 @@ import {
   refreshFigureThumbnails,
   setThumbnailLoader,
 } from "./extensions";
+import { splitCellDialog } from "./splitcell";
+import { OTHER, TABLE_WIDTHS, fillWidths, sizeDialog } from "./sizes";
 import { rowLine, tableExtensions, tableFigureAttrs } from "./tables";
 import { setupPreviewClicks } from "./jump";
 import { helpDialog } from "./help";
@@ -710,7 +712,7 @@ const commands: Record<string, () => void> = {
   deleteColumn: () => editor.chain().focus().deleteColumn().run(),
   deleteTable: () => editor.chain().focus().deleteTableFigure().run(),
   mergeCells: () => editor.chain().focus().mergeCells().run(),
-  splitCell: () => editor.chain().focus().splitCell().run(),
+  splitCell: () => splitCellDialog(editor),
   toggleHeaderRow: () => editor.chain().focus().toggleHeaderRow().run(),
   rowLine: () => editor.chain().focus().setRowLine(rowLine(editor.state) ? "" : "0.5").run(),
   alignLeft: () => editor.chain().focus().setCellAttribute("align", null).run(),
@@ -770,10 +772,18 @@ function updateRibbon() {
   tableTab.hidden = !attrs;
   if (attrs) {
     document.querySelectorAll<HTMLSelectElement>("[data-table-attr]").forEach((sel) => {
-      sel.value = attrs[sel.dataset.tableAttr!] ?? sel.options[0].value;
+      const value = attrs[sel.dataset.tableAttr!] ?? sel.options[0]?.value ?? "";
+      if (sel.dataset.tableAttr === "width") return fillWidths(sel, TABLE_WIDTHS, value);
+      // A setting made in Table → Design that isn't one of the choices here.
+      sel.querySelector("[data-own]")?.remove();
+      if (![...sel.options].some((o) => o.value === value)) {
+        const own = new Option(sel.dataset.tableAttr === "fontSize" ? `${value} pt` : "Custom", value);
+        own.dataset.own = "";
+        sel.append(own);
+      }
+      sel.value = value;
     });
     $<HTMLButtonElement>('[data-cmd="mergeCells"]').disabled = !editor.can().mergeCells();
-    $<HTMLButtonElement>('[data-cmd="splitCell"]').disabled = !editor.can().splitCell();
     $('[data-cmd="rowLine"]').classList.toggle("active", !!rowLine(editor.state));
   }
 }
@@ -798,7 +808,14 @@ document.querySelectorAll<HTMLButtonElement>("[data-style]").forEach((btn) => {
   btn.addEventListener("click", () => applyStyle(btn.dataset.style!));
 });
 document.querySelectorAll<HTMLSelectElement>("[data-table-attr]").forEach((sel) => {
-  sel.addEventListener("change", () => editor.chain().focus().setTableFigureAttr(sel.dataset.tableAttr!, sel.value).run());
+  const set = (value: string) => editor.chain().focus().setTableFigureAttr(sel.dataset.tableAttr!, value).run();
+  sel.addEventListener("change", () => {
+    if (sel.value !== OTHER) return set(sel.value);
+    const now = tableFigureAttrs(editor)?.width ?? "";
+    fillWidths(sel, TABLE_WIDTHS, now);
+    // A share is stored without its %.
+    sizeDialog("Table size", now, "A table wider than the text is made to fit.", (w) => set(w.replace("%", "")));
+  });
 });
 
 document.querySelectorAll<HTMLButtonElement>(".ribbon-tabs .tab[data-tab]").forEach((tab) => {
@@ -1290,7 +1307,7 @@ document.addEventListener("contextmenu", (e) => {
       ["Delete row", commands.deleteRow],
       ["Delete column", commands.deleteColumn],
       ["Merge cells", commands.mergeCells, !editor.can().mergeCells()],
-      ["Split cell", commands.splitCell, !editor.can().splitCell()],
+      ["Split cell…", commands.splitCell],
       [rowLine(editor.state) ? "Remove line below row" : "Line below row", commands.rowLine],
       "-",
       ["Table design", commands.tableDesign],
