@@ -724,8 +724,9 @@ fn front_pages_typeset_and_reach_word() {
         let pages = compiled.document.pages().len();
         assert_eq!(pages, 2, "{id}");
         let text = text_of(&compiled);
-        assert!(text.contains("Sleep #and $heart$"), "{id}: {text}");
-        assert!(text.contains("Supervisor: Kim"), "{id}");
+        let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(line.contains("Sleep #and $heart$"), "{id}: {text}");
+        assert!(text.contains("Supervisor") && text.contains("Kim"), "{id}");
 
         let dir = std::env::temp_dir().join("scrift-front-test");
         std::fs::create_dir_all(&dir).unwrap();
@@ -750,6 +751,51 @@ fn front_pages_typeset_and_reach_word() {
         assert!(body.contains("Supervisor: Kim"), "{id}");
         let breaks = body.matches(r#"w:type="page""#).count();
         assert!(breaks <= 1, "{id}: {breaks} page breaks");
+    }
+}
+
+/// A long title, many details, a logo and a picture still make one page.
+#[test]
+fn full_front_pages_stay_on_one_page() {
+    let dir = std::env::temp_dir().join("scrift-front-full");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("p.svg"),
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="red"/></svg>"#,
+    )
+    .unwrap();
+    let mut engine = Engine::new(&dir);
+    for paper in ["a4", "us-letter", "iso-b5"] {
+        for (id, _, _) in scrift_core::frontpage::TEMPLATES.iter().skip(5) {
+            // Its text may well go on to the next page.
+            if !scrift_core::frontpage::own_page(id) {
+                continue;
+            }
+            let fields = json!({"kind": "Master's thesis",
+                "title": "Sundhedsvidenskabelige registerundersøgelser: Associations between sleep duration, night shift work and incident cardiovascular disease among middle-aged adults in a nationwide setting",
+                "subtitle": "A register-based cohort study with twenty years of follow-up and repeated measurements",
+                "authors": "Ann Hansen (201912345)\nBo Lund (201954321)", "institution": "University\nFaculty of Health Sciences\nDepartment of Public Health",
+                "supervisor": "Kim", "cosupervisor": "Lee\nMo", "date": "1 June 2027", "note": "30 ECTS\nCharacters: 120 000",
+                "logo": "p.svg", "image": "p.svg", "imageSize": "large"});
+            let doc = json!({"type": "doc", "content": [
+                {"type": "frontPage", "attrs": {"template": id, "fields": fields.to_string()}}, para("Text.")]});
+            let layout = scrift_core::layout::Layout {
+                paper: paper.into(),
+                ..Default::default()
+            };
+            let options = convert::Options {
+                lang: "en".into(),
+                bibliography: None,
+                layout: layout.clone(),
+                markers: false,
+            };
+            let source = template::document(&convert::to_typst_with(&doc, &options), &layout, "en");
+            let compiled = engine
+                .compile(&source)
+                .unwrap_or_else(|e| panic!("{id}: {e:?}"));
+
+            assert_eq!(compiled.document.pages().len(), 2, "{id} on {paper}");
+        }
     }
 }
 

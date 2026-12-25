@@ -45,10 +45,11 @@ note on what goes where. The example paper is there to play with.
 ### Front pages
 
 Fill in the title, authors, supervisors and date, add your own logo, and watch
-the page take shape. There are templates for theses (A4 and B5), reports and
-journal articles, and you can save your own.
+the page take shape. There are 14 templates, from a plain thesis page to a
+full-colour poster, and headings for journal articles and assignments. Colours
+can be changed, long titles shrink to fit, and you can save your own.
 
-![A thesis front page being filled in](images/front-page.png)
+![The front page window with its templates](images/front-page.png)
 
 ### CVs
 

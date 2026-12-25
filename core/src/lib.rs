@@ -265,7 +265,7 @@ impl Engine {
         if block["type"].as_str() != Some("frontPage") {
             return Err("Not a front page".into());
         }
-        let filler = if frontpage::template_of(&block["attrs"]) == "article" {
+        let filler = if !frontpage::own_page(frontpage::template_of(&block["attrs"])) {
             serde_json::json!([{"type": "paragraph", "content": [{"type": "text",
                 "text": "The text of the document follows here, under the title block. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."}]}])
         } else {
