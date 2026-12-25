@@ -1119,13 +1119,19 @@ fn write_r_block(out: &mut String, block: &Value, indent: usize) {
 fn write_figure(out: &mut String, block: &Value, pad: &str) {
     let attrs = &block["attrs"];
     let span = attrs["width"].as_str() == Some("span");
-    let width = attrs["width"]
-        .as_str()
-        .filter(|w| is_safe_length(w))
-        .unwrap_or("100%");
-    let Some(body) = figure_content(attrs, width) else {
+    let own = attrs["width"].as_str().unwrap_or("100%");
+    let cm = width_cm(own);
+    let width = match cm {
+        Some(_) => "100%",
+        None if is_safe_length(own) => own,
+        None => "100%",
+    };
+    let Some(mut body) = figure_content(attrs, width) else {
         return;
     };
+    if let Some(cm) = cm {
+        body = at_most(cm, &body);
+    }
     let caption = inline(children(block));
     let label = attrs["label"].as_str().filter(|l| is_safe_label(l));
 
@@ -1145,7 +1151,7 @@ pub fn figure_content(attrs: &Value, width: &str) -> Option<String> {
         return panels_body(&p, width);
     }
     if let Some(d) = drawing_of(attrs) {
-        return crate::drawing::figure_body(&d, width);
+        return crate::drawing::figure_body(&d, width, enlarged(attrs));
     }
     let src = attrs["src"].as_str().filter(|s| !s.is_empty())?;
     Some(match crop_of(attrs) {
@@ -1201,7 +1207,7 @@ fn panels_body(p: &Value, width: &str) -> Option<String> {
     for (i, item) in items.iter().take(26 * 27).enumerate() {
         // Each panel is a picture or a drawing, as wide as its cell.
         let art = if let Some(d) = drawing_of(item) {
-            crate::drawing::figure_body(&d, "100%")
+            crate::drawing::figure_body(&d, "100%", false)
         } else {
             item["src"]
                 .as_str()
@@ -1262,22 +1268,57 @@ fn panels_body(p: &Value, width: &str) -> Option<String> {
 /// width it has in the document (`text_width_cm` wide for full width).
 /// Drawings are drawn at their own size, at most that wide.
 pub fn figure_export_body(attrs: &Value, text_width_cm: f64) -> Option<String> {
-    let fraction = match attrs["width"].as_str().unwrap_or("100%") {
-        "75%" => 0.75,
-        "50%" => 0.5,
-        "33%" => 0.33,
-        _ => 1.0,
-    };
+    let fraction = width_share(attrs["width"].as_str().unwrap_or("100%"), text_width_cm);
     let w = format!("{}cm", fmt_num(text_width_cm * fraction));
     if panels_of(attrs).is_none()
         && let Some(d) = drawing_of(attrs)
     {
         let code = crate::drawing::to_typst(&d)?;
+        let most = if enlarged(attrs) { "" } else { "1.0, " };
         return Some(format!(
-            "context {{ let d = {code}; let s = measure(d); let r = calc.min(1.0, {w} / s.width); scale(r * 100%, reflow: true, d) }}"
+            "context {{ let d = {code}; let s = measure(d); let r = calc.min({most}{w} / s.width); scale(r * 100%, reflow: true, d) }}"
         ));
     }
     figure_content(attrs, &w)
+}
+
+/// Whether a drawing may be made larger than it was drawn.
+pub fn enlarged(attrs: &Value) -> bool {
+    attrs["enlarge"].as_str() == Some("yes")
+}
+
+/// A width set in centimetres ("8.5cm").
+fn width_cm(width: &str) -> Option<f64> {
+    width
+        .strip_suffix("cm")
+        .and_then(|n| n.trim().parse::<f64>().ok())
+        .filter(|n| n.is_finite() && *n > 0.0)
+        .map(|n| n.clamp(0.5, 60.0))
+}
+
+/// The share of the text width (at most 1) a figure or table takes: "60%",
+/// "60" or "8.5cm". Anything else is the full width.
+pub fn width_share(width: &str, text_width_cm: f64) -> f64 {
+    let share = match width_cm(width) {
+        Some(cm) => cm / text_width_cm.max(0.1),
+        None => {
+            let n = width.strip_suffix('%').unwrap_or(width);
+            n.parse::<f64>().map_or(1.0, |p| p / 100.0)
+        }
+    };
+    if share.is_finite() && share > 0.0 {
+        share.clamp(0.05, 1.0)
+    } else {
+        1.0
+    }
+}
+
+/// `body` in a block `cm` wide, or as wide as there is room for.
+fn at_most(cm: f64, body: &str) -> String {
+    format!(
+        "layout(size => block(width: calc.min({}cm, size.width), {body}))",
+        fmt_num(cm)
+    )
 }
 
 /// The crop of a figure's picture (left, top, right, bottom fractions),
@@ -1389,10 +1430,13 @@ fn write_table_figure(out: &mut String, block: &Value, pad: &str) {
         .parse::<f64>()
         .ok()
         .filter(|p| (10.0..=100.0).contains(p));
-    let full_width = span || width == "full" || percent.is_some();
+    let cm = width_cm(width);
+    let full_width = span || width == "full" || percent.is_some() || cm.is_some();
     let mut body = table_code_with(table, attrs, &look, full_width);
     if let Some(p) = percent {
         body = format!("block(width: {}%, {body})", fmt_num(p));
+    } else if let Some(cm) = cm {
+        body = at_most(cm, &body);
     }
     // Notes under the table, as wide as the table.
     let notes = attrs["notes"].as_str().map(str::trim).unwrap_or("");
@@ -1817,9 +1861,28 @@ impl TableGrid {
         words
     }
 
+    /// The longest word of each cell spanning several columns: (first
+    /// column, column count, whether it is a header, word). The columns
+    /// under it must have room for it together.
+    pub fn spanning_words(&self, table: &Value) -> Vec<(usize, usize, bool, String)> {
+        self.spans
+            .iter()
+            .filter_map(|&(r, idx, n, _)| {
+                let c = *self.col_of.get(&(r, idx))?;
+                let cell = children(children(table).get(r)?).get(idx)?;
+                let words = words_of(&plain_text(cell));
+                let word = words
+                    .iter()
+                    .flat_map(|w| word_pieces(w))
+                    .max_by_key(|w| w.chars().count())?;
+                (!word.is_empty()).then(|| (c, n, r < self.header_rows, word.to_string()))
+            })
+            .collect()
+    }
+
     /// How much room each column's text wants, as weights: the longest
     /// line of body text (up to a point), but at least its longest word.
-    /// Cells spanning several columns don't count.
+    /// Cells spanning several columns count by their longest word.
     pub fn content_weights(&self, table: &Value) -> Vec<f64> {
         let mut weights = vec![3.0_f64; self.ncols];
         for (r, row) in children(table).iter().enumerate() {
@@ -1848,7 +1911,27 @@ impl TableGrid {
                 }
             }
         }
+        for (c, n, _, word) in self.spanning_words(table) {
+            let end = (c + n).min(weights.len());
+            if c < end {
+                fill_up(&mut weights[c..end], word.chars().count() as f64);
+            }
+        }
         weights
+    }
+}
+
+/// Raises the smallest of `widths` until they add up to `need`.
+fn fill_up(widths: &mut [f64], need: f64) {
+    let mut sorted = widths.to_vec();
+    sorted.sort_by(f64::total_cmp);
+    // The `k` smallest are raised to one level, the others stay.
+    for k in (1..=sorted.len()).rev() {
+        let level = (need - sorted[k..].iter().sum::<f64>()) / k as f64;
+        if level >= sorted[k - 1] {
+            widths.iter_mut().for_each(|w| *w = w.max(level));
+            return;
+        }
     }
 }
 
@@ -1931,6 +2014,8 @@ fn table_code_with(table: &Value, attrs: &Value, look: &TableLook, full_width: b
     let stretch = full_width;
     // Contents of cells in one column, for measuring their widths: (column, content).
     let measured: RefCell<Vec<(usize, String)>> = RefCell::new(Vec::new());
+    // Body cells spanning some of the columns: (column, column count, content).
+    let measured_spans: RefCell<Vec<(usize, usize, String)>> = RefCell::new(Vec::new());
     let valign = look.valign;
     let cell_code = |r: usize, idx: usize, cell: &Value| -> String {
         let mut content = String::new();
@@ -2007,6 +2092,10 @@ fn table_code_with(table: &Value, attrs: &Value, look: &TableLook, full_width: b
         // wraps well, so it only counts by its longest word.
         if colspan == 1 && !header {
             measured.borrow_mut().push((col, content.clone()));
+        } else if !header && (colspan as usize) < ncols {
+            // (A row that is one cell across the whole table may wrap.)
+            let span = (col, colspan as usize, content.clone());
+            measured_spans.borrow_mut().push(span);
         }
         if args.is_empty() {
             format!("[{content}]")
@@ -2180,6 +2269,24 @@ fn table_code_with(table: &Value, attrs: &Value, look: &TableLook, full_width: b
                 words.push(format!("({c}, {})", styled(style, body)));
             }
         }
+        // The same for cells spanning several columns: (column, column
+        // count, content), what they need and what they would like.
+        let mut span_words: Vec<String> = Vec::new();
+        for (c, n, head, word) in grid.spanning_words(table) {
+            let style: &[String] = if head {
+                &head_style
+            } else if c == 0 && look.first_col_bold {
+                &bold
+            } else {
+                &[]
+            };
+            span_words.push(format!("({c}, {n}, {}),", styled(style, &word)));
+        }
+        let span_cells: Vec<String> = measured_spans
+            .borrow()
+            .iter()
+            .map(|(c, n, content)| format!("({c}, {n}, [{content}]),"))
+            .collect();
         let shrink = if look.shrink {
             "if minimum > size.width { return text(size: calc.max(0.6, 0.98 * size.width / minimum) * 1em, context { let (cols, _) = fit(2pt, true); t(2pt, cols) }) }; "
         } else {
@@ -2193,10 +2300,31 @@ fn table_code_with(table: &Value, attrs: &Value, look: &TableLook, full_width: b
       let low = (2 * ix,) * {ncols}
       for (c, body) in cells {{ nat.at(c) = calc.max(nat.at(c), measure(body).width + 2 * ix) }}
       for (c, body) in words {{ low.at(c) = calc.max(low.at(c), measure(body).width + 2 * ix) }}
+      // Columns under a cell spanning them have room for it together: the
+      // narrowest are widened, all to the same width.
+      let given = spec.map(s => if type(s) == length {{ s }} else if type(s) == ratio {{ s * size.width }} else {{ 0pt }})
+      let fill-up(widths, spans) = {{
+        for (c, n, body) in spans {{
+          let under = range(c, c + n)
+          if under.any(i => type(spec.at(i)) == fraction) {{ continue }}
+          let free = under.filter(i => spec.at(i) == auto)
+          let need = measure(body).width + 2 * ix - under.map(i => given.at(i)).sum(default: 0pt)
+          let sorted = free.map(i => widths.at(i)).sorted()
+          for k in range(free.len(), 0, step: -1) {{
+            let level = (need - sorted.slice(k).sum(default: 0pt)) / k
+            if level >= sorted.at(k - 1) {{
+              for i in free {{ widths.at(i) = calc.max(widths.at(i), level) }}
+              break
+            }}
+          }}
+        }}
+        widths
+      }}
+      low = fill-up(low, ({span_words}))
       nat = nat.zip(low).map(((n, l)) => calc.max(n, l))
+      nat = fill-up(nat, ({span_cells}))
       // Room taken by columns with a set width; parts of the rest (fr)
       // only get what the fitted columns leave.
-      let given = spec.map(s => if type(s) == length {{ s }} else if type(s) == ratio {{ s * size.width }} else {{ 0pt }})
       let fitted = range({ncols}).filter(i => spec.at(i) == auto)
       let has-fr = spec.any(s => type(s) == fraction)
       let sn = fitted.map(i => nat.at(i)).sum(default: 0pt)
@@ -2225,6 +2353,8 @@ fn table_code_with(table: &Value, attrs: &Value, look: &TableLook, full_width: b
   }})",
             cells = cells.join(", ") + if cells.len() == 1 { "," } else { "" },
             words = words.join(", ") + if words.len() == 1 { "," } else { "" },
+            span_words = span_words.join(" "),
+            span_cells = span_cells.join(" "),
             grow = if stretch {
                 "(room - sn) / fitted.len()".to_string()
             } else {
@@ -2435,13 +2565,20 @@ fn apply_marks(text: &str, marks: &[Value]) -> String {
                     let ok =
                         is_safe_label(target) && CTX.with(|c| c.borrow().targets.contains(target));
                     if ok {
-                        format!("#link(label({}))[{s}];", string_literal(target))
+                        link_look(
+                            format!("#link(label({}))[{s}];", string_literal(target)),
+                            marks,
+                        )
                     } else {
                         s
                     }
                 }
-                Some(href) => format!("#link({})[{s}];", string_literal(href)),
-                None => s,
+                // Typst stops at an empty or very long address, and with it
+                // the whole document: those are plain text.
+                Some(href) if !href.trim().is_empty() && href.len() <= 8000 => {
+                    link_look(format!("#link({})[{s}];", string_literal(href)), marks)
+                }
+                _ => s,
             },
             "textStyle" => {
                 let a = &mark["attrs"];
@@ -2477,6 +2614,22 @@ fn apply_marks(text: &str, marks: &[Value]) -> String {
             }
             _ => s,
         };
+    }
+    s
+}
+
+/// A link as it looks in the editor and in the Word copy: blue and
+/// underlined. A colour chosen for the words is kept.
+fn link_look(link: String, marks: &[Value]) -> String {
+    let mut s = link;
+    if !marks.iter().any(|m| node_type(m) == "underline") {
+        s = format!("#underline[{s}];");
+    }
+    let coloured = marks.iter().any(|m| {
+        node_type(m) == "textStyle" && m["attrs"]["color"].as_str().and_then(css_color).is_some()
+    });
+    if !coloured {
+        s = format!("#text(fill: rgb(\"#0563c1\"))[{s}];");
     }
     s
 }

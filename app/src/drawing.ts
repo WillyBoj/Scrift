@@ -1224,6 +1224,30 @@ export function openDrawingEditor(initial: string | null, onSave: (json: string)
     changed();
   }
 
+  /** The whole drawing `k` times as large: page, shapes, arrows, text and lines. */
+  function scaleAll(k: number) {
+    record();
+    const r = (v: number) => Math.round(v * k * 100) / 100;
+    const pt = (p: Pt): Pt => [r(p[0]), r(p[1])];
+    [d.w, d.h] = [r(d.w), r(d.h)].map((v) => Math.min(2000, Math.max(40, v)));
+    for (const s of d.shapes) {
+      [s.x, s.y, s.w, s.h] = [r(s.x), r(s.y), r(s.w), r(s.h)];
+      s.size = r(s.size ?? 10);
+      s.line = r(s.line ?? 0.8);
+      if (s.radius) s.radius = r(s.radius);
+      for (const run of s.rich ?? []) if (run.size) run.size = r(run.size);
+    }
+    for (const l of d.links) {
+      if (l.a) l.a = pt(l.a);
+      if (l.b) l.b = pt(l.b);
+      if (l.pts) l.pts = l.pts.map(pt);
+      l.size = r(l.size ?? 9);
+      l.line = r(l.line ?? 0.8);
+    }
+    changed();
+    fitZoom();
+  }
+
   // ---- Properties ----
   function field(parent: HTMLElement, label: string, input: HTMLElement, wide = false) {
     const lab = Object.assign(document.createElement("label"), { textContent: label });
@@ -1244,6 +1268,8 @@ export function openDrawingEditor(initial: string | null, onSave: (json: string)
   function sel_(values: [string, string][], value: string, on: (v: string) => void) {
     const s = document.createElement("select");
     for (const [v, l] of values) s.append(new Option(l, v, false, v === value));
+    // A line width that isn't one of the choices, after scaling the drawing.
+    if (Number(value) > 0 && !values.some(([v]) => v === value)) s.append(new Option(`${value} pt`, value, false, true));
     s.onchange = () => on(s.value);
     return s;
   }
@@ -1296,8 +1322,13 @@ export function openDrawingEditor(initial: string | null, onSave: (json: string)
       const fit = Object.assign(document.createElement("button"), { className: "small", textContent: "Fit page to content", title: "Trim the empty space around the drawing" });
       fit.onclick = fitToContent;
       field(g1, "", fit, true);
+      const scale = Object.assign(document.createElement("select"), { title: "Make the whole drawing larger or smaller: shapes, text and lines" });
+      scale.append(new Option("Choose…", ""));
+      for (const p of [50, 75, 90, 110, 125, 150, 200]) scale.append(new Option(`${p}%`, String(p / 100)));
+      scale.onchange = () => scale.value && scaleAll(Number(scale.value));
+      field(g1, "Scale everything", scale);
       field(g1, "", check("Snap to grid (5 pt)", snap, (v) => ((snap = v), render())), true);
-      props.append(Object.assign(document.createElement("p"), { className: "dz-note", textContent: `Text is in the document's body font. A drawing is scaled down to the figure width if it is wider, but never enlarged, so text keeps the size set here (body text is ${bodySize()} pt).` }));
+      props.append(Object.assign(document.createElement("p"), { className: "dz-note", textContent: `Text is in the document's body font. A drawing is scaled down if it is wider than the text, so text keeps the size set here (body text is ${bodySize()} pt) unless you pick another width on the figure.` }));
       return;
     }
     if (ss.length) {

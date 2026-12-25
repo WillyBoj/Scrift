@@ -375,7 +375,7 @@
             <button data-cmd="deleteRow" class="sb" title="Delete the row"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="8" rx="1"/><path d="m9 10 6 4M15 10l-6 4"/></svg>Delete row</button>
             <button data-cmd="mergeCells" class="sb" title="Merge the selected cells (drag across cells to select)"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M7 12h10M9 10l-2 2 2 2M15 10l2 2-2 2"/></svg>Merge</button>
             <button data-cmd="deleteColumn" class="sb" title="Delete the column"><svg viewBox="0 0 24 24"><rect x="8" y="4" width="8" height="16" rx="1"/><path d="m10 9 4 6M14 9l-4 6"/></svg>Delete column</button>
-            <button data-cmd="splitCell" class="sb" title="Split a merged cell"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M12 6v12M9 10l-2 2 2 2M15 10l2 2-2 2"/></svg>Split</button>
+            <button data-cmd="splitCell" class="sb" title="Split the cell (or each selected cell) into columns and rows"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M12 6v12M9 10l-2 2 2 2M15 10l2 2-2 2"/></svg>Split</button>
           </div>
           <div class="group-label">Edit</div>
         </div>
@@ -392,8 +392,9 @@
           <div class="tbl-look">
             <label class="field cap"><span>Style</span><select data-table-attr="style" title="Table style"><option value="booktabs">Three lines</option><option value="striped">Striped</option><option value="grid">Grid</option></select></label>
             <label class="field cap"><span>Position</span><select data-table-attr="placement" title="Where the table goes on the page"><option value="here">In the text</option><option value="top">Top of page</option><option value="bottom">Bottom of page</option></select></label>
-            <label class="field cap"><span>Text size</span><select data-table-attr="fontSize" title="Text size of this table (As style: Home → Edit styles → Table text)"><option value="normal">As style</option><option value="small">Smaller</option><option value="7">7 pt</option><option value="8">8 pt</option><option value="9">9 pt</option><option value="10">10 pt</option><option value="11">11 pt</option><option value="12">12 pt</option></select></label>
-            <label class="field cap"><span>Width</span><select data-table-attr="width" title="Table width"><option value="natural">Fit content</option><option value="full">Full width</option><option value="75">75% width</option><option value="50">50% width</option><option value="span">Across columns</option></select></label>
+            <label class="field cap"><span>Text size</span><select data-table-attr="fontSize" title="Text size of this table (As style: Home → Edit styles → Table text)"><option value="normal">As style</option><option value="small">Smaller</option><option value="7">7 pt</option><option value="8">8 pt</option><option value="9">9 pt</option><option value="10">10 pt</option><option value="11">11 pt</option><option value="12">12 pt</option><option value="14">14 pt</option><option value="16">16 pt</option></select></label>
+            <label class="field cap"><span>Width</span><select data-table-attr="width" title="Table width"></select></label>
+            <label class="field cap"><span>Spacing</span><select data-table-attr="padding" title="Space inside the cells: how tall the rows are"><option value="compact">Compact</option><option value="normal">Normal</option><option value="roomy">Roomy</option><option value="tall">Tall</option></select></label>
           </div>
           </div>
           <div class="group-label">Look</div>

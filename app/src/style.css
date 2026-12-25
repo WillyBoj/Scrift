@@ -979,7 +979,6 @@ body.resizing iframe, body.resizing .preview-pane img { pointer-events: none; }
 .small.on { border-color: var(--accent) !important; }
 .tbl-look-row { display: flex; align-items: center; gap: 6px; }
 .tbl-look-row .tbl-look { display: grid; grid-template-columns: repeat(3, auto); gap: 4px 6px; }
-.tbl-look-row .tbl-look { grid-template-columns: repeat(2, auto); }
 
 /* Editing together */
 .people { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; }
@@ -1087,8 +1086,9 @@ svg.dz-canvas, svg.dz-picture { fill: none; stroke: none; stroke-width: 1; strok
 
 /* Insert → Front page */
 .front-editor { width: min(1300px, 97vw); height: min(880px, 94vh); max-height: none; overflow: hidden; }
-.fp-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 190px minmax(320px, 1fr) minmax(300px, 0.9fr); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-.fp-gallery { overflow: auto; padding: 4px 10px 10px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.fp-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 270px minmax(320px, 1fr) minmax(300px, 0.9fr); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.fp-gallery { overflow: auto; padding: 4px 10px 10px; border-right: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 8px; }
+.fp-gallery .tdz-section { grid-column: 1 / -1; }
 .fp-tile { position: relative; display: flex; flex-direction: column; gap: 5px; padding: 6px; border-radius: 6px; font-size: 12px; text-align: left; line-height: 1.3; }
 .fp-tile img { width: 100%; aspect-ratio: 210 / 297; object-fit: contain; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); }
 .fp-tile.on { border-color: var(--accent) !important; box-shadow: 0 0 0 1px var(--accent); }
@@ -1400,6 +1400,7 @@ body.cv-mode #words, body.cv-mode #lang-status { display: none !important; }
   .fmt-font-name { width: 130px; }
   .ribbon .rb { padding: 6px 5px; }
   .ribbon .tbl-look select { width: 112px; }
+  .tbl-look-row .tbl-look { grid-template-columns: repeat(2, auto); }
 }
 [data-panel="table"] .field.cap { font-size: 12px; }
 .ribbon .danger { color: var(--error); }

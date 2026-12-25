@@ -63,6 +63,43 @@ pub fn local_time(secs: i64) -> String {
         .to_string()
 }
 
+/// A page as SVG. Typst writes the addresses of links as they are, but in XML
+/// `&` and `<` must be escaped: with "watch?v=1&list=2" on it, the whole page
+/// would not show.
+pub(crate) fn page_svg(page: &typst_layout::Page) -> String {
+    escape_addresses(typst_svg::svg(page, &typst_svg::SvgOptions::default()))
+}
+
+/// Escapes the values of the `href` attributes in an SVG from Typst, where
+/// only `"` is escaped already.
+fn escape_addresses(svg: String) -> String {
+    const ATTR: &str = "href=\"";
+    let mut out = String::with_capacity(svg.len() + 64);
+    let mut rest = svg.as_str();
+    while let Some(at) = rest.find(ATTR) {
+        let (before, value) = rest.split_at(at + ATTR.len());
+        out.push_str(before);
+        let end = value.find('"').unwrap_or(value.len());
+        let address = &value[..end];
+        // Pictures are addresses too (data:…), and long: copied as they are.
+        if address.contains(|c: char| c == '&' || c == '<' || c.is_control()) {
+            for (i, c) in address.char_indices() {
+                match c {
+                    '&' if !address[i..].starts_with("&quot;") => out.push_str("&amp;"),
+                    '<' => out.push_str("&lt;"),
+                    c if c.is_control() => {}
+                    c => out.push(c),
+                }
+            }
+        } else {
+            out.push_str(address);
+        }
+        rest = &value[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
 /// One problem reported by the compiler, ready to show to the user.
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct Problem {
@@ -211,7 +248,7 @@ impl Engine {
             .pages()
             .first()
             .ok_or("The equation is empty")?;
-        Ok(typst_svg::svg(page, &typst_svg::SvgOptions::default()))
+        Ok(page_svg(page))
     }
 
     /// Typesets one table (a `tableFigure` node) on its own, as wide as it
@@ -228,7 +265,7 @@ impl Engine {
         if block["type"].as_str() != Some("frontPage") {
             return Err("Not a front page".into());
         }
-        let filler = if frontpage::template_of(&block["attrs"]) == "article" {
+        let filler = if !frontpage::own_page(frontpage::template_of(&block["attrs"])) {
             serde_json::json!([{"type": "paragraph", "content": [{"type": "text",
                 "text": "The text of the document follows here, under the title block. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."}]}])
         } else {
@@ -257,7 +294,7 @@ impl Engine {
             .pages()
             .first()
             .ok_or("The front page is empty")?;
-        Ok(typst_svg::svg(page, &typst_svg::SvgOptions::default()))
+        Ok(page_svg(page))
     }
 
     pub fn table_preview(
@@ -304,7 +341,7 @@ impl Engine {
             .pages()
             .first()
             .ok_or("The table is empty")?;
-        Ok(typst_svg::svg(page, &typst_svg::SvgOptions::default()))
+        Ok(page_svg(page))
     }
 
     /// The same as a PNG (for the Word copy), with its size in pixels at
@@ -393,7 +430,6 @@ impl Engine {
     /// when the preview does not have that page already (`known` holds the
     /// hashes it shows). Typing on page 12 of 30 redraws one page, not 30.
     pub fn preview_pages(compiled: &Compiled, known: &[String]) -> Vec<(String, Option<String>)> {
-        let options = typst_svg::SvgOptions::default();
         compiled
             .document
             .pages()
@@ -401,7 +437,7 @@ impl Engine {
             .enumerate()
             .map(|(i, page)| {
                 let hash = format!("{:032x}", typst::utils::hash128(page));
-                let svg = (known.get(i) != Some(&hash)).then(|| typst_svg::svg(page, &options));
+                let svg = (known.get(i) != Some(&hash)).then(|| page_svg(page));
                 (hash, svg)
             })
             .collect()
@@ -534,7 +570,7 @@ impl Engine {
             .pages()
             .first()
             .ok_or("The figure is empty")?;
-        let svg = typst_svg::svg(page, &typst_svg::SvgOptions::default());
+        let svg = page_svg(page);
         let name: String = src
             .chars()
             .map(|c| {
@@ -581,7 +617,7 @@ impl Engine {
             .document
             .pages()
             .first()
-            .map(|page| typst_svg::svg(page, &typst_svg::SvgOptions::default()))
+            .map(page_svg)
             .ok_or_else(|| "Nothing to show".to_string())
     }
 

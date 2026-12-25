@@ -183,7 +183,8 @@ Serif 4 and Source Sans 3 come with Scrift.
 
 Select some words and press **Ctrl+K**. A link can go to a web page, an e-mail
 address, or a heading, figure, table or box in the document. Click a link to
-open, edit or remove it. Links also work in the PDF and in Word.
+open, edit or remove it. Links also work in the PDF and in Word, where they are
+blue and underlined, unless you gave the words a colour of their own.
 
 ### Footnotes
 
@@ -274,8 +275,9 @@ A document can have both: first a supplement, then appendices.
 
 ![Filling in a front page](images/front-page.png)
 
-1. Choose **Insert → Front page** and pick a template on the left: thesis,
-   classic, report, modern or journal article.
+1. Choose **Insert → Front page** and pick a template on the left: a
+   simple one, one with a design, or a heading above the text (journal article
+   and assignment).
 2. Fill in the fields. Empty fields are left out of the page.
 3. Click **Insert front page**.
 
@@ -283,6 +285,9 @@ To change it later, double-click it or choose **Edit front page**.
 
 - **Logo**: use *Choose picture* and choose where it goes. No university logos
   are included, because they are trademarks; get yours from your university.
+- **Colours**: most designs have two. *Template's colours* brings the original
+  ones back. Text on a colour turns dark or white, so it can be read.
+- **Picture**: goes in the middle of the page, or across the top in *Photo*.
 - **B5**: many printed PhD theses are B5. Choose it under **Layout → Paper**, and
   the front page follows.
 - **Use it again**: *Save as my template* keeps the parts that stay the same,
@@ -296,7 +301,8 @@ To change it later, double-click it or choose **Edit front page**.
 text. Write the caption in the box. PDF and SVG figures stay sharp at any size.
 
 **Select a figure** by clicking its grey bar. You can then move, copy or delete
-it. The menus on it set the width and the place on the page.
+it. The menus on it set the width and the place on the page. **Other size** in the
+width menu takes any share of the text width, or a width in centimetres.
 
 **Save a figure** for a journal that wants separate files: right-click it and
 choose **Save figure as**. You can choose PDF, SVG, PNG or TIFF, at 300, 600 or
@@ -356,12 +362,14 @@ paste a table from Excel. Press Tab to go to the next cell.
 
 With the cursor in the table, the **Table** tab lets you:
 
-- add and delete **rows and columns**, and **merge and split** cells (drag
-  across cells to select them)
+- add and delete **rows and columns**, and **merge** cells (drag across cells to
+  select them)
+- **split** any cell, or each selected cell, into columns and rows
 - **align** cells, and **shade** a cell, row or column
 - put a **line below** a row, to separate groups
 - set the **column widths**: drag an edge, or type a share in *Col %*
-- set the table's **width** and **place** on the page
+- set the table's **width** (**Other size** takes a share of the text width or
+  centimetres), **text size**, **spacing** and **place** on the page
 
 The editor doesn't show the final widths. Look at the preview for that.
 
@@ -450,8 +458,10 @@ flow.
 - **Text in a box**: select some of it for bold, italic, size or colour. Enter
   starts a new line, and Ctrl+Enter finishes.
 
-Sizes are in points, so 10 pt text is about the size of body text. A drawing
-that is too wide for the page is made smaller, never larger.
+Sizes are in points, so 10 pt text is about the size of body text. **As drawn**
+keeps a drawing at that size, or smaller if it is too wide for the page. Pick
+another width on the figure to make it larger or smaller, text and all. **Scale
+everything** in the drawing editor changes the drawing itself.
 
 ## R in the report
 

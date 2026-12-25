@@ -79,10 +79,11 @@ explains, and one that is used before it is explained is underlined.
 place and a note on what goes where, or open the example paper to look around.
 
 **Front pages.** Insert → Front page puts a title page at the start, from
-a template: thesis (for A4 or B5 paper), classic, report, modern, or a
-journal-style title block. You fill in the title, authors,
-supervisors, institution and date, add your own logo, and see the page
-as you type. Your own versions can be kept as templates for later.
+one of 14 templates: plain ones for a thesis or report, eight with a design
+of their own (a frame, waves, tiles, your photo across the top and more), and
+two title blocks that sit above the text. You fill in the title, authors,
+supervisors, institution and date, add your own logo, change the colours, and
+see the page as you type. Your own versions can be kept as templates for later.
 
 <img src="docs/images/start.png" alt="The start screen with its templates" width="49%"> <img src="docs/images/front-page.png" alt="The front page dialog" width="49%">
 

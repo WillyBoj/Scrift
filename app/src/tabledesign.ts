@@ -8,6 +8,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { columnsAt } from "./columns";
 import { currentColumnPixels, findTableFigure, isDark } from "./tables";
 import { getFonts } from "./layout";
+import { OTHER, TABLE_WIDTHS, fillWidths, sizeDialog } from "./sizes";
 
 type Look = Record<string, string>;
 
@@ -412,7 +413,18 @@ export function tableDesignDialog(editor: Editor) {
     row("Text in cells", select("valign", [["", "Middle"], ["top", "Top"], ["bottom", "Bottom"]], "Vertical position of text in taller cells"));
 
     section("Columns");
-    row("Table width", select("width", [["natural", "As wide as its text"], ["50", "50% of the text width"], ["75", "75% of the text width"], ["full", "Full text width"], ["span", "Across all page columns"]]));
+    const width = document.createElement("select");
+    fillWidths(width, TABLE_WIDTHS, look.width);
+    width.onchange = () => {
+      const set = (w: string) => {
+        look.width = w.replace("%", "");
+        update();
+      };
+      if (width.value !== OTHER) return set(width.value);
+      fillWidths(width, TABLE_WIDTHS, look.width);
+      sizeDialog("Table size", look.width, "A table wider than the text is made to fit.", set);
+    };
+    row("Table width", width);
     const modeSel = document.createElement("select");
     const modes: [ColMode, string][] = [["auto", "Each as wide as its text"], ["equal", "All the same width"], ["custom", "Set each column"]];
     if (dragged) modes.unshift(["keep", "As dragged in the editor"]);

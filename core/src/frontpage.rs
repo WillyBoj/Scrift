@@ -1,7 +1,8 @@
 //! Front pages (Insert → Front page): a page of its own at the start of the
 //! document with the title, authors, supervisor, institution, date and a
-//! logo, laid out by one of a few templates. The "article" template is a
-//! title block at the top of the first page instead.
+//! logo, laid out by one of a few templates. The "article" and "assignment"
+//! templates are a title block at the top of the first page instead. The
+//! templates with a design of their own are in `frontpage/covers.rs`.
 //!
 //! Stored on a `frontPage` block:
 //!
@@ -14,18 +15,21 @@
 //! `institution`, `supervisor`, `cosupervisor`, `showSupervisors` (`no`
 //! hides both), `date`, `note`, `logo` (a picture in the document's assets),
 //! `logoPlace` (`left`, `right`, `center`), `image` (a picture in the middle
-//! of the page), `imageSize` (`small`, `medium`, `large`) and `color`. Lines in a field stay
-//! lines. All text is escaped, so a front page cannot inject Typst code.
+//! of the page), `imageSize` (`small`, `medium`, `large`), `color`, `accent` (a second colour) and `font`
+//! (`document`: the document's font instead of the template's). The last two
+//! are only used by the newer templates. Lines in a field stay lines. All text is escaped, so a front page cannot inject Typst code.
 
 use std::fmt::Write as _;
 
 use serde_json::Value;
 
+mod covers;
+
 use crate::convert::{css_color, escape, string_literal};
 use crate::layout::Layout;
 
 /// The templates: id, name, and what it is for.
-pub const TEMPLATES: [(&str, &str, &str); 5] = [
+pub const TEMPLATES: [(&str, &str, &str); 14] = [
     (
         "thesis",
         "Thesis",
@@ -43,15 +47,78 @@ pub const TEMPLATES: [(&str, &str, &str); 5] = [
         "Journal article",
         "A title block on the first page, no page of its own",
     ),
+    (
+        "assignment",
+        "Assignment",
+        "A heading for a short paper on the first page, no page of its own",
+    ),
+    (
+        "frame",
+        "Frame",
+        "A double frame with corner pieces, everything centred",
+    ),
+    (
+        "overview",
+        "Overview",
+        "A large title, and the details in a ruled list",
+    ),
+    (
+        "notebook",
+        "Notebook",
+        "A dotted cover with a spine and a label",
+    ),
+    (
+        "panel",
+        "Side panel",
+        "The details on a coloured panel beside the title",
+    ),
+    ("waves", "Waves", "The title over layered waves"),
+    (
+        "tiles",
+        "Tiles",
+        "A pattern of geometric tiles above the title",
+    ),
+    (
+        "photo",
+        "Photo",
+        "Your picture across the top, the title on a panel over it",
+    ),
+    (
+        "poster",
+        "Poster",
+        "The whole page in colour with a very large title",
+    ),
 ];
+
+/// Whether a template has a page of its own, rather than a title block
+/// above the text.
+pub fn own_page(template: &str) -> bool {
+    !matches!(template, "article" | "assignment")
+}
 
 /// The colour of a thesis front page that names none. Only front pages made
 /// before Scrift 1.0 name none; it is kept so that they don't change. New
 /// ones are given [`COLOR`].
 pub const THESIS_RED: &str = "#7d2a35";
 
-/// The colour every template starts with.
+/// The colour the plainer templates start with.
 pub const COLOR: &str = "#3f4a5a";
+
+/// The colour and the second colour a template starts with.
+pub fn colors(template: &str) -> (&'static str, &'static str) {
+    match template {
+        "assignment" => ("#26364d", "#d9683c"),
+        "frame" => ("#6b2737", "#b8903f"),
+        "overview" => ("#0f5257", "#c8452f"),
+        "notebook" => ("#2f6f5e", "#1d3a36"),
+        "panel" => ("#40305e", "#f08a5d"),
+        "waves" => ("#12355b", "#3aa6b9"),
+        "tiles" => ("#1f3c88", "#ee6f57"),
+        "photo" => ("#22404a", "#e9a23b"),
+        "poster" => ("#ffc629", "#1b1e24"),
+        _ => (COLOR, COLOR),
+    }
+}
 
 /// The fields of a front page, as typed.
 #[derive(Default, Debug, Clone)]
@@ -75,6 +142,10 @@ pub struct Fields {
     /// `small`, `medium` or `large`.
     pub image_size: String,
     pub color: String,
+    /// The second colour, in the templates that have one.
+    pub accent: String,
+    /// `document`: the document's font, not the template's.
+    pub font: String,
 }
 
 impl Fields {
@@ -112,6 +183,8 @@ impl Fields {
             image: get("image"),
             image_size: get("imageSize"),
             color: get("color"),
+            accent: get("accent"),
+            font: get("font"),
         }
     }
 }
@@ -145,6 +218,11 @@ struct Words {
     supervisors: &'static str,
     cosupervisor: &'static str,
     cosupervisors: &'static str,
+    author: &'static str,
+    authors: &'static str,
+    institution: &'static str,
+    date: &'static str,
+    details: &'static str,
 }
 
 fn words(lang: &str) -> Words {
@@ -154,6 +232,11 @@ fn words(lang: &str) -> Words {
             supervisors: "Vejledere",
             cosupervisor: "Medvejleder",
             cosupervisors: "Medvejledere",
+            author: "Forfatter",
+            authors: "Forfattere",
+            institution: "Institution",
+            date: "Dato",
+            details: "Oplysninger",
         }
     } else {
         Words {
@@ -161,6 +244,11 @@ fn words(lang: &str) -> Words {
             supervisors: "Supervisors",
             cosupervisor: "Co-supervisor",
             cosupervisors: "Co-supervisors",
+            author: "Author",
+            authors: "Authors",
+            institution: "Institution",
+            date: "Date",
+            details: "Details",
         }
     }
 }
@@ -194,14 +282,24 @@ fn logo_on_top(f: &Fields, height: &str) -> Option<String> {
 
 /// The picture in the middle of the page, at most 8 cm high.
 fn middle_image(f: &Fields) -> Option<String> {
-    let src = string_literal(safe_src(&f.image)?);
-    let width = match f.image_size.as_str() {
+    picture(f, "8cm")
+}
+
+/// How wide the picture is.
+fn image_width(size: &str) -> &'static str {
+    match size {
         "small" => "35%",
         "large" => "85%",
         _ => "60%",
-    };
+    }
+}
+
+/// The picture, at most `max` high.
+fn picture(f: &Fields, max: &str) -> Option<String> {
+    let src = string_literal(safe_src(&f.image)?);
+    let width = image_width(&f.image_size);
     Some(format!(
-        "#align(center, context {{ let im = image({src}, width: {width}); if measure(im).height > 8cm {{ image({src}, height: 8cm) }} else {{ im }} }})"
+        "#align(center, context {{ let im = image({src}, width: {width}); if measure(im).height > {max} {{ image({src}, height: {max}) }} else {{ im }} }})"
     ))
 }
 
@@ -230,6 +328,18 @@ fn supervisors(f: &Fields, w: &Words) -> String {
     .flatten()
     .collect::<Vec<_>>()
     .join(" \\ ")
+}
+
+/// A title block above the text, across all columns.
+fn title_block(layout: &Layout, content: &str, align: &str) -> String {
+    let block = format!(
+        "block(width: 100%, below: 1.6em)[\n#set align({align})\n#set par(justify: false, first-line-indent: 0pt)\n{content}]"
+    );
+    if layout.columns > 1 {
+        format!("#place(top, scope: \"parent\", float: true, clearance: 1.6em, {block})\n")
+    } else {
+        format!("#{block}\n")
+    }
 }
 
 /// The front page as Typst markup, to put at the start of the body.
@@ -261,6 +371,12 @@ pub fn to_typst(attrs: &Value, layout: &Layout, lang: &str) -> String {
             format!("font: {}, ", string_literal(&t))
         }
     };
+    if !matches!(
+        template,
+        "thesis" | "plain" | "report" | "modern" | "article"
+    ) {
+        return covers::to_typst(template, &f, layout, &w, &title_font);
+    }
     let sup = supervisors(&f, &w);
     let pic = middle_image(&f);
     let mut body = String::new();
@@ -559,14 +675,11 @@ pub fn to_typst(attrs: &Value, layout: &Layout, lang: &str) -> String {
             if let Some(p) = &pic {
                 let _ = writeln!(b, "#v(0.8em)\n{p}");
             }
-            let block = format!(
-                "block(width: 100%, below: 1.6em)[\n#set align(center)\n#set par(justify: false, first-line-indent: 0pt)\n{b}#v(0.6em)\n#line(length: 30%, stroke: 0.5pt + {color})\n]"
-            );
-            if layout.columns > 1 {
-                format!("#place(top, scope: \"parent\", float: true, clearance: 1.6em, {block})\n")
-            } else {
-                format!("#{block}\n")
-            }
+            title_block(
+                layout,
+                &format!("{b}#v(0.6em)\n#line(length: 30%, stroke: 0.5pt + {color})\n"),
+                "center",
+            )
         }
         _ => {
             // Classic: everything centred, as a LaTeX title page.
@@ -638,21 +751,27 @@ pub fn to_typst(attrs: &Value, layout: &Layout, lang: &str) -> String {
 pub fn sample(template: &str, lang: &str) -> Value {
     let da = lang.starts_with("da");
     let kind = match template {
-        "thesis" => {
+        "thesis" | "frame" | "overview" | "panel" | "tiles" => {
             if da {
                 "Speciale"
             } else {
                 "Master's thesis"
             }
         }
-        "report" => {
+        "report" | "waves" | "photo" | "poster" => {
             if da {
                 "Rapport"
             } else {
                 "Report"
             }
         }
-        "article" => "",
+        "assignment" | "notebook" => {
+            if da {
+                "Opgave"
+            } else {
+                "Assignment"
+            }
+        }
         _ => "",
     };
     serde_json::json!({
@@ -666,7 +785,8 @@ pub fn sample(template: &str, lang: &str) -> Value {
         "supervisor": "Lars Jensen",
         "date": if da { "1. juni 2027" } else { "1 June 2027" },
         "note": "",
-        "color": COLOR,
+        "color": colors(template).0,
+        "accent": colors(template).1,
     })
 }
 
@@ -685,13 +805,17 @@ mod tests {
             let code = to_typst(&attrs, &layout, "en");
             assert!(code.contains("A \\#title \\[x\\]"), "{id}: escaped title");
             assert!(code.contains("Ann \\ Bo"), "{id}: lines kept");
-            assert!(code.contains("Supervisors: Kim, Lee"), "{id}");
+            if id == "overview" {
+                assert!(code.contains("[Supervisors], [Kim \\ Lee]"), "{code}");
+            } else {
+                assert!(code.contains("Supervisors: Kim, Lee"), "{id}");
+            }
             assert_eq!(
                 code.contains("image(\"assets/logo.png\""),
                 id != "article",
                 "{id}"
             );
-            assert_eq!(code.contains("#page("), id != "article", "{id}");
+            assert_eq!(code.contains("#page("), own_page(id), "{id}");
         }
     }
 
@@ -749,10 +873,38 @@ mod tests {
             let a = json!({"template": id, "fields": json!({"title": "T", "logo": "l.png", "logoPlace": "right",
                 "image": "p.png", "imageSize": "small"}).to_string()});
             let c = to_typst(&a, &layout, "en");
-            assert!(c.contains("image(\"p.png\", width: 35%)"), "{id}");
+            // Photo has the picture across the page.
+            let width = if id == "photo" { "100%" } else { "35%" };
+            assert!(
+                c.contains(&format!("image(\"p.png\", width: {width}")),
+                "{id}"
+            );
         }
         let bad = json!({"template": "plain", "fields": json!({"image": "../x.png", "logoPlace": "nowhere"}).to_string()});
         assert!(!to_typst(&bad, &layout, "en").contains("x.png"));
+    }
+
+    #[test]
+    fn covers_use_both_colours_and_a_font_of_choice() {
+        let layout = Layout::default();
+        let page = |fields: Value| {
+            to_typst(
+                &json!({"template": "waves", "fields": fields.to_string()}),
+                &layout,
+                "en",
+            )
+        };
+        let own = page(json!({"title": "T"}));
+        assert!(own.contains("#12355b") && own.contains("#3aa6b9"));
+        assert!(own.contains("Source Sans 3"));
+        let changed = page(json!({"title": "T", "color": "#ffe", "accent": "#00ff00",
+            "font": "document", "date": "1 June"}));
+        assert!(changed.contains("#ffffee") && changed.contains("#00ff00"));
+        assert!(!changed.contains("Source Sans 3"));
+        assert!(
+            !changed.contains("fill: white"),
+            "dark text on a light colour"
+        );
     }
 
     #[test]
@@ -767,5 +919,11 @@ mod tests {
             "unknown templates are Classic"
         );
         assert!(to_typst(&json!({}), &layout, "en").contains("#page("));
+        for (id, _, _) in TEMPLATES {
+            let attrs = json!({"template": id, "fields": json!({"title": "x", "image": "../secret.png",
+                "accent": "red); panic(\"", "font": "x\"); panic(\""}).to_string()});
+            let code = to_typst(&attrs, &layout, "en");
+            assert!(!code.contains("secret") && !code.contains("panic"), "{id}");
+        }
     }
 }
