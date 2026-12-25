@@ -517,7 +517,7 @@ fn every_table_design_setting_compiles() {
         for i in 0..6 {
             rows.push(json!({"type": "tableRow", "attrs": {"lineBelow": if i == 2 { "0.8" } else { "" }}, "content": [
                 cell("tableCell", "0 h (ref) a long label that wraps", json!({})),
-                cell("tableCell", "16606", json!({})),
+                cell("tableCell", "10000", json!({})),
                 cell("tableCell", "47.4%", json!({})),
                 cell("tableCell", "0.84 (0.40-1.78) 0.99 (0.47-2.10) 1.23 (0.01-9.99)", json!({}))]}));
         }
@@ -556,7 +556,7 @@ fn every_table_design_setting_compiles() {
                 .collect();
             assert!(warnings.is_empty(), "{look}: {warnings:?}");
             let text = text_of(&compiled);
-            assert!(text.contains("Results") && text.contains("16606"), "{look}");
+            assert!(text.contains("Results") && text.contains("10000"), "{look}");
         }
     }
 }

@@ -46,7 +46,7 @@ fn note(text: &str) -> Value {
 }
 
 fn front(template: &str, title: &str, kind: &str) -> Value {
-    let fields = json!({"kind": kind, "title": title, "authors": "Your name", "institution": "Your institution"});
+    let fields = json!({"kind": kind, "title": title, "authors": "Your name", "institution": "Your institution", "color": crate::frontpage::COLOR});
     json!({"type": "frontPage", "attrs": {"template": template, "fields": fields.to_string()}})
 }
 

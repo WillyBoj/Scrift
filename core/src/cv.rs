@@ -112,7 +112,7 @@ impl Default for Version {
     fn default() -> Self {
         Version {
             name: "Main".into(),
-            layout: CvLayout::preset("ink"),
+            layout: CvLayout::preset("banner"),
             hidden: vec![],
         }
     }
@@ -126,7 +126,9 @@ pub const CONTACT: &str = "contact";
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct CvLayout {
-    /// The design it started from (`ink`, `margin`, `bold`, `column`).
+    /// The design it started from (see [`DESIGNS`]).
+    /// Older CVs name designs that are no longer offered; they keep their
+    /// look, because every setting is stored.
     pub design: String,
     /// `one`, `side-left`, `side-right` or `two` (two equal columns).
     pub arrangement: String,
@@ -143,20 +145,32 @@ pub struct CvLayout {
     pub side: Vec<String>,
     /// `top` (across the page) or `side` (at the top of the sidebar).
     pub header: String,
+    /// The header stands on a band in the accent colour, out to the edges
+    /// of the paper (only with the header across the top).
+    #[serde(default)]
+    pub header_fill: bool,
+    /// `left` or `center` (only with the header across the top).
+    #[serde(default = "left")]
+    pub header_align: String,
     /// `plain`, `caps`, `spaced` or `block`.
     pub name_style: String,
     /// `none`, `round`, `rounded` or `square`.
     pub photo: String,
     /// `header` or `side`.
     pub photo_place: String,
-    /// `icons` or `labels`.
+    /// `icons`, `labels` or `text` (the values only).
     pub contact_style: String,
     /// `label` (filled), `rule` (line under), `bigrule` (big, thick line),
-    /// `margin` (label in a left margin) or `plain` (coloured).
+    /// `margin` (label in a left margin), `plain` (coloured), `short`
+    /// (coloured, a short thick line under), `tick` (a small bar before)
+    /// or `centred` (in the middle, a line on each side).
     pub heading_style: String,
     /// `right` or `left`.
     pub dates: String,
-    /// `list`, `lines`, `tags` or `bars`.
+    /// With the dates on the left: a line with a dot at every entry.
+    #[serde(default)]
+    pub timeline: bool,
+    /// `list`, `lines`, `tags`, `bars` or `inline` (one after the other).
     pub skills: String,
     /// Show the years after each skill (bars always show them).
     pub skill_years: bool,
@@ -170,56 +184,63 @@ pub struct CvLayout {
     pub paper: String,
 }
 
+fn left() -> String {
+    "left".into()
+}
+
 impl Default for CvLayout {
     fn default() -> Self {
-        CvLayout::preset("ink")
+        CvLayout::preset("banner")
     }
 }
 
 /// The designs: id, name and what they look like.
 pub const DESIGNS: [(&str, &str, &str); 4] = [
     (
-        "ink",
-        "Ink",
-        "Dark heading labels and a light grey sidebar on the right with photo, skills and languages",
+        "banner",
+        "Banner",
+        "A band of colour across the top with name, contact details and photo; a narrow column on the right",
     ),
     (
-        "margin",
-        "Margin",
-        "Section names in a left margin with thin rules; calm and roomy",
+        "timeline",
+        "Timeline",
+        "One column with the years on the left and a dot for every job and degree",
     ),
     (
-        "bold",
-        "Bold",
-        "A large name, two columns and big headings with a thick rule",
+        "classic",
+        "Classic",
+        "Centred name and headings in a serif font, no photo; suits academic and formal applications",
     ),
     (
-        "column",
-        "Column",
-        "A coloured band down the left with photo, contact details and skills",
+        "tint",
+        "Tint",
+        "A pale column down the right side with photo, contact details and skills",
     ),
 ];
 
 impl CvLayout {
-    /// The settings of a design. Unknown names give Ink.
+    /// The settings of a design. Unknown names give Banner.
     pub fn preset(design: &str) -> CvLayout {
-        let ink = CvLayout {
-            design: "ink".into(),
+        let banner = CvLayout {
+            design: "banner".into(),
             arrangement: "side-right".into(),
-            sidebar_width: 34.0,
-            sidebar_style: "card".into(),
-            sidebar_color: "#dcdcdc".into(),
-            accent: "#16181d".into(),
+            sidebar_width: 31.0,
+            sidebar_style: "none".into(),
+            sidebar_color: "#e4efed".into(),
+            accent: "#1f5c57".into(),
             main: vec![],
             side: vec![],
             header: "top".into(),
-            name_style: "block".into(),
-            photo: "round".into(),
-            photo_place: "side".into(),
+            header_fill: true,
+            header_align: "left".into(),
+            name_style: "plain".into(),
+            photo: "rounded".into(),
+            photo_place: "header".into(),
             contact_style: "icons".into(),
-            heading_style: "label".into(),
+            heading_style: "short".into(),
             dates: "right".into(),
-            skills: "bars".into(),
+            timeline: false,
+            skills: "lines".into(),
             skill_years: true,
             heading_font: "Source Sans 3".into(),
             body_font: "Source Sans 3".into(),
@@ -228,51 +249,45 @@ impl CvLayout {
             paper: "a4".into(),
         };
         match design {
-            "margin" => CvLayout {
-                design: "margin".into(),
+            "timeline" => CvLayout {
+                design: "timeline".into(),
                 arrangement: "one".into(),
-                sidebar_style: "none".into(),
-                accent: "#5d6d7e".into(),
-                header: "top".into(),
-                name_style: "spaced".into(),
-                photo: "none".into(),
-                photo_place: "header".into(),
-                contact_style: "labels".into(),
-                heading_style: "margin".into(),
-                skills: "lines".into(),
-                ..ink
-            },
-            "bold" => CvLayout {
-                design: "bold".into(),
-                arrangement: "two".into(),
-                sidebar_width: 42.0,
-                sidebar_style: "none".into(),
-                accent: "#111111".into(),
-                name_style: "caps".into(),
-                photo: "none".into(),
-                photo_place: "header".into(),
-                heading_style: "bigrule".into(),
-                skills: "list".into(),
-                font_size: 10.5,
-                ..ink
-            },
-            "column" => CvLayout {
-                design: "column".into(),
-                arrangement: "side-left".into(),
-                sidebar_width: 32.0,
-                sidebar_style: "full".into(),
-                sidebar_color: "#3b4a6b".into(),
-                accent: "#3b4a6b".into(),
-                header: "side".into(),
-                name_style: "plain".into(),
+                accent: "#a4512f".into(),
+                header_fill: false,
                 photo: "round".into(),
-                photo_place: "side".into(),
-                heading_style: "rule".into(),
-                skills: "lines".into(),
-                heading_font: "Source Serif 4".into(),
-                ..ink
+                heading_style: "plain".into(),
+                dates: "left".into(),
+                timeline: true,
+                skills: "tags".into(),
+                ..banner
             },
-            _ => ink,
+            "classic" => CvLayout {
+                design: "classic".into(),
+                arrangement: "one".into(),
+                accent: "#2a2f45".into(),
+                header_fill: false,
+                header_align: "center".into(),
+                photo: "none".into(),
+                contact_style: "text".into(),
+                heading_style: "centred".into(),
+                skills: "inline".into(),
+                heading_font: "Source Serif 4".into(),
+                body_font: "Source Serif 4".into(),
+                ..banner
+            },
+            "tint" => CvLayout {
+                design: "tint".into(),
+                sidebar_width: 33.0,
+                sidebar_style: "full".into(),
+                sidebar_color: "#edf0e4".into(),
+                accent: "#56683a".into(),
+                header_fill: false,
+                photo_place: "side".into(),
+                heading_style: "tick".into(),
+                heading_font: "Source Serif 4".into(),
+                ..banner
+            },
+            _ => banner,
         }
     }
 
@@ -299,6 +314,7 @@ impl CvLayout {
         };
         l.sidebar_style = pick(&l.sidebar_style, &["full", "card", "none"], "none");
         l.header = pick(&l.header, &["top", "side"], "top");
+        l.header_align = pick(&l.header_align, &["left", "center"], "left");
         l.name_style = pick(
             &l.name_style,
             &["plain", "caps", "spaced", "block"],
@@ -306,14 +322,20 @@ impl CvLayout {
         );
         l.photo = pick(&l.photo, &["none", "round", "rounded", "square"], "none");
         l.photo_place = pick(&l.photo_place, &["header", "side"], "header");
-        l.contact_style = pick(&l.contact_style, &["icons", "labels"], "icons");
+        l.contact_style = pick(&l.contact_style, &["icons", "labels", "text"], "icons");
         l.heading_style = pick(
             &l.heading_style,
-            &["label", "rule", "bigrule", "margin", "plain"],
+            &[
+                "label", "rule", "bigrule", "margin", "plain", "short", "tick", "centred",
+            ],
             "rule",
         );
         l.dates = pick(&l.dates, &["right", "left"], "right");
-        l.skills = pick(&l.skills, &["list", "lines", "tags", "bars"], "lines");
+        l.skills = pick(
+            &l.skills,
+            &["list", "lines", "tags", "bars", "inline"],
+            "lines",
+        );
         l.font_size = if l.font_size.is_finite() {
             l.font_size.clamp(7.5, 12.0)
         } else {
@@ -342,6 +364,9 @@ impl CvLayout {
         if !l.has_side_column() {
             l.header = "top".into();
             l.photo_place = "header".into();
+        }
+        if l.header == "side" {
+            l.header_fill = false;
         }
         l
     }
@@ -482,8 +507,8 @@ fn dates(item: &Item) -> String {
 }
 
 /// Icons for the contact lines, drawn for Scrift (24 × 24, filled with
-/// `{c}`).
-fn icon_svg(kind: &str, color: &str) -> Option<String> {
+/// `{c}`, on `{b}`).
+fn icon_svg(kind: &str, color: &str, behind: &str) -> Option<String> {
     let body = match kind {
         "email" => {
             "<rect x='2' y='5' width='20' height='14' rx='2' fill='none' stroke='{c}' stroke-width='2'/><path d='M3 6.5l9 6.5 9-6.5' fill='none' stroke='{c}' stroke-width='2' stroke-linejoin='round'/>"
@@ -492,25 +517,25 @@ fn icon_svg(kind: &str, color: &str) -> Option<String> {
             "<rect x='6' y='2' width='12' height='20' rx='2.5' fill='none' stroke='{c}' stroke-width='2'/><circle cx='12' cy='18' r='1.3' fill='{c}'/>"
         }
         "place" => {
-            "<path d='M12 22s-7-7.2-7-12.5a7 7 0 0 1 14 0C19 14.8 12 22 12 22z' fill='{c}'/><circle cx='12' cy='9.5' r='2.6' fill='white'/>"
+            "<path d='M12 22s-7-7.2-7-12.5a7 7 0 0 1 14 0C19 14.8 12 22 12 22z' fill='{c}'/><circle cx='12' cy='9.5' r='2.6' fill='{b}'/>"
         }
         "web" => {
             "<circle cx='12' cy='12' r='9.5' fill='none' stroke='{c}' stroke-width='2'/><path d='M2.5 12h19M12 2.5c3 3 3 16 0 19M12 2.5c-3 3-3 16 0 19' fill='none' stroke='{c}' stroke-width='1.6'/>"
         }
         "linkedin" => {
-            "<rect x='2' y='2' width='20' height='20' rx='3.5' fill='{c}'/><rect x='6' y='10' width='2.8' height='8' fill='white'/><circle cx='7.4' cy='6.9' r='1.6' fill='white'/><path d='M11 10h2.6v1.3c.6-1 1.7-1.6 3-1.6 2.2 0 3.2 1.4 3.2 3.9V18H17v-4c0-1.2-.4-1.9-1.4-1.9s-1.8.7-1.8 2V18H11z' fill='white'/>"
+            "<rect x='2' y='2' width='20' height='20' rx='3.5' fill='{c}'/><rect x='6' y='10' width='2.8' height='8' fill='{b}'/><circle cx='7.4' cy='6.9' r='1.6' fill='{b}'/><path d='M11 10h2.6v1.3c.6-1 1.7-1.6 3-1.6 2.2 0 3.2 1.4 3.2 3.9V18H17v-4c0-1.2-.4-1.9-1.4-1.9s-1.8.7-1.8 2V18H11z' fill='{b}'/>"
         }
         "github" => {
             "<path d='M8.5 6L3 12l5.5 6M15.5 6L21 12l-5.5 6' fill='none' stroke='{c}' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/>"
         }
         "orcid" => {
-            "<circle cx='12' cy='12' r='10' fill='{c}'/><rect x='7' y='10' width='2' height='7.5' fill='white'/><circle cx='8' cy='7.3' r='1.3' fill='white'/><path d='M11 7h2.8a5 5 0 0 1 0 10.5H11zM12.9 8.8v6.9h.9a3.45 3.45 0 0 0 0-6.9z' fill='white' fill-rule='evenodd'/>"
+            "<circle cx='12' cy='12' r='10' fill='{c}'/><rect x='7' y='10' width='2' height='7.5' fill='{b}'/><circle cx='8' cy='7.3' r='1.3' fill='{b}'/><path d='M11 7h2.8a5 5 0 0 1 0 10.5H11zM12.9 8.8v6.9h.9a3.45 3.45 0 0 0 0-6.9z' fill='{b}' fill-rule='evenodd'/>"
         }
         _ => return None,
     };
     Some(format!(
         "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>{}</svg>",
-        body.replace("{c}", color)
+        body.replace("{c}", color).replace("{b}", behind)
     ))
 }
 
@@ -558,12 +583,13 @@ struct Style {
     gap: f64,
 }
 
-/// Where a part is written: the main column, or a sidebar with its own
-/// colours.
+/// Where a part is written: the main column, a sidebar with its own
+/// colours, or the coloured band across the top.
 #[derive(Clone, Copy, PartialEq)]
 enum Place {
     Main,
     Side,
+    Band,
 }
 
 /// The CV as a complete Typst document. `publications` are the reference
@@ -652,14 +678,29 @@ pub fn to_typst(cv: &Cv, publications: &[Reference], photo_crop: Option<[f64; 4]
 
     // The header across the top.
     if !side_has_header {
-        out.push_str(&header(
+        let place = if l.header_fill {
+            Place::Band
+        } else {
+            Place::Main
+        };
+        let head = header(
             cv,
             &st,
-            Place::Main,
+            place,
             !contact_as_section,
             !photo_in_side,
             photo_crop,
-        ));
+        );
+        if l.header_fill {
+            // Out to the edges of the paper, over the page's margins.
+            let _ = writeln!(
+                out,
+                "#pad(x: -{margin}cm, top: -1.4cm, block(width: 100%, fill: {}, inset: (x: {margin}cm, y: 0.9cm))[\n#set text(fill: {})\n{head}])",
+                st.accent, st.on_accent
+            );
+        } else {
+            out.push_str(&head);
+        }
         let _ = writeln!(out, "#v({:.2}em)", 1.2 * st.gap);
     }
 
@@ -748,8 +789,11 @@ fn side_colours(l: &CvLayout) -> (String, String) {
     (fill, text.into())
 }
 
-/// Whether text in this place sits on a dark sidebar.
+/// Whether text in this place sits on a dark colour.
 fn dark_here(st: &Style, place: Place) -> bool {
+    if place == Place::Band {
+        return is_dark(&st.l.accent);
+    }
     place == Place::Side
         && st.l.has_side_column()
         && st.l.sidebar_style != "none"
@@ -822,7 +866,9 @@ fn name(c: &Content, st: &Style, place: Place) -> String {
     }
     let font = string_literal(&l.heading_font);
     let on_dark = dark_here(st, place);
-    let fill = if on_dark {
+    let fill = if place == Place::Band {
+        st.on_accent.clone()
+    } else if on_dark {
         "white".to_string()
     } else {
         st.accent.clone()
@@ -887,17 +933,24 @@ fn name(c: &Content, st: &Style, place: Place) -> String {
 
 /// The contact lines with icons, across (`row`) or down the page.
 fn contact_icons(c: &Content, st: &Style, place: Place, row: bool) -> String {
-    let color = if dark_here(st, place) {
-        "#ffffff".to_string()
+    let (color, behind) = if place == Place::Band {
+        let on = if dark_here(st, place) {
+            "#ffffff"
+        } else {
+            "#000000"
+        };
+        (on.to_string(), st.accent_hex.clone())
+    } else if dark_here(st, place) {
+        ("#ffffff".to_string(), st.l.sidebar_color.clone())
     } else {
-        st.accent_hex.clone()
+        (st.accent_hex.clone(), "#ffffff".to_string())
     };
     let items: Vec<String> = c
         .contacts
         .iter()
         .filter(|x| !x.value.trim().is_empty())
         .map(|x| {
-            let icon = icon_svg(&x.kind, &color)
+            let icon = icon_svg(&x.kind, &color, &behind)
                 .map(|svg| {
                     format!(
                         "box(baseline: 0.15em, image(bytes({}), format: \"svg\", height: 0.95em))",
@@ -927,6 +980,26 @@ fn contact_icons(c: &Content, st: &Style, place: Place, row: bool) -> String {
                 .join(", ")
         )
     }
+}
+
+/// The contact values alone, with a thin bar between them (or below each
+/// other in a sidebar).
+fn contact_text(c: &Content, row: bool) -> String {
+    let items: Vec<String> = c
+        .contacts
+        .iter()
+        .filter(|x| !x.value.trim().is_empty())
+        .map(contact_value)
+        .collect();
+    if items.is_empty() {
+        return String::new();
+    }
+    let between = if row {
+        "#h(0.6em)|#h(0.6em, weak: true) "
+    } else {
+        " \\\n"
+    };
+    format!("#text(size: 0.95em)[{}]", items.join(between))
 }
 
 /// The contact lines as label and value rows.
@@ -988,8 +1061,10 @@ fn header(
         String::new()
     } else if l.contact_style == "labels" {
         contact_labels(c, st)
+    } else if l.contact_style == "text" {
+        contact_text(c, place != Place::Side)
     } else {
-        contact_icons(c, st, place, place == Place::Main)
+        contact_icons(c, st, place, place != Place::Side)
     };
     let photo = if with_photo { photo(c, l, crop) } else { None };
     if place == Place::Side {
@@ -1008,6 +1083,12 @@ fn header(
     let mut left = text;
     if !contact.is_empty() {
         let _ = writeln!(left, "#v({:.2}em)\n{contact}", 0.8 * st.gap);
+    }
+    if l.header_align == "center" {
+        let above = photo
+            .map(|p| format!("#{p}\n#v({:.2}em)\n", 0.6 * st.gap))
+            .unwrap_or_default();
+        return format!("#align(center)[\n{above}{left}\n]\n");
     }
     match photo {
         Some(p) => format!(
@@ -1050,6 +1131,21 @@ fn heading(title: &str, st: &Style, place: Place) -> String {
             "#block(above: {:.2}em, below: {:.2}em)[#text(font: {font}, size: 1.9em, weight: \"bold\", fill: {fg}, upper[{t}])#v(-0.35em)#line(length: 100%, stroke: 2pt + {fg})]\n",
             1.4 * g,
             0.8 * g
+        ),
+        "short" => format!(
+            "#block(above: {:.2}em, below: {:.2}em)[#text(font: {font}, size: 1.3em, weight: \"bold\", fill: {fg})[{t}]#v(-0.4em)#line(length: 0.9cm, stroke: 2.2pt + {fg})]\n",
+            1.8 * g,
+            0.75 * g
+        ),
+        "tick" => format!(
+            "#block(above: {:.2}em, below: {:.2}em)[#box(width: 0.22em, height: 0.95em, baseline: 0.15em, fill: {fg})#h(0.45em)#text(font: {font}, size: 1.3em, weight: \"bold\")[{t}]]\n",
+            1.8 * g,
+            0.7 * g
+        ),
+        "centred" => format!(
+            "#block(above: {:.2}em, below: {:.2}em, grid(columns: (1fr, auto, 1fr), column-gutter: 0.8em, align: horizon, line(length: 100%, stroke: 0.5pt + {fg}), text(font: {font}, size: 1.15em, weight: \"bold\", fill: {fg})[{t}], line(length: 100%, stroke: 0.5pt + {fg})))\n",
+            1.8 * g,
+            0.75 * g
         ),
         "plain" => format!(
             "#block(above: {:.2}em, below: {:.2}em, text(font: {font}, size: 1.35em, weight: \"semibold\", fill: {fg})[{t}])\n",
@@ -1207,6 +1303,9 @@ fn section_body(
             }
         }
         "publications" => out.push_str(&publication_list(s, st, place, publications)),
+        _ if st.l.timeline && st.l.dates == "left" && place == Place::Main => {
+            out.push_str(&timeline(&items, st));
+        }
         _ => {
             for (n, i) in items.iter().enumerate() {
                 if n > 0 {
@@ -1219,12 +1318,8 @@ fn section_body(
     out
 }
 
-/// One entry: role and dates, organisation and place, details. Never split
-/// across pages.
-fn entry(i: &Item, st: &Style, place: Place) -> String {
-    let muted = muted(st, place);
-    let role = escape(i.title.trim());
-    let date = dates(i);
+/// "Organisation | Place" under an entry's role.
+fn organisation(i: &Item, muted: &str) -> String {
     let org_place = [i.organisation.trim(), i.place.trim()]
         .iter()
         .filter(|x| !x.is_empty())
@@ -1237,20 +1332,66 @@ fn entry(i: &Item, st: &Style, place: Place) -> String {
             let _ = write!(sub, "#text(fill: {muted})[ | {p}]");
         }
     }
+    sub
+}
+
+/// Role, organisation and details below each other, for entries with the
+/// dates on the left.
+fn beside_dates(i: &Item, muted: &str) -> String {
+    let role = escape(i.title.trim());
+    let sub = organisation(i, muted);
+    let det = details(&i.details);
+    let mut right = String::new();
+    if !role.is_empty() {
+        let _ = writeln!(right, "#strong[{role}]");
+    }
+    if !sub.is_empty() {
+        let _ = writeln!(right, "\\ {sub}");
+    }
+    if !det.is_empty() {
+        let _ = writeln!(right, "#v(0.3em)\n{det}");
+    }
+    right
+}
+
+/// The entries of a section along a line, with a dot at each. An entry is
+/// never split across pages.
+fn timeline(items: &[&Item], st: &Style) -> String {
+    if items.is_empty() {
+        return String::new();
+    }
+    let muted = muted(st, Place::Main);
+    let accent = &st.accent;
+    let rows: Vec<String> = items
+        .iter()
+        .enumerate()
+        .map(|(n, i)| {
+            let below = if n + 1 < items.len() { 1.1 * st.gap } else { 0.2 };
+            format!(
+                "grid.cell(align: right, inset: (right: 0.45cm), text(fill: {muted}, size: 0.92em)[{}]), grid.cell(breakable: false, stroke: (left: 0.8pt + {accent}), inset: (left: 0.5cm, bottom: {below:.2}em))[#place(dx: -0.6cm, dy: 0.1em, circle(radius: 0.1cm, fill: {accent}))\n{}]",
+                dates(i),
+                beside_dates(i, muted)
+            )
+        })
+        .collect();
+    format!(
+        "#v(0.15em)\n#grid(columns: (2.9cm, 1fr), {})\n",
+        rows.join(", ")
+    )
+}
+
+/// One entry: role and dates, organisation and place, details. Never split
+/// across pages.
+fn entry(i: &Item, st: &Style, place: Place) -> String {
+    let muted = muted(st, place);
+    let role = escape(i.title.trim());
+    let date = dates(i);
+    let sub = organisation(i, muted);
     let det = details(&i.details);
     let narrow = place == Place::Side;
     let mut body = String::new();
     if st.l.dates == "left" && !narrow {
-        let mut right = String::new();
-        if !role.is_empty() {
-            let _ = writeln!(right, "#strong[{role}]");
-        }
-        if !sub.is_empty() {
-            let _ = writeln!(right, "\\ {sub}");
-        }
-        if !det.is_empty() {
-            let _ = writeln!(right, "#v(0.3em)\n{det}");
-        }
+        let right = beside_dates(i, muted);
         let _ = writeln!(
             body,
             "#grid(columns: (2.7cm, 1fr), column-gutter: 0.5cm, text(fill: {muted}, size: 0.92em)[{date}], [\n{right}\n])"
@@ -1385,6 +1526,21 @@ fn skills(items: &[&Item], st: &Style, place: Place) -> String {
                 .collect();
             format!("#par(leading: 0.95em)[{}]\n", tags.join("#h(0.35em) "))
         }
+        "inline" => format!(
+            "#par[{}]\n",
+            items
+                .iter()
+                .map(|i| match years_of(i) {
+                    Some(y) if l.skill_years => format!(
+                        "{} ({})",
+                        inline(i.title.trim()),
+                        years_text(y).replace(' ', "~")
+                    ),
+                    _ => inline(i.title.trim()),
+                })
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
         "list" => format!(
             "#list(tight: true, {})\n",
             items
@@ -1593,6 +1749,8 @@ fn publication_list(s: &Section, st: &Style, place: Place, all: &[Reference]) ->
 fn contact_section(c: &Content, st: &Style, place: Place) -> String {
     let body = if st.l.contact_style == "labels" {
         contact_labels(c, st)
+    } else if st.l.contact_style == "text" {
+        contact_text(c, false)
     } else {
         contact_icons(c, st, place, false)
     };
@@ -1634,21 +1792,21 @@ pub fn sample(design: &str) -> Cv {
         ..item(id)
     };
     let content = Content {
-        name: "Alex Morgan".into(),
-        headline: "Data analyst".into(),
+        name: "Your Name".into(),
+        headline: "Your title or field".into(),
         photo: String::new(),
         contacts: vec![
-            Contact { kind: "email".into(), value: "alex.morgan@example.com".into() },
-            Contact { kind: "phone".into(), value: "+45 12 34 56 78".into() },
-            Contact { kind: "place".into(), value: "Aarhus, Denmark".into() },
-            Contact { kind: "linkedin".into(), value: "linkedin.com/in/alexmorgan".into() },
+            Contact { kind: "email".into(), value: "name@example.com".into() },
+            Contact { kind: "phone".into(), value: "+00 00 00 00 00".into() },
+            Contact { kind: "place".into(), value: "City, Country".into() },
+            Contact { kind: "web".into(), value: "example.com".into() },
         ],
         sections: vec![
             Section {
                 id: "profile".into(),
                 kind: "text".into(),
                 title: "Profile".into(),
-                text: "Data analyst with eight years of experience turning messy data into clear answers. I enjoy building tools that let colleagues find things out for themselves.".into(),
+                text: "Two or three sentences about what you do, what you are good at and what you are looking for. Change them a little for each application.".into(),
                 ..Default::default()
             },
             Section {
@@ -1656,12 +1814,12 @@ pub fn sample(design: &str) -> Cv {
                 kind: "entries".into(),
                 title: "Experience".into(),
                 items: vec![
-                    entry("e1", "Senior data analyst", "Northwind Health", "Aarhus", "2021", "present",
-                        "- Lead analyst for the regional quality registry\n- Built the monthly **reporting pipeline** used by 40 departments\n- Mentor two junior analysts"),
-                    entry("e2", "Data analyst", "Harbour Logistics", "Copenhagen", "2018", "2021",
-                        "- Forecasting of warehouse demand\n- Cut report preparation time by half with automated dashboards"),
-                    entry("e3", "Student assistant", "Aarhus University", "Aarhus", "2016", "2018",
-                        "- Data cleaning and survey analysis for a research group"),
+                    entry("e1", "Your current job", "Company or organisation", "City", "2022", "present",
+                        "- What you are responsible for\n- A result you are proud of, **with a number** if you have one\n- Something you started, changed or taught others"),
+                    entry("e2", "An earlier job", "Company or organisation", "City", "2019", "2022",
+                        "- The task that says most about you\n- What came out of it"),
+                    entry("e3", "A student job or voluntary work", "Company or association", "City", "2017", "2019",
+                        "- One line is enough for older jobs"),
                 ],
                 ..Default::default()
             },
@@ -1670,9 +1828,9 @@ pub fn sample(design: &str) -> Cv {
                 kind: "entries".into(),
                 title: "Education".into(),
                 items: vec![
-                    entry("d1", "MSc in Statistics", "Aarhus University", "Aarhus", "2016", "2018",
-                        "- Thesis: *Missing data in long-running registries*"),
-                    entry("d2", "BSc in Mathematics", "Aarhus University", "Aarhus", "2013", "2016", ""),
+                    entry("d1", "Your latest degree", "School or university", "City", "2017", "2019",
+                        "- Thesis or main project: *its title*"),
+                    entry("d2", "An earlier degree", "School or university", "City", "2014", "2017", ""),
                 ],
                 ..Default::default()
             },
@@ -1681,11 +1839,11 @@ pub fn sample(design: &str) -> Cv {
                 kind: "skills".into(),
                 title: "Skills".into(),
                 items: vec![
-                    skill("k1", "R", "8"),
-                    skill("k2", "SQL", "7"),
-                    skill("k3", "Python", "5"),
-                    skill("k4", "Power BI", "3"),
-                    skill("k5", "Stata", "2"),
+                    skill("k1", "Project management", "6"),
+                    skill("k2", "Writing and editing", "5"),
+                    skill("k3", "Spreadsheets", "8"),
+                    skill("k4", "A program you know well", "3"),
+                    skill("k5", "Driving licence", ""),
                 ],
                 ..Default::default()
             },
@@ -1694,19 +1852,19 @@ pub fn sample(design: &str) -> Cv {
                 kind: "languages".into(),
                 title: "Languages".into(),
                 items: vec![
-                    lang("l1", "Danish", "Native"),
-                    lang("l2", "English", "Fluent"),
-                    lang("l3", "German", "Conversational"),
+                    lang("l1", "First language", "Native"),
+                    lang("l2", "Second language", "Fluent"),
+                    lang("l3", "Third language", "Basic"),
                 ],
                 ..Default::default()
             },
             Section {
                 id: "awards".into(),
                 kind: "list".into(),
-                title: "Awards".into(),
+                title: "Awards and courses".into(),
                 items: vec![
-                    line("a1", "2023", "**Best poster**, Nordic Registry Meeting"),
-                    line("a2", "2017", "Study grant for a semester abroad"),
+                    line("a1", "2023", "**An award**, who gave it"),
+                    line("a2", "2021", "A course or certificate"),
                 ],
                 ..Default::default()
             },
@@ -1714,13 +1872,8 @@ pub fn sample(design: &str) -> Cv {
     };
     let mut layout = CvLayout::preset(design);
     let (main, side): (Vec<&str>, Vec<&str>) = match layout.design.as_str() {
-        "ink" => (
-            vec!["experience", "education", "awards"],
-            vec!["profile", "skills", "languages"],
-        ),
-        "margin" => (
+        "timeline" | "classic" => (
             vec![
-                CONTACT,
                 "profile",
                 "experience",
                 "education",
@@ -1730,13 +1883,13 @@ pub fn sample(design: &str) -> Cv {
             ],
             vec![],
         ),
-        "bold" => (
-            vec!["experience", "awards", "skills"],
-            vec!["education", "languages", "profile"],
-        ),
-        _ => (
+        "tint" => (
             vec!["profile", "experience", "education", "awards"],
             vec![CONTACT, "skills", "languages"],
+        ),
+        _ => (
+            vec!["profile", "experience", "education"],
+            vec!["skills", "languages", "awards"],
         ),
     };
     layout.main = main.into_iter().map(String::from).collect();
@@ -1789,7 +1942,7 @@ mod tests {
 
     #[test]
     fn layout_is_sanitized() {
-        let mut l = CvLayout::preset("column");
+        let mut l = CvLayout::preset("tint");
         l.arrangement = "weird".into();
         l.accent = "red; #evil".into();
         l.font_size = 99.0;
@@ -1801,8 +1954,36 @@ mod tests {
     }
 
     #[test]
+    fn older_cvs_keep_their_look() {
+        // A layout saved before header_fill, header_align and timeline were
+        // added, from a design that is no longer offered.
+        let mut old = serde_json::to_value(CvLayout::preset("banner")).unwrap();
+        for k in ["headerFill", "headerAlign", "timeline"] {
+            old.as_object_mut().unwrap().remove(k);
+        }
+        for (k, v) in [
+            ("design", "ink"),
+            ("nameStyle", "block"),
+            ("headingStyle", "label"),
+            ("sidebarStyle", "card"),
+            ("skills", "bars"),
+            ("dates", "left"),
+        ] {
+            old[k] = v.into();
+        }
+        let l: CvLayout = serde_json::from_value(old).unwrap();
+        let l = l.sanitized();
+        assert!(!l.header_fill && !l.timeline);
+        assert_eq!(l.header_align, "left");
+        assert_eq!(l.name_style, "block");
+        assert_eq!(l.heading_style, "label");
+        assert_eq!(l.sidebar_style, "card");
+        assert_eq!(l.skills, "bars");
+    }
+
+    #[test]
     fn sections_not_placed_go_to_main() {
-        let mut cv = sample("ink");
+        let mut cv = sample("banner");
         cv.content.sections.push(Section {
             id: "new".into(),
             kind: "text".into(),
@@ -1830,18 +2011,18 @@ mod tests {
 
     #[test]
     fn hidden_items_are_left_out() {
-        let mut cv = sample("margin");
+        let mut cv = sample("timeline");
         cv.versions[0].hidden.push("e2".into());
         cv.versions[0].hidden.push("awards".into());
         let src = to_typst(&cv, &[], None);
-        assert!(!src.contains("Harbour Logistics"));
-        assert!(!src.contains("Best poster"));
-        assert!(src.contains("Northwind Health"));
+        assert!(!src.contains("An earlier job"));
+        assert!(!src.contains("An award"));
+        assert!(src.contains("Your current job"));
     }
 
     #[test]
     fn typed_text_cannot_inject_code() {
-        let mut cv = sample("bold");
+        let mut cv = sample("classic");
         cv.content.name = "#panic(\"x\")".into();
         cv.content.sections[1].items[0].details = "- ]#panic(\"y\")[".into();
         let src = to_typst(&cv, &[], None);

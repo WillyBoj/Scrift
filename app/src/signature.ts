@@ -270,7 +270,7 @@ export async function signatureDialog(editor: Editor, opts: { lang: string; stat
 
   const name = textInput(a.name ?? saved?.name ?? "", "Your name");
   const role = textInput(a.role ?? saved?.role ?? "", "Optional, e.g. PhD student");
-  const place = textInput(a.place ?? saved?.place ?? "", "Optional, e.g. Aarhus");
+  const place = textInput(a.place ?? saved?.place ?? "", "Optional, such as the city");
   const date = textInput(a.date ?? today(opts.lang), "Optional");
   const align = select(
     [

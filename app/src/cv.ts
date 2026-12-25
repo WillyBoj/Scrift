@@ -47,12 +47,15 @@ export interface CvLayout {
   main: string[];
   side: string[];
   header: string;
+  headerFill?: boolean;
+  headerAlign?: string;
   nameStyle: string;
   photo: string;
   photoPlace: string;
   contactStyle: string;
   headingStyle: string;
   dates: string;
+  timeline?: boolean;
   skills: string;
   skillYears: boolean;
   headingFont: string;
@@ -76,14 +79,14 @@ export interface CvData {
 
 /** The same designs, in the same order, as core/src/cv.rs, each with a small picture for the ribbon. */
 export const CV_DESIGNS = [
-  { id: "ink", name: "Ink", about: "Dark heading labels and a light grey sidebar on the right with photo, skills and languages",
-    picture: '<svg class="cv-mini" viewBox="0 0 34 44" aria-hidden="true"><rect class="ink" x="3" y="4" width="13" height="4"/><rect class="ink" x="3" y="12" width="7" height="2.5"/><rect class="line" x="3" y="17" width="16" height="1.5"/><rect class="line" x="3" y="20" width="16" height="1.5"/><rect class="line" x="3" y="23" width="16" height="1.5"/><rect class="ink" x="3" y="27" width="7" height="2.5"/><rect class="line" x="3" y="32" width="16" height="1.5"/><rect class="line" x="3" y="35" width="16" height="1.5"/><rect class="line" x="3" y="38" width="16" height="1.5"/><rect class="side" x="22" y="12" width="9" height="28"/><rect class="ink" x="23.5" y="14" width="5" height="2"/><rect class="line" x="23.5" y="18" width="6" height="1.2"/><rect class="line" x="23.5" y="21" width="6" height="1.2"/><rect class="line" x="23.5" y="24" width="6" height="1.2"/></svg>' },
-  { id: "margin", name: "Margin", about: "Section names in a left margin with thin rules; calm and roomy",
-    picture: '<svg class="cv-mini" viewBox="0 0 34 44" aria-hidden="true"><rect class="ink" x="3" y="4" width="14" height="3"/><rect class="ink" x="3" y="11" width="28" height="0.7"/><rect class="ink" x="3" y="14" width="6" height="1.6"/><rect class="line" x="12" y="14" width="19" height="1.5"/><rect class="line" x="12" y="17" width="19" height="1.5"/><rect class="line" x="12" y="20" width="19" height="1.5"/><rect class="ink" x="3" y="22" width="28" height="0.7"/><rect class="ink" x="3" y="25" width="6" height="1.6"/><rect class="line" x="12" y="25" width="19" height="1.5"/><rect class="line" x="12" y="28" width="19" height="1.5"/><rect class="line" x="12" y="31" width="19" height="1.5"/><rect class="ink" x="3" y="33" width="28" height="0.7"/><rect class="ink" x="3" y="36" width="6" height="1.6"/><rect class="line" x="12" y="36" width="19" height="1.5"/><rect class="line" x="12" y="39" width="19" height="1.5"/><rect class="line" x="12" y="42" width="19" height="1.5"/></svg>' },
-  { id: "bold", name: "Bold", about: "A large name, two columns and big headings with a thick rule",
-    picture: '<svg class="cv-mini" viewBox="0 0 34 44" aria-hidden="true"><rect class="ink" x="3" y="4" width="24" height="6"/><rect class="ink" x="3" y="14" width="13" height="1.8"/><rect class="line" x="3" y="18" width="13" height="1.5"/><rect class="line" x="3" y="21" width="13" height="1.5"/><rect class="line" x="3" y="24" width="13" height="1.5"/><rect class="ink" x="3" y="28" width="13" height="1.8"/><rect class="line" x="3" y="32" width="13" height="1.5"/><rect class="line" x="3" y="35" width="13" height="1.5"/><rect class="line" x="3" y="38" width="13" height="1.5"/><rect class="ink" x="18" y="14" width="13" height="1.8"/><rect class="line" x="18" y="18" width="13" height="1.5"/><rect class="line" x="18" y="21" width="13" height="1.5"/><rect class="line" x="18" y="24" width="13" height="1.5"/><rect class="ink" x="18" y="28" width="13" height="1.8"/><rect class="line" x="18" y="32" width="13" height="1.5"/><rect class="line" x="18" y="35" width="13" height="1.5"/><rect class="line" x="18" y="38" width="13" height="1.5"/></svg>' },
-  { id: "column", name: "Column", about: "A coloured band down the left with photo, contact details and skills",
-    picture: '<svg class="cv-mini" viewBox="0 0 34 44" aria-hidden="true"><rect class="band" x="0" y="0" width="12" height="44"/><circle class="dot" cx="6" cy="8" r="3.6"/><rect class="dot" x="2.5" y="15" width="7" height="1.2"/><rect class="dot" x="2.5" y="18" width="7" height="1.2"/><rect class="dot" x="2.5" y="21" width="7" height="1.2"/><rect class="dot" x="2.5" y="27" width="7" height="1.2"/><rect class="dot" x="2.5" y="30" width="7" height="1.2"/><rect class="ink" x="15" y="5" width="13" height="3"/><rect class="ink" x="15" y="12" width="8" height="2"/><rect class="line" x="15" y="16" width="16" height="1.5"/><rect class="line" x="15" y="19" width="16" height="1.5"/><rect class="line" x="15" y="22" width="16" height="1.5"/><rect class="ink" x="15" y="26" width="8" height="2"/><rect class="line" x="15" y="30" width="16" height="1.5"/><rect class="line" x="15" y="33" width="16" height="1.5"/><rect class="line" x="15" y="36" width="16" height="1.5"/></svg>' },
+  { id: "banner", name: "Banner", about: "A band of colour across the top with name, contact details and photo; a narrow column on the right",
+    picture: '<svg class="cv-mini" viewBox="0 0 34 44" aria-hidden="true"><rect class="band" x="0" y="0" width="34" height="12"/><rect class="dot" x="3" y="3.5" width="12" height="2.6"/><rect class="dot" x="3" y="8" width="16" height="1.2"/><rect class="dot" x="25" y="2.5" width="6" height="7" rx="1"/><rect class="ink" x="3" y="16" width="6" height="1.8"/><rect class="line" x="3" y="20" width="17" height="1.5"/><rect class="line" x="3" y="23" width="17" height="1.5"/><rect class="line" x="3" y="26" width="17" height="1.5"/><rect class="ink" x="3" y="30" width="6" height="1.8"/><rect class="line" x="3" y="34" width="17" height="1.5"/><rect class="line" x="3" y="37" width="17" height="1.5"/><rect class="line" x="3" y="40" width="17" height="1.5"/><rect class="ink" x="23" y="16" width="5" height="1.8"/><rect class="line" x="23" y="20" width="8" height="1.5"/><rect class="line" x="23" y="23" width="8" height="1.5"/><rect class="line" x="23" y="26" width="8" height="1.5"/><rect class="ink" x="23" y="30" width="5" height="1.8"/><rect class="line" x="23" y="34" width="8" height="1.5"/><rect class="line" x="23" y="37" width="8" height="1.5"/></svg>' },
+  { id: "timeline", name: "Timeline", about: "One column with the years on the left and a dot for every job and degree",
+    picture: '<svg class="cv-mini" viewBox="0 0 34 44" aria-hidden="true"><rect class="ink" x="3" y="4" width="14" height="3"/><rect class="line" x="3" y="9" width="18" height="1.2"/><rect class="band" x="10.6" y="15" width="0.7" height="25"/><circle class="band" cx="11" cy="16" r="1.4"/><rect class="line" x="3" y="15" width="5" height="1.5"/><rect class="ink" x="14" y="15" width="9" height="1.8"/><rect class="line" x="14" y="18.0" width="17" height="1.5"/><rect class="line" x="14" y="20.6" width="17" height="1.5"/><circle class="band" cx="11" cy="25" r="1.4"/><rect class="line" x="3" y="24" width="5" height="1.5"/><rect class="ink" x="14" y="24" width="9" height="1.8"/><rect class="line" x="14" y="27.0" width="17" height="1.5"/><rect class="line" x="14" y="29.6" width="17" height="1.5"/><circle class="band" cx="11" cy="34" r="1.4"/><rect class="line" x="3" y="33" width="5" height="1.5"/><rect class="ink" x="14" y="33" width="9" height="1.8"/><rect class="line" x="14" y="36.0" width="17" height="1.5"/><rect class="line" x="14" y="38.6" width="17" height="1.5"/></svg>' },
+  { id: "classic", name: "Classic", about: "Centred name and headings in a serif font, no photo; suits academic and formal applications",
+    picture: '<svg class="cv-mini" viewBox="0 0 34 44" aria-hidden="true"><rect class="ink" x="10" y="4" width="14" height="2.6"/><rect class="line" x="7" y="9" width="20" height="1.2"/><rect class="ink" x="3" y="14.6" width="9" height="0.6"/><rect class="ink" x="13.5" y="14" width="7" height="1.8"/><rect class="ink" x="22" y="14.6" width="9" height="0.6"/><rect class="line" x="3" y="17.6" width="28" height="1.5"/><rect class="line" x="3" y="20.2" width="28" height="1.5"/><rect class="ink" x="3" y="24.6" width="9" height="0.6"/><rect class="ink" x="13.5" y="24" width="7" height="1.8"/><rect class="ink" x="22" y="24.6" width="9" height="0.6"/><rect class="line" x="3" y="27.6" width="28" height="1.5"/><rect class="line" x="3" y="30.2" width="28" height="1.5"/><rect class="ink" x="3" y="34.6" width="9" height="0.6"/><rect class="ink" x="13.5" y="34" width="7" height="1.8"/><rect class="ink" x="22" y="34.6" width="9" height="0.6"/><rect class="line" x="3" y="37.6" width="28" height="1.5"/><rect class="line" x="3" y="40.2" width="28" height="1.5"/></svg>' },
+  { id: "tint", name: "Tint", about: "A pale column down the right side with photo, contact details and skills",
+    picture: '<svg class="cv-mini" viewBox="0 0 34 44" aria-hidden="true"><rect class="side" x="22" y="0" width="12" height="44"/><rect class="band" x="25" y="5" width="6" height="7" rx="1"/><rect class="ink" x="3" y="4" width="13" height="3"/><rect class="band" x="3" y="11" width="0.8" height="2.4"/><rect class="ink" x="4.8" y="11.2" width="7" height="1.8"/><rect class="line" x="3" y="15" width="16" height="1.5"/><rect class="line" x="3" y="18" width="16" height="1.5"/><rect class="line" x="3" y="21" width="16" height="1.5"/><rect class="band" x="3" y="24" width="0.8" height="2.4"/><rect class="ink" x="4.8" y="24.2" width="7" height="1.8"/><rect class="line" x="3" y="28" width="16" height="1.5"/><rect class="line" x="3" y="31" width="16" height="1.5"/><rect class="line" x="3" y="34" width="16" height="1.5"/><rect class="band" x="3" y="37" width="0.8" height="2.4"/><rect class="ink" x="4.8" y="37.2" width="7" height="1.8"/><rect class="line" x="3" y="41" width="16" height="1.5"/><rect class="line" x="24" y="16" width="8" height="1.5"/><rect class="line" x="24" y="19" width="8" height="1.5"/><rect class="line" x="24" y="22" width="8" height="1.5"/><rect class="ink" x="24" y="27" width="5" height="1.8"/><rect class="line" x="24" y="31" width="8" height="1.5"/><rect class="line" x="24" y="34" width="8" height="1.5"/><rect class="line" x="24" y="37" width="8" height="1.5"/></svg>' },
 ];
 
 const SECTION_KINDS: [string, string, string][] = [
@@ -323,6 +326,13 @@ export class CvPane {
     // Where sections go is part of the content's shape: keep it.
     preset.main = v.layout.main;
     preset.side = v.layout.side;
+    // A design with a second column, coming from one column: the short
+    // sections go there, so that the column isn't empty.
+    if (preset.arrangement !== "one" && !preset.side.length) {
+      const short = this.data!.content.sections.filter((s) => ["skills", "languages", "list"].includes(s.kind)).map((s) => s.id);
+      preset.side = short;
+      preset.main = preset.main.filter((id) => !short.includes(id));
+    }
     v.layout = preset;
     this.commit(true);
   }
@@ -404,7 +414,7 @@ export class CvPane {
     const grid = el("div", { cls: "cv-grid2" });
     grid.append(
       field("Name", text(c.name, (v) => ((c.name = v), this.commit()))),
-      field("Headline", text(c.headline, (v) => ((c.headline = v), this.commit()), "Such as Data analyst, or MSc in Statistics")),
+      field("Headline", text(c.headline, (v) => ((c.headline = v), this.commit()), "Such as Architect, or MSc in Biology")),
     );
     head.append(grid);
 
@@ -613,7 +623,7 @@ export class CvPane {
       el(
         "div",
         { cls: "cv-row" },
-        field("Your name in author lists", text(s.ownName, (v) => ((s.ownName = v), this.commit()), "Morgan, A"), "Shown in bold. Last name, then first name or initial"),
+        field("Your name in author lists", text(s.ownName, (v) => ((s.ownName = v), this.commit()), "Last name, first initial"), "Shown in bold. Last name, then first name or initial"),
         check(!!s.byYear, "Group by year", (v) => ((s.byYear = v), this.commit())),
       ),
     );
@@ -717,17 +727,25 @@ export class CvPane {
     const look = el("section", { cls: "cv-card-box" }, el("h3", { textContent: "Look" }));
     const g2 = el("div", { cls: "cv-grid3" });
     const hasSide = l.arrangement === "side-left" || l.arrangement === "side-right";
+    const onTop = !hasSide || l.header === "top";
     const size = el("input", { type: "number", min: "7.5", max: "12", step: "0.5", value: String(l.fontSize) });
     size.addEventListener("change", () => set("fontSize")(Number(size.value) || 10));
     g2.append(
-      field("Header", select(l.header, [["top", "Across the top"], ["side", "In the sidebar"]], set("header")), hasSide ? "" : "Only with a sidebar"),
+      field("Header", select(l.header, [["top", "Across the top"], ["side", "In the sidebar"]], set("header", true)), hasSide ? "" : "Only with a sidebar"),
+      ...(onTop
+        ? [
+            field("Header text", select(l.headerAlign ?? "left", [["left", "On the left"], ["center", "Centred"]], set("headerAlign"))),
+            check(!!l.headerFill, "Coloured band behind the header", set("headerFill"), "In the accent colour, out to the edges of the paper"),
+          ]
+        : []),
       field("Name", select(l.nameStyle, [["plain", "Plain"], ["caps", "Large capitals"], ["spaced", "Spaced out"], ["block", "On dark labels"]], set("nameStyle"))),
       field("Photo", select(l.photo, [["none", "No photo"], ["round", "Round"], ["rounded", "Rounded corners"], ["square", "Square"]], set("photo"))),
       field("Photo place", select(l.photoPlace, [["header", "In the header"], ["side", "Top of the sidebar"]], set("photoPlace")), hasSide ? "" : "Only with a sidebar"),
-      field("Contact details", select(l.contactStyle, [["icons", "With icons"], ["labels", "With labels"]], set("contactStyle"))),
-      field("Headings", select(l.headingStyle, [["label", "Filled label"], ["rule", "Line under"], ["bigrule", "Big, thick line"], ["margin", "In a left margin"], ["plain", "Coloured text"]], set("headingStyle")), "In a left margin works with one column"),
-      field("Dates", select(l.dates, [["right", "On the right"], ["left", "On the left"]], set("dates"))),
-      field("Skills", select(l.skills, [["lines", "One per line"], ["list", "Bullets"], ["tags", "Tags"], ["bars", "Bars by years"]], set("skills"))),
+      field("Contact details", select(l.contactStyle, [["icons", "With icons"], ["labels", "With labels"], ["text", "Text only"]], set("contactStyle"))),
+      field("Headings", select(l.headingStyle, [["plain", "Coloured text"], ["short", "Short line under"], ["rule", "Line under"], ["bigrule", "Big, thick line"], ["centred", "Centred between lines"], ["tick", "Small bar before"], ["label", "Filled label"], ["margin", "In a left margin"]], set("headingStyle")), "In a left margin works with one column"),
+      field("Dates", select(l.dates, [["right", "On the right"], ["left", "On the left"]], set("dates", true))),
+      ...(l.dates === "left" ? [check(!!l.timeline, "Line with dots beside the dates", set("timeline"), "In the main column")] : []),
+      field("Skills", select(l.skills, [["lines", "One per line"], ["list", "Bullets"], ["inline", "One after the other"], ["tags", "Tags"], ["bars", "Bars by years"]], set("skills"))),
       check(l.skillYears, "Show years after skills", set("skillYears"), "Bars always show the years"),
       field("Heading font", this.font(l.headingFont, set("headingFont"))),
       field("Text font", this.font(l.bodyFont, set("bodyFont"))),

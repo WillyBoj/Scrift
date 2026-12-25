@@ -1269,13 +1269,13 @@ impl<'a> Writer<'a> {
     /// A front page as ordinary text, so it can be changed in Word, then a
     /// page break (the journal article template keeps the text on the page).
     fn front_page(&mut self, block: &Value, rasterize: &mut Rasterize) {
-        use crate::frontpage::{Fields, THESIS_RED, template_of};
+        use crate::frontpage::{COLOR, Fields, THESIS_RED, template_of};
         let f = Fields::of(&block["attrs"]);
         let template = template_of(&block["attrs"]);
         let default = if template.starts_with("thesis") {
             THESIS_RED
         } else {
-            "#3f4a5a"
+            COLOR
         };
         let color = crate::convert::css_color(&f.color)
             .filter(|_| f.color.trim().len() == 7)

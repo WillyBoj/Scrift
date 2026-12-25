@@ -11,28 +11,24 @@ fn cell(kind: &str, text: &str, attrs: Value) -> Value {
 fn results_table(attrs: Value, caption: &str) -> Value {
     let head = [
         "Total N (%)",
-        "Death N (%)",
+        "Event N (%)",
         "Total time at risk",
-        "Mortality rate in 100,000 person-years",
-        "Mortality rate ratio",
+        "Rate per 1,000 person-years",
+        "Rate ratio",
         "Crude HR (95% CI)",
         "Adjusted HR (95% CI)",
-        "Literature results HR (95% CI)",
+        "Sensitivity analysis HR (95% CI)",
     ];
-    let mut first = vec![cell(
-        "tableHeader",
-        "Cancer Mortality",
-        json!({"colspan": 2}),
-    )];
+    let mut first = vec![cell("tableHeader", "Outcome", json!({"colspan": 2}))];
     first.extend(head.iter().map(|h| cell("tableHeader", h, json!({}))));
     let mut rows = vec![json!({"type": "tableRow", "content": first})];
     let mut overall = vec![cell("tableCell", "Overall", json!({"colspan": 2}))];
     overall.extend(
         [
-            "16606 (100%)",
-            "474 (100%)",
-            "222499.80",
-            "213.03",
+            "10000 (100%)",
+            "500 (100%)",
+            "80000.00",
+            "6.25",
             "-",
             "-",
             "-",
@@ -45,10 +41,10 @@ fn results_table(attrs: Value, caption: &str) -> Value {
     let data = [
         [
             "0 h (ref)",
-            "7936 (47.4%)",
-            "286 (60.3%)",
-            "105290.98",
-            "271.63",
+            "4000 (40.0%)",
+            "240 (48.0%)",
+            "31500.00",
+            "7.62",
             "1",
             "1",
             "1",
@@ -56,47 +52,47 @@ fn results_table(attrs: Value, caption: &str) -> Value {
         ],
         [
             "< 1 h",
-            "224 (1.3%)",
-            "7 (1.5%)",
-            "3037.57",
-            "230.45",
-            "0.85",
-            "0.84 (0.40-1.78)",
-            "0.99 (0.47-2.10)",
-            "0.95 (0.89-1.01)",
+            "500 (5.0%)",
+            "25 (5.0%)",
+            "4000.00",
+            "6.25",
+            "0.82",
+            "0.82 (0.54-1.24)",
+            "0.88 (0.58-1.33)",
+            "0.90 (0.59-1.37)",
         ],
         [
             "1- <4h",
-            "5957 (36.1%)",
-            "126 (26.6%)",
-            "80689.09",
-            "156.15",
-            "0.57",
-            "0.57 (0.46-0.70)",
-            "0.64 (0.52-0.80)",
-            "0.93 (0.88-0.98)",
+            "3000 (30.0%)",
+            "135 (27.0%)",
+            "24000.00",
+            "5.63",
+            "0.74",
+            "0.74 (0.60-0.91)",
+            "0.79 (0.64-0.98)",
+            "0.80 (0.64-1.00)",
         ],
         [
             "4-7 h",
-            "2039 (12.3%)",
-            "49 (10.3%)",
-            "27440.81",
-            "178.57",
-            "0.66",
-            "0.65 (0.48-0.89)",
-            "0.75 (0.55-1.02)",
-            "0.90 (0.85-0.95)",
+            "2000 (20.0%)",
+            "84 (16.8%)",
+            "16400.00",
+            "5.12",
+            "0.67",
+            "0.67 (0.52-0.86)",
+            "0.73 (0.57-0.94)",
+            "0.74 (0.56-0.98)",
         ],
         [
             "> 7 h",
-            "450 (2.8%)",
-            "6 (1.3%)",
-            "6041.40",
-            "99.31",
-            "0.37",
-            "0.36 (0.16-0.82)",
-            "0.39 (0.17-0.87)",
-            "0.89 (0.84-0.94)",
+            "500 (5.0%)",
+            "16 (3.2%)",
+            "4100.00",
+            "3.90",
+            "0.51",
+            "0.51 (0.31-0.85)",
+            "0.56 (0.34-0.93)",
+            "0.58 (0.34-0.99)",
         ],
     ];
     for (i, r) in data.iter().enumerate() {
@@ -104,7 +100,7 @@ fn results_table(attrs: Value, caption: &str) -> Value {
         if i == 0 {
             cells.push(cell(
                 "tableCell",
-                "Physical Activity (h/week)",
+                "Exposure (h/week)",
                 json!({"rowspan": 5}),
             ));
         }
@@ -171,7 +167,7 @@ fn main() {
         let d = json!({"type": "doc", "content": [
             {"type": "heading", "attrs": {"level": 1}, "content": [{"type": "text", "text": "Results"}]},
             table,
-            {"type": "paragraph", "content": [{"type": "text", "text": "In the final dataset we observed that out of 16606 participants, 1677 died during the follow-up."}]}
+            {"type": "paragraph", "content": [{"type": "text", "text": "Of 10000 participants, 500 had an event during follow-up. All numbers here are invented."}]}
         ]});
         std::fs::write(folder.join("document.json"), d.to_string()).unwrap();
         scrift_core::package::pack(&folder, std::path::Path::new(&file)).unwrap();

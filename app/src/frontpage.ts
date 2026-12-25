@@ -85,7 +85,10 @@ interface SavedTemplate {
 function savedTemplates(): SavedTemplate[] {
   try {
     const v = JSON.parse(localStorage.getItem(MY_TEMPLATES) ?? "[]");
-    return Array.isArray(v) ? v : [];
+    if (!Array.isArray(v)) return [];
+    // Saved before Scrift 1.0 without a colour: they keep the one they had.
+    for (const s of v as SavedTemplate[]) if (s?.fields && !s.fields.color && s.template?.startsWith("thesis")) s.fields.color = OLD_THESIS_COLOR;
+    return v;
   } catch {
     return [];
   }
@@ -103,6 +106,11 @@ export function parseFields(json: string): FrontFields {
 export function templateName(id: string) {
   return FRONT_TEMPLATES.find((t) => t.id === id)?.name ?? "Classic";
 }
+
+/** The colour every template starts with (core/src/frontpage.rs). */
+const COLOR = "#3f4a5a";
+/** What thesis front pages made before Scrift 1.0 have when none was chosen. */
+const OLD_THESIS_COLOR = "#7d2a35";
 
 /** Typesets a front page; resolves to an object URL of the SVG. */
 async function picture(template: string, fields: FrontFields, paper?: string): Promise<string> {
@@ -155,6 +163,10 @@ export function openFrontPageEditor(
     fields.date ??= today(lang);
   }
   const startJson = JSON.stringify({ template, fields });
+  const oldThesis = !!start && start.template.startsWith("thesis") && !start.fields.color;
+  /** The colour a template has when none was chosen. */
+  const templateColor = (id: string) => (oldThesis && id.startsWith("thesis") ? OLD_THESIS_COLOR : COLOR);
+  const withColor = (id: string, f: FrontFields): FrontFields => ({ ...f, color: f.color || templateColor(id) });
 
   const backdrop = document.createElement("div");
   backdrop.className = "modal-backdrop tdz-backdrop";
@@ -258,7 +270,7 @@ export function openFrontPageEditor(
       const f = { ...sampleFields(), logo: fields.logo, color: fields.color };
       if (!fields.kind && t.kind) f.kind = t.kind[lang.startsWith("da") ? "da" : "en"];
       try {
-        const u = await picture(t.id, f, t.paper);
+        const u = await picture(t.id, withColor(t.id, f), t.paper);
         urls.push(u);
         img.src = u;
       } catch {
@@ -411,7 +423,7 @@ export function openFrontPageEditor(
     // Colour
     const colourRow = document.createElement("div");
     colourRow.className = "fp-row";
-    const pickC = Object.assign(document.createElement("input"), { type: "color", value: fields.color || (template.startsWith("thesis") ? "#7d2a35" : "#3f4a5a") });
+    const pickC = Object.assign(document.createElement("input"), { type: "color", value: fields.color || templateColor(template) });
     pickC.oninput = () => {
       fields.color = pickC.value;
       changed(false);
@@ -443,7 +455,7 @@ export function openFrontPageEditor(
     const n = ++seq;
     previewNote.textContent = "";
     try {
-      const u = await picture(template, fields);
+      const u = await picture(template, withColor(template, fields));
       if (n !== seq) return URL.revokeObjectURL(u);
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       previewUrl = u;
@@ -469,7 +481,7 @@ export function openFrontPageEditor(
   };
   const finish = () => {
     const clean: FrontFields = {};
-    for (const [k, v] of Object.entries(fields)) if (typeof v === "string" && v.trim()) clean[k as keyof FrontFields] = v.replace(/\s+$/, "");
+    for (const [k, v] of Object.entries(withColor(template, fields))) if (typeof v === "string" && v.trim()) clean[k as keyof FrontFields] = v.replace(/\s+$/, "");
     close();
     onSave(template, JSON.stringify(clean));
   };
@@ -505,7 +517,7 @@ export function openFrontPageEditor(
       note: fields.note,
       logo: fields.logo,
       logoPlace: fields.logoPlace,
-      color: fields.color,
+      color: withColor(template, fields).color,
     };
     const all = savedTemplates().filter((s) => s.name !== name.trim());
     all.push({ name: name.trim(), template, fields: keep });

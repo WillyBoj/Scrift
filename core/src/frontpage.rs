@@ -50,8 +50,13 @@ pub const TEMPLATES: [(&str, &str, &str); 6] = [
     ),
 ];
 
-/// The thesis templates' colour, unless another is chosen.
+/// The colour of a thesis front page that names none. Only front pages made
+/// before Scrift 1.0 name none; it is kept so that they don't change. New
+/// ones are given [`COLOR`].
 pub const THESIS_RED: &str = "#7d2a35";
+
+/// The colour every template starts with.
+pub const COLOR: &str = "#3f4a5a";
 
 /// The fields of a front page, as typed.
 #[derive(Default, Debug, Clone)]
@@ -244,7 +249,7 @@ pub fn to_typst(attrs: &Value, layout: &Layout, lang: &str) -> String {
     let default_color = if template.starts_with("thesis") {
         THESIS_RED
     } else {
-        "#3f4a5a"
+        COLOR
     };
     let color = css_color(&f.color)
         .or_else(|| css_color(default_color))
@@ -668,6 +673,7 @@ pub fn sample(template: &str, lang: &str) -> Value {
         "supervisor": "Lars Jensen",
         "date": if da { "1. juni 2027" } else { "1 June 2027" },
         "note": "",
+        "color": COLOR,
     })
 }
 

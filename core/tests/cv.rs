@@ -80,21 +80,24 @@ fn long_cvs_run_over_several_pages() {
 #[test]
 fn every_layout_choice_compiles() {
     let mut e = engine();
-    let base = cv::sample("ink");
+    let base = cv::sample("banner");
     let choices: &[(&str, &[&str])] = &[
         ("arrangement", &["one", "side-left", "side-right", "two"]),
         ("sidebarStyle", &["full", "card", "none"]),
         ("header", &["top", "side"]),
+        ("headerAlign", &["left", "center"]),
         ("nameStyle", &["plain", "caps", "spaced", "block"]),
         ("photo", &["none", "round", "rounded", "square"]),
         ("photoPlace", &["header", "side"]),
-        ("contactStyle", &["icons", "labels"]),
+        ("contactStyle", &["icons", "labels", "text"]),
         (
             "headingStyle",
-            &["label", "rule", "bigrule", "margin", "plain"],
+            &[
+                "label", "rule", "bigrule", "margin", "plain", "short", "tick", "centred",
+            ],
         ),
         ("dates", &["right", "left"]),
-        ("skills", &["list", "lines", "tags", "bars"]),
+        ("skills", &["list", "lines", "tags", "bars", "inline"]),
         ("spacing", &["compact", "normal", "airy"]),
         ("paper", &["a4", "us-letter"]),
     ];
@@ -113,9 +116,30 @@ fn every_layout_choice_compiles() {
 }
 
 #[test]
+fn header_band_and_timeline_compile_in_every_arrangement() {
+    let mut e = engine();
+    for arrangement in ["one", "side-left", "side-right", "two"] {
+        for header in ["top", "side"] {
+            for name in ["plain", "caps", "spaced", "block"] {
+                let mut c = cv::sample("banner");
+                let l = &mut c.versions[0].layout;
+                l.arrangement = arrangement.into();
+                l.header = header.into();
+                l.name_style = name.into();
+                l.header_fill = true;
+                l.dates = "left".into();
+                l.timeline = true;
+                pages(&mut e, &c, &[])
+                    .unwrap_or_else(|m| panic!("{arrangement}, {header}, {name}: {m}"));
+            }
+        }
+    }
+}
+
+#[test]
 fn dark_and_light_colours_compile() {
     let mut e = engine();
-    for design in ["ink", "column"] {
+    for design in ["banner", "tint"] {
         for colour in ["#000000", "#ffffff", "#f4d03f", "#123"] {
             let mut c = cv::sample(design);
             c.versions[0].layout.accent = colour.into();
@@ -128,7 +152,7 @@ fn dark_and_light_colours_compile() {
 #[test]
 fn nasty_text_compiles() {
     let mut e = engine();
-    for design in ["ink", "margin", "bold", "column"] {
+    for (design, _, _) in cv::DESIGNS {
         let mut c = cv::sample(design);
         let nasty = NASTY.join("\n- ");
         c.content.name = NASTY[1].into();
@@ -176,7 +200,7 @@ fn publications_come_from_the_library() {
         r("c", "2021", "Not chosen"),
     ];
     for by_year in [false, true] {
-        let mut c = cv::sample("margin");
+        let mut c = cv::sample("classic");
         c.content.sections.push(cv::Section {
             id: "pubs".into(),
             kind: "publications".into(),

@@ -406,7 +406,7 @@ fn new_document(
     }
     let mut info = open_here(&app, &state, window.label(), path, true)?;
     let (doc, layout) = match starter.as_deref() {
-        Some("cv") => (cv::sample_doc("ink"), None),
+        Some("cv") => (cv::sample_doc("banner"), None),
         Some(id) => match starters::starter(id, &info.name) {
             Some(s) => (s.doc, Some(s.layout)),
             None => return Ok(info),
