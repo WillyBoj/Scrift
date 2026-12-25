@@ -2565,13 +2565,20 @@ fn apply_marks(text: &str, marks: &[Value]) -> String {
                     let ok =
                         is_safe_label(target) && CTX.with(|c| c.borrow().targets.contains(target));
                     if ok {
-                        format!("#link(label({}))[{s}];", string_literal(target))
+                        link_look(
+                            format!("#link(label({}))[{s}];", string_literal(target)),
+                            marks,
+                        )
                     } else {
                         s
                     }
                 }
-                Some(href) => format!("#link({})[{s}];", string_literal(href)),
-                None => s,
+                // Typst stops at an empty or very long address, and with it
+                // the whole document: those are plain text.
+                Some(href) if !href.trim().is_empty() && href.len() <= 8000 => {
+                    link_look(format!("#link({})[{s}];", string_literal(href)), marks)
+                }
+                _ => s,
             },
             "textStyle" => {
                 let a = &mark["attrs"];
@@ -2607,6 +2614,22 @@ fn apply_marks(text: &str, marks: &[Value]) -> String {
             }
             _ => s,
         };
+    }
+    s
+}
+
+/// A link as it looks in the editor and in the Word copy: blue and
+/// underlined. A colour chosen for the words is kept.
+fn link_look(link: String, marks: &[Value]) -> String {
+    let mut s = link;
+    if !marks.iter().any(|m| node_type(m) == "underline") {
+        s = format!("#underline[{s}];");
+    }
+    let coloured = marks.iter().any(|m| {
+        node_type(m) == "textStyle" && m["attrs"]["color"].as_str().and_then(css_color).is_some()
+    });
+    if !coloured {
+        s = format!("#text(fill: rgb(\"#0563c1\"))[{s}];");
     }
     s
 }
