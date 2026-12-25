@@ -52,14 +52,14 @@ journal articles, and you can save your own.
 
 ### CVs
 
-Fill in a form instead of fighting with a layout. There are four designs to
+Fill in a form instead of fighting with a layout. There are six designs to
 start from, and you can move sections, change columns and pick colours freely.
 One CV can hold several versions, such as a full one and a one-page one, while
 you write the text only once.
 
 ![The CV form and the finished CV](images/cv-editor.png)
 
-![The four CV designs: Contrast, Monogram, Poster and Ribbon](images/cv-designs.png)
+![The six CV designs: Contrast, Monogram, Poster, Ribbon, Margin and Bold](images/cv-designs.png)
 
 ## Figures, tables and equations
 

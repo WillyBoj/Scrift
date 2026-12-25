@@ -205,7 +205,7 @@ impl Default for CvLayout {
 }
 
 /// The designs: id, name and what they look like.
-pub const DESIGNS: [(&str, &str, &str); 4] = [
+pub const DESIGNS: [(&str, &str, &str); 6] = [
     (
         "contrast",
         "Contrast",
@@ -225,6 +225,16 @@ pub const DESIGNS: [(&str, &str, &str); 4] = [
         "ribbon",
         "Ribbon",
         "A dark column down the left, crossed by a ribbon with your name, and a timeline of jobs",
+    ),
+    (
+        "margin",
+        "Margin",
+        "Section names in a left margin with thin rules, no photo; calm and roomy",
+    ),
+    (
+        "bold",
+        "Bold",
+        "A large name in black, two columns and big headings with a thick rule, no photo",
     ),
 ];
 
@@ -304,6 +314,35 @@ impl CvLayout {
                 timeline: true,
                 skills: "sliders".into(),
                 heading_font: "Source Serif 4".into(),
+                ..contrast
+            },
+            "margin" => CvLayout {
+                design: "margin".into(),
+                arrangement: "one".into(),
+                sidebar_style: "none".into(),
+                accent: "#5d6d7e".into(),
+                highlight: "#5d6d7e".into(),
+                name_style: "spaced".into(),
+                photo: "none".into(),
+                photo_place: "header".into(),
+                contact_style: "labels".into(),
+                heading_style: "margin".into(),
+                skills: "lines".into(),
+                ..contrast
+            },
+            "bold" => CvLayout {
+                design: "bold".into(),
+                arrangement: "two".into(),
+                sidebar_width: 42.0,
+                sidebar_style: "none".into(),
+                accent: "#111111".into(),
+                highlight: "#111111".into(),
+                name_style: "caps".into(),
+                photo: "none".into(),
+                photo_place: "header".into(),
+                heading_style: "bigrule".into(),
+                skills: "list".into(),
+                font_size: 10.5,
                 ..contrast
             },
             _ => contrast,
@@ -2154,6 +2193,22 @@ pub fn sample(design: &str) -> Cv {
         "ribbon" => (
             vec!["profile", "experience", "education", "awards"],
             vec![CONTACT, "skills", "languages"],
+        ),
+        "margin" => (
+            vec![
+                CONTACT,
+                "profile",
+                "experience",
+                "education",
+                "skills",
+                "languages",
+                "awards",
+            ],
+            vec![],
+        ),
+        "bold" => (
+            vec!["experience", "awards", "skills"],
+            vec!["education", "languages", "profile"],
         ),
         _ => (
             vec!["experience", "education", "awards"],

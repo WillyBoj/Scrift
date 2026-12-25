@@ -812,7 +812,7 @@ skills, languages, short lists and publications.
 **Layout** is how it looks. Choose one column, a sidebar or two columns, and drag
 the sections where you want them. You can change colours, fonts, headings, the
 photo and how skills are shown. The designs on the **CV** tab (Contrast,
-Monogram, Poster and Ribbon) are starting points. A CV made with an earlier design
+Monogram, Poster, Ribbon, Margin and Bold) are starting points. A CV made with an earlier design
 keeps its look.
 
 **Versions**, on the CV tab, let one CV be both a full and a short one. Click **New

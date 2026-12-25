@@ -189,14 +189,14 @@ send the file.
 File → New CV makes a CV from a form: header with photo and
 contact details, then sections of entries, text, skills (with years of
 experience if you like), languages, short lists and publications from the
-reference library. Four designs to start from (Contrast, Monogram, Poster, Ribbon),
+reference library. Six designs to start from (Contrast, Monogram, Poster, Ribbon, Margin, Bold),
 and every part of the layout can be changed: one column, a sidebar on
 either side or two columns, which section goes where, colours, fonts,
 headings, photo or none. One CV can hold several versions, such as a full
 one and a one-page one, each with its own layout and its own choice of
 what is shown, while the text is written once. CVs are exported as PDF.
 
-![The four CV designs](docs/images/cv-designs.png)
+![The six CV designs](docs/images/cv-designs.png)
 
 ### Try it
 
