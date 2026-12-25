@@ -528,3 +528,174 @@ fn objects_are_not_words() {
     clean("en", "As shown by \u{FFFC}, a \u{FFFC} is used.");
     clean("en", "We found \u{FFFC} and an \u{FFFC} in the data.");
 }
+
+#[test]
+fn english_mixed_up_words() {
+    let mut missed = Vec::new();
+    for (text, word, fix) in [
+        ("The affect of age was small.", "affect", "effect"),
+        ("Smoking may effect the results.", "effect", "affect"),
+        (
+            "Patients were effected by the change.",
+            "effected",
+            "affected",
+        ),
+        ("Data were obtained form the registry.", "form", "from"),
+        ("This is a new from of treatment.", "from", "form"),
+        ("It is cheaper then the other one.", "then", "than"),
+        ("The samples were than frozen at once.", "than", "then"),
+        ("The drug lost it's effect.", "it's", "its"),
+        ("I think its important to rest.", "its", "it's"),
+        ("They improved there health.", "there", "their"),
+        ("We hope their going to win.", "their", "they're"),
+        ("Call us if your a new patient.", "your", "you're"),
+        ("Bring you're own food.", "you're", "your"),
+        ("A man who's name is known.", "who's", "whose"),
+        ("They loose weight fast.", "loose", "lose"),
+        ("The mean weight lost was 5 kg.", "lost", "loss"),
+        (
+            "All scores, accept those from Oslo, improved.",
+            "accept",
+            "except",
+        ),
+        ("We advice patients to rest.", "advice", "advise"),
+        ("They followed medical advise on diet.", "advise", "advice"),
+        ("We examined weather it helped.", "weather", "whether"),
+        (
+            "We used principle component analysis.",
+            "principle",
+            "principal",
+        ),
+        (
+            "This was, in principal, possible.",
+            "principal",
+            "principle",
+        ),
+        ("This has lead to a debate.", "lead", "led"),
+        ("Stress can led to illness.", "led", "lead"),
+        ("It grew in the passed ten years.", "passed", "past"),
+        ("The groups are quiet similar.", "quiet", "quite"),
+        ("The samples where analysed in Oslo.", "where", "were"),
+        ("The dose was to high for them.", "to", "too"),
+        ("It is due too the weather.", "too", "to"),
+        ("This is true to some extend.", "extend", "extent"),
+        ("It is a common believe that it works.", "believe", "belief"),
+        ("We belief that it works.", "belief", "believe"),
+        ("It is hard to proof that it works.", "proof", "prove"),
+        ("It affects their quality of live.", "live", "life"),
+        ("They had to chose a side.", "chose", "choose"),
+        ("We analysis the data twice.", "analysis", "analyse"),
+        (
+            "There was no significant different between them.",
+            "different",
+            "difference",
+        ),
+        (
+            "The groups were very difference from ours.",
+            "difference",
+            "different",
+        ),
+        (
+            "The important of sleep is clear.",
+            "important",
+            "importance",
+        ),
+        ("It works in the present of light.", "present", "presence"),
+        ("It works in the absent of light.", "absent", "absence"),
+        ("Many changed in respond to this.", "respond", "response"),
+        (
+            "A statically significant change.",
+            "statically",
+            "statistically",
+        ),
+        ("It has a casual effect on mood.", "casual", "causal"),
+        (
+            "The 95% confident interval was wide.",
+            "confident",
+            "confidence",
+        ),
+        ("We access the effect of sleep.", "access", "assess"),
+        ("They have excess to clean water.", "excess", "access"),
+        ("Averse events were rare.", "Averse", "Adverse"),
+        ("Age was a discreet variable.", "discreet", "discrete"),
+        (
+            "A complimentary approach was used.",
+            "complimentary",
+            "complementary",
+        ),
+        ("It was a clinical trail in Oslo.", "trail", "trial"),
+        ("The treatment regiment was simple.", "regiment", "regimen"),
+        ("He has prostrate cancer.", "prostrate", "prostate"),
+        ("Most patience were women.", "patience", "patients"),
+        ("A perspective study of diet.", "perspective", "prospective"),
+        ("The system as a hole works.", "hole", "whole"),
+        ("It is a peace of cake.", "peace", "piece"),
+        ("Of coarse it works.", "coarse", "course"),
+        ("It is know as asthma.", "know", "known"),
+        ("I don't now how it works.", "now", "know"),
+        ("It plays an important roll in health.", "roll", "role"),
+        ("It give raise to doubt.", "raise", "rise"),
+        ("It does not make since to me.", "since", "sense"),
+        ("Even tough it rained, we ran.", "tough", "though"),
+        ("They went threw the data.", "threw", "through"),
+        ("It is a week association.", "week", "weak"),
+        ("We defiantly need more data.", "defiantly", "definitely"),
+        ("The results may very between sites.", "very", "vary"),
+        ("Bare in mind that it is old.", "Bare", "Bear"),
+    ] {
+        let f = found("en", text);
+        if !f
+            .iter()
+            .any(|(r, a, s)| r.starts_with("en.mixed.") && a == word && s == fix)
+        {
+            missed.push((text, word, fix, f));
+        }
+    }
+    assert!(missed.is_empty(), "missed {missed:#?}");
+}
+
+#[test]
+fn english_right_words_stay_quiet() {
+    for t in [
+        "Positive affect and negative affect were measured.",
+        "This had no effect on sleep, and it did not affect mood.",
+        "They tried to effect a change in the law.",
+        "The cells form the outer layer, and the data form the basis.",
+        "It came from the lab in the form of a powder.",
+        "We measured it first, then the others.",
+        "It's a good idea, and it's been tested. Its effect is known.",
+        "There are many reasons, and their results are there.",
+        "The screws were loose, so they lose their grip.",
+        "The weight lost in the first year came back.",
+        "We accept that the plan failed, except in one case.",
+        "The bad weather decided whether they went.",
+        "The principal investigator explained the principle.",
+        "Lead is toxic. Factors that lead to illness were found.",
+        "In the past year, she passed the test.",
+        "The quiet room was quite small.",
+        "The places where we were working are closed.",
+        "We went to two sites, and they were too far away.",
+        "It applies to small groups and to many people.",
+        "The first analysis was simple, but later analyses were not.",
+        "He is known for this. As far as we know, it is now closed.",
+        "They had a casual conversation about causal effects.",
+        "He bought it by the river, and she will buy one too.",
+        "The course was held on coarse sand.",
+        "She is conscious of it and has a clear conscience.",
+        "The patients had little patience.",
+        "The film was thorough, and we went through it twice.",
+        "She thought about it, though not for long.",
+        "The weak link broke last week.",
+        "The latter was found later.",
+        "The angle was wide, and the angel was gold.",
+        "We cite the paper from this site.",
+        "LED lamps were used, and WHO's advice was followed.",
+    ] {
+        let f = found("en", t);
+        let f: Vec<_> = f
+            .iter()
+            .filter(|(r, _, _)| r.starts_with("en.mixed.") || r == "en.phrase")
+            .collect();
+        assert!(f.is_empty(), "expected nothing in {t:?}, found {f:?}");
+    }
+}

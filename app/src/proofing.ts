@@ -148,5 +148,8 @@ const RULES: Record<string, string> = {
 };
 
 function ruleName(rule: string) {
+  // "en.mixed.affect_effect"
+  const mixed = rule.match(/^en\.mixed\.(.+)_(.+)$/);
+  if (mixed) return `“${mixed[1]}” and “${mixed[2].replace("'", "’")}”`;
   return RULES[rule.replace(/^(en|da|doc)\./, "")] ?? rule;
 }

@@ -635,7 +635,10 @@ in the order of the text. The open one shows what is wrong. Pick a fix or
 
 - **Verb forms**: *he have*, *didn't went*, *must to go*; in Danish *at spiser*,
   *kan laver*, and a missing nutids-r (*patienter, der modtage*)
-- **Mix-ups**: *could of*, *then/than*, *a hour*; in Danish *ligge mærke til*,
+- **Mixed-up words**: about 140 English pairs, such as *affect/effect*,
+  *form/from*, *casual/causal* and *weather/whether*, judged by the words around
+  them. **Ignore rule** turns off one pair and keeps the others.
+- **Other mix-ups**: *could of*, *a hour*; in Danish *ligge mærke til*,
   *idag*, *af gangen*
 - **Danish words split in two**: *patient gruppe*, *behandlings forløb*
 - **Danish articles**: *en studie*, *dette undersøgelse*
@@ -661,7 +664,8 @@ compares the whole document and points out the places that differ from most:
 ### What it can't do
 
 The grammar checker follows rules and doesn't understand the whole sentence, so
-it misses some mistakes. It works offline, and your text is never sent anywhere.
+it misses some mistakes. A mixed-up word is only marked when the words next to it
+make the mistake clear. It works offline, and your text is never sent anywhere.
 
 ### Word count
 

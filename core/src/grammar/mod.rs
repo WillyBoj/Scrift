@@ -7,6 +7,8 @@
 //! - grammar: verb forms after a subject or a modal verb, a/an, this/these
 //!   with the wrong number, common mix-ups (could of, their is, then/than,
 //!   Danish *at spiser*, *af de.*), words written together or apart;
+//! - English words mixed up with another word (*affect*/*effect*), judged by
+//!   the words around them (`en_mixed`);
 //! - commas: missing commas the checker is fairly sure about (after an
 //!   opening phrase or clause, before *but*/*men* between clauses), and in
 //!   Danish a comma that should not be there (*Derfor, er det*);
@@ -29,6 +31,7 @@
 mod da;
 mod da_nouns;
 mod en;
+mod en_mixed;
 
 use std::collections::HashMap;
 

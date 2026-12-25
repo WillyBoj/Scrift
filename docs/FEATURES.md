@@ -149,6 +149,9 @@ Right-click to see what is wrong and fix it. The checker is Scrift's own, for
 English and Danish. It runs on your computer and works offline, so your text is
 never sent anywhere.
 
+It also catches words that are spelled right but mixed up, such as *affect* and
+*effect* or *form* and *from*, by looking at the words around them.
+
 Choose British or American English for each document. Medical and statistical
 words are built in. Scrift also compares the whole document, and points out
 *follow-up* in one place and *followup* in another, or p-values written in

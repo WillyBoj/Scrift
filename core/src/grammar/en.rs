@@ -23,6 +23,7 @@ pub(crate) fn check(t: &Text, out: &mut Found) {
     clause_commas(t, out);
     however(t, out);
     but_comma(t, out);
+    super::en_mixed::check(t, out);
 }
 
 // ---------------------------------------------------------------------------
