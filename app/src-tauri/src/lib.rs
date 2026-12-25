@@ -25,6 +25,7 @@ mod r;
 mod references;
 mod spell;
 mod spell_backend;
+mod store;
 mod versions;
 
 use documents::OpenDoc;
@@ -2198,11 +2199,21 @@ fn open_project_page(app: AppHandle, page: String) -> Result<(), String> {
         "guide" => "https://github.com/WillyBoj/Scrift/blob/main/docs/GUIDE.md",
         "releases" => "https://github.com/WillyBoj/Scrift/releases",
         "languagetool" => "https://languagetool.org",
+        "privacy" => "https://github.com/WillyBoj/Scrift/blob/main/docs/PRIVACY.md",
+        // The updates page of the Microsoft Store app.
+        "store" => "ms-windows-store://downloadsandupdates",
         _ => return Err("Unknown page".into()),
     };
     app.opener()
         .open_url(url, None::<&str>)
         .map_err(|e| format!("Could not open the browser: {e}"))
+}
+
+/// The authors of the citation styles and code colouring inside Typst, for
+/// the page with third-party licences.
+#[tauri::command(async)]
+fn bundled_credits() -> scrift_core::credits::Credits {
+    scrift_core::credits::all()
 }
 
 /// Opens a link from the document (Open on the link bar) in the browser
@@ -2260,6 +2271,9 @@ fn file_argument(args: &[String], cwd: Option<&str>) -> Option<PathBuf> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    if !store::has_webview() {
+        return;
+    }
     tauri::Builder::default()
         // A second launch (double-clicking another file) opens it in this
         // running Scrift, in a new window, as Word does.
@@ -2312,6 +2326,8 @@ pub fn run() {
             table_preview,
             front_page_preview,
             open_project_page,
+            store::from_store,
+            bundled_credits,
             open_document,
             new_document,
             open_window,

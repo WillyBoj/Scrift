@@ -9,6 +9,7 @@ pub mod assets;
 pub mod bib;
 pub mod columns;
 pub mod convert;
+pub mod credits;
 pub mod cv;
 pub mod docx;
 pub mod docx_import;

@@ -99,6 +99,8 @@ That's it. The rest of this guide explains each part in more detail.
 - **Colours**: the button at the top right switches between light and dark and
   sets the colour of the app. It never changes the page or the PDF.
 - **Help**: press F1 for the shortcuts and a link to this guide.
+- **About & updates** (File) shows the version, looks for a newer one, and
+  lists the licences of everything Scrift is built from.
 
 In a small window, opening a side pane closes another one when there would be
 too little room for the text.

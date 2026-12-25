@@ -9,9 +9,11 @@ repository = "https://github.com/WillyBoj/Scrift"
 
 [dependencies]
 chrono = "0.4.45"
-hayagriva = "0.10.1"
+hayagriva = { version = "0.10.1", features = ["archive"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
+# Part of Typst (it colours code listings); here only for its licence texts.
+two-face = { version = "0.4", default-features = false }
 typst = "0.15.1"
 typst-kit = { version = "0.15.1", features = ["embedded-fonts", "scan-fonts"] }
 typst-layout = "0.15.1"

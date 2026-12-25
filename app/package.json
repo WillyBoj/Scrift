@@ -7,7 +7,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "licences": "node scripts/licences.mjs",
+    "build": "npm run licences && tsc && vite build",
     "tauri": "tauri"
   },
   "dependencies": {

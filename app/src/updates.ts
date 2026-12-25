@@ -5,11 +5,15 @@
 // On start Scrift looks for a new version (at most every few hours) and
 // offers it in a bar; nothing is installed without a click. File → About
 // shows the version and checks at once.
+//
+// The version from the Microsoft Store is updated by the Store, so there
+// Scrift never looks for updates itself.
 
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
+import { licencesDialog } from "./licences";
 
 const LAST_CHECK = "scrift-update-checked";
 const EVERY_MS = 6 * 60 * 60 * 1000;
@@ -22,6 +26,9 @@ type Hooks = {
 
 let hooks: Hooks;
 let pending: Update | null = null;
+
+/** Installed from the Microsoft Store. */
+const fromStore = () => invoke<boolean>("from_store").catch(() => false);
 
 export function setupUpdates(h: Hooks) {
   hooks = h;
@@ -39,6 +46,7 @@ export function setupUpdates(h: Hooks) {
 /** Looks for a new version; `manual` reports "up to date" and errors too. */
 export async function checkForUpdate(manual: boolean): Promise<string> {
   if (import.meta.env.DEV) return "Updates are only for the installed app.";
+  if (await fromStore()) return "The Microsoft Store updates Scrift.";
   try {
     const update = await check();
     try {
@@ -118,7 +126,7 @@ export async function aboutDialog() {
   backdrop.addEventListener("mousedown", (e) => e.target === backdrop && close());
   box.addEventListener("keydown", (e) => e.key === "Escape" && close());
 
-  const version = await appVersion();
+  const [version, store] = await Promise.all([appVersion(), fromStore()]);
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}) =>
     Object.assign(document.createElement(tag), props);
   const logo = Object.assign(document.createElement("img"), { className: "about-logo", src: "/logo.svg", alt: "" });
@@ -182,11 +190,18 @@ export async function aboutDialog() {
     ["Website", "home"],
     ["All versions", "releases"],
     ["Report a problem", "issues"],
+    ["Privacy", "privacy"],
   ]) {
     const b = el("button", { className: "link-btn", textContent: label });
     b.onclick = () => void invoke("open_project_page", { page }).catch((e) => (status.textContent = String(e)));
     links.append(b);
   }
+  const licences = el("button", { className: "link-btn", textContent: "Third-party licences" });
+  licences.onclick = () => {
+    close();
+    void licencesDialog();
+  };
+  links.append(licences);
   const ok = el("button", { textContent: "Close" });
   ok.onclick = close;
   const foot = el("div", { className: "modal-foot" });
@@ -199,7 +214,11 @@ export async function aboutDialog() {
   box.append(top, lead, updateBox, legal, foot);
   document.body.append(backdrop);
   ok.focus();
-  void lookNow();
+  if (store) {
+    status.textContent = "Installed from the Microsoft Store, which also updates it.";
+    checkBtn.textContent = "Open the Store's updates";
+    checkBtn.onclick = () => void invoke("open_project_page", { page: "store" }).catch((e) => (status.textContent = String(e)));
+  } else void lookNow();
 }
 
 /** A readable reason why the update check failed. */

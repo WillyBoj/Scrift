@@ -321,4 +321,8 @@ ProseMirror (the editor), [Yjs](https://yjs.dev) (merging shared edits),
 [Hayagriva](https://github.com/typst/hayagriva) with CSL styles (citations).
 The bundled Source Serif 4 and Source Sans 3 fonts are by Adobe, under the
 [SIL Open Font License](core/fonts/LICENSE.md); New Computer Modern and
-Libertinus come with Typst under the same licence.
+Libertinus come with Typst, under free font licences. The licences of every
+package, font and citation style in Scrift are in the app, under **File →
+About & updates → Third-party licences**.
+
+Scrift collects nothing about you: see the [privacy policy](docs/PRIVACY.md).
