@@ -151,7 +151,7 @@ impl Engine {
                         .join("; ")
                 })
             }
-            Format::Svg => Ok(typst_svg::svg(page, &typst_svg::SvgOptions::default()).into_bytes()),
+            Format::Svg => Ok(crate::page_svg(page).into_bytes()),
             Format::Png | Format::Tiff => {
                 let dpi = dpi.clamp(72, 2400);
                 let options = typst_render::RenderOptions {
