@@ -322,7 +322,7 @@ fn open_here(
         return Err("already-open".into());
     }
     if !create && file.is_dir() {
-        return Err("old-folder".into());
+        return Err(format!("{} is a folder, not a document", file.display()));
     }
     if !create && !package::is_scrift(&file) {
         return Err(format!("{} is not a Scrift document", file.display()));
@@ -406,7 +406,7 @@ fn new_document(
     }
     let mut info = open_here(&app, &state, window.label(), path, true)?;
     let (doc, layout) = match starter.as_deref() {
-        Some("cv") => (cv::sample_doc("banner"), None),
+        Some("cv") => (cv::sample_doc("contrast"), None),
         Some(id) => match starters::starter(id, &info.name) {
             Some(s) => (s.doc, Some(s.layout)),
             None => return Ok(info),
@@ -560,13 +560,6 @@ fn recent_documents() -> Vec<documents::RecentDoc> {
 #[tauri::command]
 fn forget_recent(path: String) {
     documents::remove_recent(&path);
-}
-
-/// Converts a document folder from earlier Scrift versions into a single
-/// .scrift file next to it; returns the new file's path.
-#[tauri::command]
-fn convert_folder(path: String) -> Result<String, String> {
-    package::convert_folder(Path::new(&path)).map(|p| p.display().to_string())
 }
 
 /// Writes a file via a temporary file and a rename, so a crash never leaves
@@ -856,19 +849,15 @@ fn table_preview(
 }
 
 /// The typeset front page (Insert → Front page), as SVG, for the live
-/// preview. `paper` previews another paper size (e.g. B5) before it is chosen.
+/// preview.
 #[tauri::command]
 fn front_page_preview(
     window: Window,
     state: State<AppState>,
     block: Value,
-    paper: Option<String>,
 ) -> Result<String, String> {
     with_doc(&state, &window, |open| {
-        let mut layout = DocSettings::load(&open.folder).layout.unwrap_or_default();
-        if let Some(p) = paper {
-            layout.paper = p;
-        }
+        let layout = DocSettings::load(&open.folder).layout.unwrap_or_default();
         let options = convert::Options {
             lang: open.language.clone(),
             bibliography: None,
@@ -2198,7 +2187,6 @@ fn open_project_page(app: AppHandle, page: String) -> Result<(), String> {
         "issues" => "https://github.com/WillyBoj/Scrift/issues",
         "guide" => "https://github.com/WillyBoj/Scrift/blob/main/docs/GUIDE.md",
         "releases" => "https://github.com/WillyBoj/Scrift/releases",
-        "languagetool" => "https://languagetool.org",
         "privacy" => "https://github.com/WillyBoj/Scrift/blob/main/docs/PRIVACY.md",
         // The updates page of the Microsoft Store app.
         "store" => "ms-windows-store://downloadsandupdates",
@@ -2336,7 +2324,6 @@ pub fn run() {
             save_as,
             recent_documents,
             forget_recent,
-            convert_folder,
             compile,
             locate_click,
             versions::list_versions,

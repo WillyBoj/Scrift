@@ -35,26 +35,20 @@ interface Template {
   about: string;
   kind?: { en: string; da: string };
   institution?: { en: string; da: string };
-  /** Paper the template is meant for (B5 for the B5 thesis). */
-  paper?: string;
 }
+
+/** Documents from before Scrift 1.0 can have "thesis-b5", which is now the
+ * thesis template on B5 paper. */
+const currentId = (id: string) => (id === "thesis-b5" ? "thesis" : id);
 
 /** The same templates, in the same order, as core/src/frontpage.rs. */
 export const FRONT_TEMPLATES: Template[] = [
   {
     id: "thesis",
     name: "Thesis",
-    about: "Institution and logo at the top, the title in the middle, supervisors and date at the bottom.",
+    about: "Institution and logo at the top, the title in the middle, supervisors and date at the bottom. Fits A4 and B5 paper (Layout → Paper).",
     kind: { en: "Master's thesis", da: "Speciale" },
     institution: { en: "University of …\nFaculty of …\nDepartment of …", da: "… Universitet\n… Fakultet\nInstitut for …" },
-  },
-  {
-    id: "thesis-b5",
-    name: "Thesis on B5 paper",
-    about: "The thesis layout sized for B5 paper, which many universities use for printed PhD theses.",
-    kind: { en: "PhD thesis", da: "Ph.d.-afhandling" },
-    institution: { en: "University of …\nFaculty of …\nDepartment of …", da: "… Universitet\n… Fakultet\nInstitut for …" },
-    paper: "iso-b5",
   },
   { id: "plain", name: "Classic", about: "Everything centred, like a LaTeX title page." },
   { id: "report", name: "Report", about: "A coloured band across the top with the title.", kind: { en: "Report", da: "Rapport" } },
@@ -63,7 +57,7 @@ export const FRONT_TEMPLATES: Template[] = [
 ];
 
 const FIELDS: [keyof FrontFields, string, string, boolean][] = [
-  ["kind", "Type", "Such as Master's thesis, Bachelor project, Report", false],
+  ["kind", "Type", "Such as Master's thesis, PhD thesis, Report", false],
   ["title", "Title", "", true],
   ["subtitle", "Subtitle", "", true],
   ["authors", "Author(s)", "One per line. Add a student number if needed", true],
@@ -87,7 +81,10 @@ function savedTemplates(): SavedTemplate[] {
     const v = JSON.parse(localStorage.getItem(MY_TEMPLATES) ?? "[]");
     if (!Array.isArray(v)) return [];
     // Saved before Scrift 1.0 without a colour: they keep the one they had.
-    for (const s of v as SavedTemplate[]) if (s?.fields && !s.fields.color && s.template?.startsWith("thesis")) s.fields.color = OLD_THESIS_COLOR;
+    for (const s of v as SavedTemplate[]) {
+      if (s?.template) s.template = currentId(s.template);
+      if (s?.fields && !s.fields.color && s.template === "thesis") s.fields.color = OLD_THESIS_COLOR;
+    }
     return v;
   } catch {
     return [];
@@ -104,7 +101,7 @@ export function parseFields(json: string): FrontFields {
 }
 
 export function templateName(id: string) {
-  return FRONT_TEMPLATES.find((t) => t.id === id)?.name ?? "Classic";
+  return FRONT_TEMPLATES.find((t) => t.id === currentId(id))?.name ?? "Classic";
 }
 
 /** The colour every template starts with (core/src/frontpage.rs). */
@@ -113,10 +110,9 @@ const COLOR = "#3f4a5a";
 const OLD_THESIS_COLOR = "#7d2a35";
 
 /** Typesets a front page; resolves to an object URL of the SVG. */
-async function picture(template: string, fields: FrontFields, paper?: string): Promise<string> {
+async function picture(template: string, fields: FrontFields): Promise<string> {
   const svg = await invoke<string>("front_page_preview", {
     block: { type: "frontPage", attrs: { template, fields: JSON.stringify(fields) } },
-    paper: paper ?? null,
   });
   return URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
 }
@@ -124,8 +120,6 @@ async function picture(template: string, fields: FrontFields, paper?: string): P
 /** What the dialog needs from the rest of the app. */
 export interface FrontContext {
   lang: string;
-  paper: () => string;
-  setPaper: (paper: string) => Promise<void>;
   /** Asks for a picture and copies it into the document; its path. */
   pickPicture: (title: string) => Promise<string | null>;
 }
@@ -154,7 +148,7 @@ export function openFrontPageEditor(
 ) {
   const ctx = context!;
   const lang = ctx.lang;
-  let template = start?.template ?? "thesis";
+  let template = currentId(start?.template ?? "thesis");
   const fields: FrontFields = { ...(start?.fields ?? {}), ...(prefill ?? {}) };
   if (!start) {
     const t = FRONT_TEMPLATES.find((x) => x.id === template)!;
@@ -163,9 +157,9 @@ export function openFrontPageEditor(
     fields.date ??= today(lang);
   }
   const startJson = JSON.stringify({ template, fields });
-  const oldThesis = !!start && start.template.startsWith("thesis") && !start.fields.color;
+  const oldThesis = !!start && currentId(start.template) === "thesis" && !start.fields.color;
   /** The colour a template has when none was chosen. */
-  const templateColor = (id: string) => (oldThesis && id.startsWith("thesis") ? OLD_THESIS_COLOR : COLOR);
+  const templateColor = (id: string) => (oldThesis && id === "thesis" ? OLD_THESIS_COLOR : COLOR);
   const withColor = (id: string, f: FrontFields): FrontFields => ({ ...f, color: f.color || templateColor(id) });
 
   const backdrop = document.createElement("div");
@@ -270,7 +264,7 @@ export function openFrontPageEditor(
       const f = { ...sampleFields(), logo: fields.logo, color: fields.color };
       if (!fields.kind && t.kind) f.kind = t.kind[lang.startsWith("da") ? "da" : "en"];
       try {
-        const u = await picture(t.id, withColor(t.id, f), t.paper);
+        const u = await picture(t.id, withColor(t.id, f));
         urls.push(u);
         img.src = u;
       } catch {
@@ -298,19 +292,6 @@ export function openFrontPageEditor(
     const t = FRONT_TEMPLATES.find((x) => x.id === template)!;
     form.append(Object.assign(document.createElement("div"), { className: "tdz-section", textContent: t.name }));
     form.append(Object.assign(document.createElement("p"), { className: "fp-about", textContent: t.about }));
-    if (t.paper === "iso-b5" && ctx.paper() !== "iso-b5") {
-      const note = document.createElement("div");
-      note.className = "fp-paper";
-      note.append("This document is on A4 paper.");
-      const b = Object.assign(document.createElement("button"), { className: "small", textContent: "Use B5 paper" , title: "Layout → Paper: B5, for the whole document" });
-      b.onclick = async () => {
-        await ctx.setPaper("iso-b5");
-        drawForm();
-        changed();
-      };
-      note.append(b);
-      form.append(note);
-    }
     const grid = document.createElement("div");
     grid.className = "se-grid";
     for (const [key, label, hint, multi] of FIELDS) {

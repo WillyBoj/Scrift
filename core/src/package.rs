@@ -8,7 +8,7 @@
 
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
@@ -214,60 +214,10 @@ pub fn is_scrift(file: &Path) -> bool {
     zip.by_name("document.json").is_ok() || zip.by_name("mimetype").is_ok()
 }
 
-/// Converts a document folder from Scrift M0–M3 into a single file next
-/// to it, named after the folder. The folder itself is left untouched.
-/// Returns the new file's path.
-pub fn convert_folder(folder: &Path) -> Result<PathBuf, String> {
-    if !folder.join("document.json").is_file() && !folder.join("main.typ").is_file() {
-        return Err(format!(
-            "{} is not a Scrift document folder",
-            folder.display()
-        ));
-    }
-    let stem = folder
-        .file_name()
-        .and_then(|n| n.to_str())
-        .map(|n| {
-            n.trim_end_matches(".scrift")
-                .trim_end_matches(".typedown")
-                .to_string()
-        })
-        .unwrap_or_else(|| "Document".into());
-    let parent = folder.parent().ok_or("The folder has no parent folder")?;
-    // "Paper.scrift" is the folder's own name, so the file gets a new one.
-    let mut target = parent.join(format!("{stem}.scrift"));
-    let mut n = 2;
-    while target.exists() {
-        target = parent.join(format!("{stem} ({n}).scrift"));
-        n += 1;
-    }
-    // M0 documents only have Typst text: carry it as a code block.
-    if !folder.join("document.json").is_file() {
-        let code = fs::read_to_string(folder.join("main.typ"))
-            .map_err(|e| err("Could not read the folder", e))?;
-        let doc = serde_json::json!({"type": "doc", "content": [
-            {"type": "typstBlock", "content": [{"type": "text", "text": code}]}
-        ]});
-        let tmp = tempdir_in(parent)?;
-        fs::write(tmp.join("document.json"), doc.to_string())
-            .map_err(|e| err("Could not convert", e))?;
-        let result = pack(&tmp, &target);
-        let _ = fs::remove_dir_all(&tmp);
-        return result.map(|_| target);
-    }
-    pack(folder, &target)?;
-    Ok(target)
-}
-
-fn tempdir_in(parent: &Path) -> Result<PathBuf, String> {
-    let dir = parent.join(format!(".scrift-convert-{}", std::process::id()));
-    fs::create_dir_all(&dir).map_err(|e| err("Could not convert", e))?;
-    Ok(dir)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf;
 
     fn scratch(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("scrift-pkg-{name}-{}", std::process::id()));
@@ -339,34 +289,6 @@ mod tests {
         fs::write(&text, "just text").unwrap();
         assert!(!is_scrift(&text));
         assert!(unpack(&text, &root.join("out2")).is_err());
-        let _ = fs::remove_dir_all(&root);
-    }
-
-    #[test]
-    fn converts_old_folders() {
-        let root = scratch("conv");
-        let folder = root.join("My paper.scrift");
-        fs::create_dir_all(&folder).unwrap();
-        fs::write(folder.join("document.json"), r#"{"type":"doc"}"#).unwrap();
-        let file = convert_folder(&folder).unwrap();
-        assert_eq!(file, root.join("My paper (2).scrift"));
-        assert!(is_scrift(&file));
-        assert!(
-            folder.join("document.json").exists(),
-            "the folder is left untouched"
-        );
-
-        let m0 = root.join("Old.scrift");
-        fs::create_dir_all(&m0).unwrap();
-        fs::write(m0.join("main.typ"), "= Hello").unwrap();
-        let file = convert_folder(&m0).unwrap();
-        let out = root.join("m0out");
-        unpack(&file, &out).unwrap();
-        assert!(
-            fs::read_to_string(out.join("document.json"))
-                .unwrap()
-                .contains("typstBlock")
-        );
         let _ = fs::remove_dir_all(&root);
     }
 }

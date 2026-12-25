@@ -79,7 +79,7 @@ explains, and one that is used before it is explained is underlined.
 place and a note on what goes where, or open the example paper to look around.
 
 **Front pages.** Insert → Front page puts a title page at the start, from
-a template: thesis (on A4 or B5 paper), classic, report, modern, or a
+a template: thesis (for A4 or B5 paper), classic, report, modern, or a
 journal-style title block. You fill in the title, authors,
 supervisors, institution and date, add your own logo, and see the page
 as you type. Your own versions can be kept as templates for later.
@@ -189,7 +189,7 @@ send the file.
 File → New CV makes a CV from a form: header with photo and
 contact details, then sections of entries, text, skills (with years of
 experience if you like), languages, short lists and publications from the
-reference library. Four designs to start from (Banner, Timeline, Classic, Tint),
+reference library. Four designs to start from (Contrast, Monogram, Poster, Ribbon),
 and every part of the layout can be changed: one column, a sidebar on
 either side or two columns, which section goes where, colours, fonts,
 headings, photo or none. One CV can hold several versions, such as a full

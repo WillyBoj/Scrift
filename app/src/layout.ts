@@ -119,7 +119,7 @@ const FEATURED = [
 
 export function setupLayout(h: Hooks) {
   hooks = h;
-  document.querySelectorAll<HTMLButtonElement>("[data-design]").forEach((b) => {
+  document.querySelectorAll<HTMLButtonElement>("[data-design]:not(.cv-design)").forEach((b) => {
     b.addEventListener("click", () => void applyDesign(b.dataset.design!));
   });
   document.querySelectorAll<HTMLSelectElement>("select[data-layout]").forEach((sel) => {
@@ -331,17 +331,6 @@ export function paragraphDefaults() {
   return { align: b.align ?? (layout?.justify === false ? "left" : "justify"), leading };
 }
 
-/** The document's paper size: a4, us-letter or iso-b5. */
-export function currentPaper() {
-  return layout?.paper ?? "a4";
-}
-
-/** Changes the paper size (e.g. B5 for a printed thesis). */
-export async function setPaper(paper: string) {
-  if (!layout || layout.paper === paper) return;
-  await save({ ...layout, paper });
-}
-
 /** The open document's layout (null while none is open). */
 export function getLayout() {
   return layout;
@@ -446,7 +435,7 @@ function show() {
   void editorStyles(l);
   setHeadingNumbering(l.numbering, l.numberedDepth);
   document.querySelector("#btn-line-numbers")?.classList.toggle("active", !!l.lineNumbers?.on);
-  document.querySelectorAll<HTMLButtonElement>("[data-design]").forEach((b) => b.classList.toggle("active", b.dataset.design === l.design));
+  document.querySelectorAll<HTMLButtonElement>("[data-design]:not(.cv-design)").forEach((b) => b.classList.toggle("active", b.dataset.design === l.design));
   document.querySelectorAll<HTMLSelectElement>("select[data-layout]").forEach((sel) => {
     const key = sel.dataset.layout as keyof Layout;
     const value = key === "bodyFont" ? l.styles?.body?.font || l.bodyFont : String(l[key]);

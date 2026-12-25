@@ -17,8 +17,7 @@ Scrift never receive your documents, your name or anything else from the app.
   a name, which is your user name on the computer unless you choose another.
   It is saved in the document, so people you send it to can see it.
   **File → Info → Inspect before sharing** removes it.
-- **Spelling and grammar** are checked on your computer. If you choose to use
-  LanguageTool, Scrift only talks to a copy running on your own computer.
+- **Spelling and grammar** are checked on your computer.
 
 ## When Scrift uses the internet
 

@@ -25,16 +25,11 @@ use crate::convert::{css_color, escape, string_literal};
 use crate::layout::Layout;
 
 /// The templates: id, name, and what it is for.
-pub const TEMPLATES: [(&str, &str, &str); 6] = [
+pub const TEMPLATES: [(&str, &str, &str); 5] = [
     (
         "thesis",
         "Thesis",
         "Institution at the top, title in the middle, details at the bottom",
-    ),
-    (
-        "thesis-b5",
-        "Thesis on B5 paper",
-        "The same layout sized for B5, often used for printed PhD theses",
     ),
     ("plain", "Classic", "Centred, like a LaTeX title page"),
     ("report", "Report", "A coloured band with the title"),
@@ -123,7 +118,11 @@ impl Fields {
 
 /// The template of a front page block (an unknown one is Classic).
 pub fn template_of(attrs: &Value) -> &'static str {
-    let t = attrs["template"].as_str().unwrap_or("");
+    let t = match attrs["template"].as_str().unwrap_or("") {
+        // Before Scrift 1.0 a template of its own.
+        "thesis-b5" => "thesis",
+        t => t,
+    };
     TEMPLATES
         .iter()
         .map(|(id, _, _)| *id)
@@ -246,7 +245,7 @@ pub fn to_typst(attrs: &Value, layout: &Layout, lang: &str) -> String {
     }
     let template = template_of(attrs);
     let w = words(lang);
-    let default_color = if template.starts_with("thesis") {
+    let default_color = if template == "thesis" {
         THESIS_RED
     } else {
         COLOR
@@ -279,11 +278,12 @@ pub fn to_typst(attrs: &Value, layout: &Layout, lang: &str) -> String {
     };
 
     match template {
-        "thesis" | "thesis-b5" => {
-            let phd = template == "thesis-b5";
+        "thesis" => {
+            // Smaller on B5 paper, and in the B5 template of older documents.
+            let small = layout.paper == "iso-b5" || attrs["template"] == "thesis-b5";
             // Logo and institution at the top, a red rule, the title low on
             // the page, and the details at the bottom.
-            let height = if phd { "1.7cm" } else { "2cm" };
+            let height = if small { "1.7cm" } else { "2cm" };
             let inst = format!(
                 "text(size: 0.9em, tracking: 0.06em, fill: {color})[#upper[{}]]",
                 m(&f.institution)
@@ -326,7 +326,7 @@ pub fn to_typst(attrs: &Value, layout: &Layout, lang: &str) -> String {
                 !f.title.is_empty(),
                 format!(
                     "#par(leading: 0.45em)[#text({title_font}size: {}, fill: {color})[{}]]",
-                    if phd { "2.5em" } else { "2.9em" },
+                    if small { "2.5em" } else { "2.9em" },
                     m(&f.title)
                 ),
             );
@@ -362,7 +362,7 @@ pub fn to_typst(attrs: &Value, layout: &Layout, lang: &str) -> String {
                     details.join(" \\ ")
                 );
             }
-            let margin = if phd {
+            let margin = if small {
                 "(x: 2cm, top: 2cm, bottom: 2.2cm)"
             } else {
                 "(x: 2.5cm, top: 2.3cm, bottom: 2.5cm)"
@@ -645,13 +645,6 @@ pub fn sample(template: &str, lang: &str) -> Value {
                 "Master's thesis"
             }
         }
-        "thesis-b5" => {
-            if da {
-                "Ph.d.-afhandling"
-            } else {
-                "PhD thesis"
-            }
-        }
         "report" => {
             if da {
                 "Rapport"
@@ -667,7 +660,7 @@ pub fn sample(template: &str, lang: &str) -> Value {
         "title": if da { "Søvn og hjertesundhed" } else { "Sleep and heart health" },
         "subtitle": if da { "En registerbaseret kohorteundersøgelse" } else { "A register-based cohort study" },
         "authors": "Anna Hansen",
-        "institution": if template.starts_with("thesis") {
+        "institution": if template == "thesis" {
             if da { "Universitet\nSundhedsvidenskabeligt Fakultet" } else { "University\nFaculty of Health Sciences" }
         } else if da { "Institut for Folkesundhedsvidenskab" } else { "Department of Public Health" },
         "supervisor": "Lars Jensen",
@@ -700,6 +693,25 @@ mod tests {
             );
             assert_eq!(code.contains("#page("), id != "article", "{id}");
         }
+    }
+
+    #[test]
+    fn thesis_is_smaller_on_b5_paper() {
+        let page = |template: &str, paper: &str| {
+            let layout = Layout {
+                paper: paper.into(),
+                ..Layout::default()
+            };
+            to_typst(
+                &json!({"template": template, "fields": json!({"title": "T"}).to_string()}),
+                &layout,
+                "en",
+            )
+        };
+        assert!(page("thesis", "a4").contains("size: 2.9em"));
+        assert!(page("thesis", "iso-b5").contains("size: 2.5em"));
+        // Older documents keep the look they had.
+        assert_eq!(page("thesis-b5", "a4"), page("thesis", "iso-b5"));
     }
 
     #[test]

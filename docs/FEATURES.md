@@ -59,7 +59,7 @@ you write the text only once.
 
 ![The CV form and the finished CV](images/cv-editor.png)
 
-![The four CV designs: Banner, Timeline, Classic and Tint](images/cv-designs.png)
+![The four CV designs: Contrast, Monogram, Poster and Ribbon](images/cv-designs.png)
 
 ## Figures, tables and equations
 

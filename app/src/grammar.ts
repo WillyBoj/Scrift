@@ -3,9 +3,8 @@
 // for grammar, dotted for style. Right-click shows what is wrong and the
 // suggested fixes.
 //
-// The checker: Scrift's own, for English and Danish (scrift_core::grammar);
-// or, chosen in Review → Grammar settings, a LanguageTool server running on
-// this computer. Nothing is checked online.
+// The checker is Scrift's own, for English and Danish (scrift_core::grammar).
+// Nothing is checked online.
 //
 // Only paragraphs that changed are checked again: results are kept per
 // paragraph text. A little later the whole document is checked for things
@@ -17,7 +16,6 @@ import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { invoke } from "@tauri-apps/api/core";
-import { modal } from "./dialogs";
 import { english, isIssueIgnored, onProofingChange } from "./proofing";
 import { ownLanguage } from "./language";
 
@@ -50,19 +48,10 @@ const SKIP_MARKS = new Set(["code", "deletion"]);
 const ATOM = "\uFFFC";
 
 const STORE_ON = "scrift-grammar";
-const STORE_SERVER = "scrift-grammar-server";
 
 let language = "en";
 let enabled = localStorage.getItem(STORE_ON) !== "0";
-/** "" = Scrift's own checker; otherwise a LanguageTool server on this computer. */
-let server = localStorage.getItem(STORE_SERVER) ?? "";
-if (!isLocal(server)) server = "";
-
-/** Only servers on this computer: nothing is sent online. */
-function isLocal(url: string) {
-  return /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/\S*)?$/.test(url.trim());
-}
-/** Per checker and language: paragraph text → issues. */
+/** Per language: paragraph text → issues. */
 const cache = new Map<string, Map<string, Issue[]>>();
 /** What the check across the document found, by language and paragraph text. */
 let across = new Map<string, Issue[]>();
@@ -80,7 +69,7 @@ let lastNotice = "";
 let onChange: () => void = () => {};
 
 function cacheKey(lang = language) {
-  return `${server || "scrift"}|${lang}|${english()}`;
+  return `${lang}|${english()}`;
 }
 
 function paragraphs(doc: PMNode): Paragraph[] {
@@ -185,17 +174,15 @@ async function recheck() {
     running = true;
     try {
       for (const { lang, known, batch } of jobs) {
-        const found = await invoke<Issue[][]>("grammar_check", { language: lang, english: english(), texts: batch, server: server || null });
+        const found = await invoke<Issue[][]>("grammar_check", { language: lang, texts: batch });
         if (k !== cacheKey()) break;
         batch.forEach((t, j) => known.set(t, found[j] ?? []));
         if (view) show(view);
       }
       lastNotice = "";
     } catch (e) {
-      const msg = String(e);
-      notice(`Grammar: ${msg}`, true);
-      // LanguageTool not running or busy: try again in a while.
-      schedule(msg.includes("busy") ? 30_000 : 60_000);
+      notice(`Grammar: ${String(e)}`, true);
+      schedule(60_000);
     } finally {
       running = false;
     }
@@ -214,13 +201,9 @@ function distance(p: Paragraph, pos: number) {
   return pos < a ? a - pos : pos > b ? pos - b : 0;
 }
 
-/**
- * Paragraphs to send at a time. LanguageTool's free service takes 20 KB a
- * check and 75 KB a minute, so its batches are small enough that what was
- * checked is kept when it says it is busy.
- */
+/** Paragraphs to send at a time, so that a long document is marked bit by bit. */
 function batches(texts: string[]): string[][] {
-  const limit = server ? 14_000 : 200_000;
+  const limit = 200_000;
   const out: string[][] = [];
   let size = Infinity;
   for (const t of texts) {
@@ -250,8 +233,7 @@ async function recheckAcross() {
   show(v);
 }
 
-/** Scrift's checker answers in milliseconds; LanguageTool is asked less often. */
-function schedule(delay = server ? 2500 : 600) {
+function schedule(delay = 600) {
   clearTimeout(timer);
   timer = window.setTimeout(() => void recheck(), delay);
   clearTimeout(acrossTimer);
@@ -332,13 +314,6 @@ export function setGrammarEnabled(on: boolean) {
   schedule(0);
 }
 
-function setServer(s: string) {
-  server = s.trim();
-  localStorage.setItem(STORE_SERVER, server);
-  lastNotice = "";
-  schedule(0);
-}
-
 /** The grammar issue at a document position, if any. */
 export function grammarIssueAt(editor: Editor, pos: number): PlacedIssue | null {
   const set = key.getState(editor.state);
@@ -373,87 +348,3 @@ export function applyFix(editor: Editor, issue: PlacedIssue, replacement: string
 
 // Another English was chosen, or a problem was ignored or restored.
 onProofingChange(() => schedule(0));
-
-/** Review → Grammar settings. */
-export function grammarSettingsDialog(onClose: () => void) {
-  const { box, done } = modal("Grammar and style", onClose);
-  const choice = server === "" ? "local" : "own";
-
-  const on = document.createElement("label");
-  on.className = "modal-row";
-  const onBox = Object.assign(document.createElement("input"), { type: "checkbox", checked: enabled });
-  on.append(onBox, "Check grammar and style while I write");
-
-  const options = document.createElement("div");
-  options.className = "grammar-options";
-  const own = Object.assign(document.createElement("input"), {
-    type: "text",
-    className: "small-input",
-    placeholder: "http://localhost:8081",
-    value: choice === "own" ? server : "http://localhost:8081",
-  });
-  const radio = (value: string, title: string, text: string, extra?: HTMLElement) => {
-    const label = document.createElement("label");
-    label.className = "grammar-option";
-    const input = Object.assign(document.createElement("input"), { type: "radio", name: "grammar-checker", value, checked: value === choice });
-    const body = document.createElement("div");
-    const strong = document.createElement("strong");
-    strong.textContent = title;
-    const p = document.createElement("p");
-    p.className = "modal-note";
-    p.textContent = text;
-    body.append(strong, p);
-    if (extra) body.append(extra);
-    label.append(input, body);
-    options.append(label);
-    return input;
-  };
-  radio(
-    "local",
-    "Built in (English and Danish)",
-    "Scrift's own checker: grammar, commas, punctuation and wordy phrases. Fast, and needs nothing installed.",
-  );
-  const ownRadio = radio(
-    "own",
-    "LanguageTool on this computer (English, Danish and more)",
-    "Many more English rules. Needs LanguageTool's free server (and Java) installed and running on this computer. Its address:",
-    own,
-  );
-  const offline = document.createElement("p");
-  offline.className = "modal-note";
-  offline.textContent = "Both check your text on this computer only. Nothing is sent online. Spelling is checked separately (Spell check).";
-  own.addEventListener("focus", () => (ownRadio.checked = true));
-
-  const link = document.createElement("p");
-  link.className = "modal-note";
-  const a = Object.assign(document.createElement("a"), { href: "#", textContent: "languagetool.org" });
-  a.onclick = (e) => {
-    e.preventDefault();
-    void invoke("open_project_page", { page: "languagetool" });
-  };
-  link.append("LanguageTool is free and open source: ", a, ".");
-
-  const foot = document.createElement("div");
-  foot.className = "modal-foot";
-  const error = document.createElement("p");
-  error.className = "modal-note";
-  const save = Object.assign(document.createElement("button"), { className: "primary", textContent: "Done" });
-  save.onclick = () => {
-    const picked = (options.querySelector("input[name=grammar-checker]:checked") as HTMLInputElement | null)?.value ?? "local";
-    let next = "";
-    if (picked === "own") {
-      next = own.value.trim();
-      if (!isLocal(next)) {
-        error.textContent = "Enter the address of LanguageTool on this computer, such as http://localhost:8081";
-        own.focus();
-        return;
-      }
-    }
-    if (next !== server) setServer(next);
-    if (onBox.checked !== enabled) setGrammarEnabled(onBox.checked);
-    done();
-  };
-  foot.append(error, save);
-  box.append(on, options, offline, link, foot);
-  save.focus();
-}

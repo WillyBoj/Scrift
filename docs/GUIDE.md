@@ -274,8 +274,8 @@ A document can have both: first a supplement, then appendices.
 
 ![Filling in a front page](images/front-page.png)
 
-1. Choose **Insert → Front page** and pick a template on the left: thesis (A4
-   or B5), classic, report, modern or journal article.
+1. Choose **Insert → Front page** and pick a template on the left: thesis,
+   classic, report, modern or journal article.
 2. Fill in the fields. Empty fields are left out of the page.
 3. Click **Insert front page**.
 
@@ -283,8 +283,8 @@ To change it later, double-click it or choose **Edit front page**.
 
 - **Logo**: use *Choose picture* and choose where it goes. No university logos
   are included, because they are trademarks; get yours from your university.
-- **B5**: many printed PhD theses are B5. *Use B5 paper* changes the paper for
-  the whole document.
+- **B5**: many printed PhD theses are B5. Choose it under **Layout → Paper**, and
+  the front page follows.
 - **Use it again**: *Save as my template* keeps the parts that stay the same,
   such as your institution and logo.
 - The title of the document moves onto the front page. The front page has no
@@ -663,11 +663,6 @@ compares the whole document and points out the places that differ from most:
 The grammar checker follows rules and doesn't understand the whole sentence, so
 it misses some mistakes. It works offline, and your text is never sent anywhere.
 
-If you want more English rules, **Grammar settings** can use
-[LanguageTool](https://languagetool.org) instead. You install its free server
-(it needs Java) on your own computer and enter its address, usually
-`http://localhost:8081`.
-
 ### Word count
 
 ![The word count, with a tick box for each section](images/word-count.png)
@@ -816,8 +811,8 @@ skills, languages, short lists and publications.
 
 **Layout** is how it looks. Choose one column, a sidebar or two columns, and drag
 the sections where you want them. You can change colours, fonts, headings, the
-photo and how skills are shown. The designs on the **CV** tab (Banner,
-Timeline, Classic and Tint) are starting points. A CV made with an earlier design
+photo and how skills are shown. The designs on the **CV** tab (Contrast,
+Monogram, Poster and Ribbon) are starting points. A CV made with an earlier design
 keeps its look.
 
 **Versions**, on the CV tab, let one CV be both a full and a short one. Click **New
@@ -862,10 +857,7 @@ The document was changed on another computer while you had it open. Compare the
 two and keep the one you want.
 
 **I have an old document.**
-Files ending in `.typedown` (Scrift's earlier name) open as they are. If your
-document is a *folder*, choose **File → Open old document folder**. It makes a
-single file and leaves the folder as it was. A very early document, a folder with
-a `main.typ` file, opens as one block of Typst code.
+Files ending in `.typedown` (Scrift's earlier name) open as they are.
 
 **Something else is wrong.**
 Report it under **File → About & updates**, or as an

@@ -148,6 +148,5 @@ const RULES: Record<string, string> = {
 };
 
 function ruleName(rule: string) {
-  if (rule.startsWith("lt:")) return `LanguageTool: ${rule.slice(3).toLowerCase().replaceAll("_", " ")}`;
   return RULES[rule.replace(/^(en|da|doc)\./, "")] ?? rule;
 }

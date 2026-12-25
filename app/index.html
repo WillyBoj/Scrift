@@ -298,7 +298,6 @@
             <div class="stack">
               <button id="btn-spell" class="sb active" title="Underline spelling mistakes"><svg viewBox="0 0 24 24"><path d="M4 16 8 6l4 10M5.5 12.5h5M14 13l3 3 5-6"/></svg>Spell check</button>
               <button id="btn-grammar" class="sb active" title="Underline grammar mistakes (blue) and style suggestions (dotted). Right-click one for fixes."><svg viewBox="0 0 24 24"><path d="M4 7h16M4 11h11M4 15h7"/><path d="M12 19c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0"/></svg>Grammar</button>
-              <button id="btn-grammar-settings" class="sb" title="Choose how grammar is checked: with Scrift's own checker, or with LanguageTool running on this computer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Grammar settings</button>
             </div>
             <div class="stack">
               <button data-cmd="partLanguage" class="sb" title="A section or paragraph in the other language, such as a Danish summary in an English thesis: it gets its own spell check and hyphenation"><svg viewBox="0 0 24 24"><path d="M3.5 5.500h9M8 3.500v2M11 5.500c-1 3.5-3.5 6-7 7.500M5.5 8.500c1.2 2 3 3.5 5.5 4.5"/><path d="m12.5 20 4-10 4 10M14 16.800h5"/></svg>Language of a part ▾</button>
@@ -355,8 +354,6 @@
         <div class="group">
           <div class="group-body">
             <button data-cmd="nav" class="rb active" id="btn-nav" title="Show the headings of the document"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M12 9h6M12 13h4"/></svg>Navigation</button>
-            <button data-cmd="toggleComments" class="rb comments-toggle" title="Show or hide the comments pane"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>Comments</button>
-            <button data-cmd="library" class="rb" title="Show the images in this document"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><path d="M17 14v6M14 17h6"/></svg>Image library</button>
           </div>
           <div class="group-label">Panes</div>
         </div>
@@ -468,7 +465,6 @@
         <button id="bs-close" class="needs-doc">Close</button>
         <div class="bs-sep"></div>
         <button id="bs-new-cv" title="A résumé made by filling in a form, exported as a PDF. For anything you write, use New document.">New CV (a form)</button>
-        <button id="bs-convert" title="Turn a document folder from an earlier Scrift version into a .scrift file">Open old document folder</button>
         <div class="bs-sep"></div>
         <button id="bs-help" title="Keyboard shortcuts and the user guide (F1)">Help</button>
         <button id="bs-about" title="Version, and look for updates">About &amp; updates</button>
@@ -502,7 +498,6 @@
       <button id="track-status" class="status-btn" hidden title="Track changes is on: edits are kept as suggestions. Click to turn it off.">Tracking changes</button>
       <span id="status">Starting…</span>
       <div class="spacer"></div>
-      <span id="timing"></span>
       <div class="zoom" title="Zoom of the editor page (Ctrl+wheel, Ctrl+plus, Ctrl+minus)">
         <button id="zoom-out" class="status-btn" aria-label="Zoom out">−</button>
         <input id="zoom-slider" type="range" min="50" max="200" step="5" aria-label="Zoom" />

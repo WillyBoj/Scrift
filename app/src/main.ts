@@ -1,5 +1,4 @@
 import { keyText, macShortcutLabels, mod } from "./platform";
-import { currentPaper, setPaper } from "./layout";
 import { openDrawingEditor } from "./drawing";
 import { Deletion, Insertion, TrackChanges, changesAt } from "./trackchanges";
 import { FrontPage, openFrontPageEditor, parseFields, setFrontContext } from "./frontpage";
@@ -32,7 +31,7 @@ import { setupPreviewClicks } from "./jump";
 import { helpDialog } from "./help";
 import { button, dialog, textInput } from "./ui";
 import { showVersions, warnAboutBackup } from "./versions";
-import { GrammarCheck, applyFix, configureGrammar, grammarEnabled, grammarIssueAt, grammarSettingsDialog, onGrammarChange, onGrammarNotice, setGrammarEnabled } from "./grammar";
+import { GrammarCheck, applyFix, configureGrammar, grammarEnabled, grammarIssueAt, onGrammarChange, onGrammarNotice, setGrammarEnabled } from "./grammar";
 import { nextIssue, setupIssues, toggleIssues } from "./issues";
 import { english, ignoreIssue, ignoreRule, ignoreWord, loadProofing, onProofingChange, setEnglish, setupProofing, type English } from "./proofing";
 import { SpellCheck, changeDictionary, configureSpelling, dictionaryWords, loadDictionary, misspellingAt, misspellingMessage, onNativeSpelling, suggestions, usingNativeSpelling } from "./spell";
@@ -91,7 +90,6 @@ type LibraryInfo = {
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const preview = $("#preview");
 const statusEl = $("#status");
-const timingEl = $("#timing");
 const wordsEl = $("#words");
 const docNameEl = $("#doc-name");
 const pagesEl = $("#pages");
@@ -473,7 +471,6 @@ async function compileNow() {
     const result = await invoke<CompileResult & { dirty: boolean }>("compile", { doc: editor.getJSON(), pages: previewVisible, known: pageHashes });
     if (result.dirty) scheduleFlush();
     if (seq !== compileSeq) return; // a newer compile has started
-    timingEl.textContent = `Typeset in ${result.millis} ms`;
     if (result.ok) {
       const before = blockPositions.get(cursorBlock())?.[0];
       blockPositions = new Map(result.blocks.map(([i, page, y]) => [i, [page, y]]));
@@ -507,7 +504,6 @@ async function saveOnly() {
   try {
     const result = await invoke<{ words: number; dirty: boolean }>("save_document", { doc: editor.getJSON() });
     if (result.dirty) scheduleFlush();
-    timingEl.textContent = "Preview hidden";
     setStatus("Ready");
   } catch (e) {
     setStatus(String(e), true);
@@ -1161,7 +1157,6 @@ document.addEventListener("contextmenu", (e) => {
       "-",
       ["Ignore", () => ignoreIssue(issue)],
       ["Ignore rule", () => ignoreRule(issue.rule)],
-      ["Grammar settings…", () => grammarSettingsDialog(() => editor.commands.focus())],
       "-",
       ["Cut", clip.cut, editor.state.selection.empty],
       ["Copy", clip.copy, editor.state.selection.empty],
@@ -1682,7 +1677,6 @@ grammarButton.addEventListener("click", () => {
   setGrammarEnabled(!grammarEnabled());
   setStatus(grammarEnabled() ? "Grammar and style checking on" : "Grammar and style checking off");
 });
-$("#btn-grammar-settings").addEventListener("click", () => grammarSettingsDialog(() => editor.commands.focus()));
 
 // ---- Figures ----
 
@@ -1702,8 +1696,6 @@ setFrontContext({
   get lang() {
     return languageSelect.value || "en";
   },
-  paper: () => currentPaper(),
-  setPaper: (p) => setPaper(p),
   pickPicture: async (title) => {
     const path = await open({ multiple: false, directory: false, title, filters: [{ name: "Pictures", extensions: IMAGE_TYPES }] });
     if (typeof path !== "string") return null;
@@ -2179,7 +2171,6 @@ async function openPath(path: string) {
   } catch (e) {
     const msg = String(e);
     if (msg === "already-open") return; // its window was brought forward
-    if (msg === "old-folder") return void convertFolder(path);
     setStatus(msg, true);
   }
 }
@@ -2330,25 +2321,7 @@ async function closeDocument() {
   toggleIssues(false);
   rDocumentOpened();
   navList.replaceChildren();
-  timingEl.textContent = "";
   void showBackstage();
-}
-
-async function convertFolder(folder?: string) {
-  const picked = folder ?? (await open({ directory: true, multiple: false, title: "Choose a document folder from an earlier Scrift" }));
-  if (typeof picked !== "string") return;
-  const ok = await ask(
-    `Turn this folder into a single .scrift file?\n\n${picked}\n\nThe new file is saved next to the folder; the folder itself is not changed.`,
-    { title: "Open old document folder", kind: "info" },
-  );
-  if (!ok) return;
-  try {
-    const file = await invoke<string>("convert_folder", { path: picked });
-    await openPath(file);
-    setStatus(`Converted to ${file}`);
-  } catch (e) {
-    setStatus(String(e), true);
-  }
 }
 
 $("#btn-file").addEventListener("click", () => void showBackstage());
@@ -2364,7 +2337,6 @@ $("#bs-save").addEventListener("click", async () => {
 });
 $("#bs-saveas").addEventListener("click", () => void saveAsDialog());
 $("#bs-close").addEventListener("click", () => void closeDocument());
-$("#bs-convert").addEventListener("click", () => void convertFolder());
 
 // ---- Updates (installed app) ----
 

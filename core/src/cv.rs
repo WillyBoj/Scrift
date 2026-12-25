@@ -112,7 +112,7 @@ impl Default for Version {
     fn default() -> Self {
         Version {
             name: "Main".into(),
-            layout: CvLayout::preset("banner"),
+            layout: CvLayout::preset("contrast"),
             hidden: vec![],
         }
     }
@@ -134,16 +134,23 @@ pub struct CvLayout {
     pub arrangement: String,
     /// Sidebar width in percent of the text width (20–45).
     pub sidebar_width: f64,
-    /// `full` (a coloured band down the page), `card` (a rounded box) or `none`.
+    /// `full` (a coloured band down the page), `card` (a rounded box),
+    /// `raised` (a box with a thick edge right and below; the photo stands
+    /// half above it) or `none`.
     pub sidebar_style: String,
     pub sidebar_color: String,
     pub accent: String,
+    /// A second colour, for the parts of a design that stand out. Empty (as
+    /// in older CVs): the accent colour.
+    #[serde(default)]
+    pub highlight: String,
     /// Section ids in the main column, in order ([`CONTACT`] included when
     /// the contact details are a section).
     pub main: Vec<String>,
     /// Section ids in the sidebar (or the second column), in order.
     pub side: Vec<String>,
-    /// `top` (across the page) or `side` (at the top of the sidebar).
+    /// `top` (across the page), `side` (at the top of the sidebar) or
+    /// `ribbon` (name on a band across the page that crosses the sidebar).
     pub header: String,
     /// The header stands on a band in the accent colour, out to the edges
     /// of the paper (only with the header across the top).
@@ -152,7 +159,8 @@ pub struct CvLayout {
     /// `left` or `center` (only with the header across the top).
     #[serde(default = "left")]
     pub header_align: String,
-    /// `plain`, `caps`, `spaced` or `block`.
+    /// `plain`, `caps`, `spaced`, `block`, `duo` (first name on a label),
+    /// `monogram` (initials, or the photo, in a square) or `giant`.
     pub name_style: String,
     /// `none`, `round`, `rounded` or `square`.
     pub photo: String,
@@ -161,16 +169,18 @@ pub struct CvLayout {
     /// `icons`, `labels` or `text` (the values only).
     pub contact_style: String,
     /// `label` (filled), `rule` (line under), `bigrule` (big, thick line),
-    /// `margin` (label in a left margin), `plain` (coloured), `short`
-    /// (coloured, a short thick line under), `tick` (a small bar before)
-    /// or `centred` (in the middle, a line on each side).
+    /// `margin` (label in a left margin), `plain` (coloured), `centred` (in
+    /// the middle, a line on each side), `tab` (a label at the start of a
+    /// line), `over` (under a thick line) or `numbered` (01, 02 …, in the
+    /// left margin where there is one).
     pub heading_style: String,
     /// `right` or `left`.
     pub dates: String,
     /// With the dates on the left: a line with a dot at every entry.
     #[serde(default)]
     pub timeline: bool,
-    /// `list`, `lines`, `tags`, `bars` or `inline` (one after the other).
+    /// `list`, `lines`, `tags`, `bars`, `sliders` (a dot on a
+    /// line) or `inline` (one after the other).
     pub skills: String,
     /// Show the years after each skill (bars always show them).
     pub skill_years: bool,
@@ -190,57 +200,58 @@ fn left() -> String {
 
 impl Default for CvLayout {
     fn default() -> Self {
-        CvLayout::preset("banner")
+        CvLayout::preset("contrast")
     }
 }
 
 /// The designs: id, name and what they look like.
 pub const DESIGNS: [(&str, &str, &str); 4] = [
     (
-        "banner",
-        "Banner",
-        "A band of colour across the top with name, contact details and photo; a narrow column on the right",
+        "contrast",
+        "Contrast",
+        "Dark labels with a splash of amber, and a raised box on the right with the photo standing on it",
     ),
     (
-        "timeline",
-        "Timeline",
-        "One column with the years on the left and a dot for every job and degree",
+        "monogram",
+        "Monogram",
+        "Your initials (or photo) in a square, and numbered section names in a wide left margin",
     ),
     (
-        "classic",
-        "Classic",
-        "Centred name and headings in a serif font, no photo; suits academic and formal applications",
+        "poster",
+        "Poster",
+        "A very large name on a block of colour with the photo out to the edge, and two columns below",
     ),
     (
-        "tint",
-        "Tint",
-        "A pale column down the right side with photo, contact details and skills",
+        "ribbon",
+        "Ribbon",
+        "A dark column down the left, crossed by a ribbon with your name, and a timeline of jobs",
     ),
 ];
 
 impl CvLayout {
-    /// The settings of a design. Unknown names give Banner.
+    /// The settings of a design. Unknown names give Contrast.
     pub fn preset(design: &str) -> CvLayout {
-        let banner = CvLayout {
-            design: "banner".into(),
+        let contrast = CvLayout {
+            design: "contrast".into(),
             arrangement: "side-right".into(),
-            sidebar_width: 31.0,
-            sidebar_style: "none".into(),
-            sidebar_color: "#e4efed".into(),
-            accent: "#1f5c57".into(),
+            sidebar_width: 34.0,
+            sidebar_style: "raised".into(),
+            sidebar_color: "#f7f0df".into(),
+            accent: "#1b2333".into(),
+            highlight: "#f0a51c".into(),
             main: vec![],
             side: vec![],
             header: "top".into(),
-            header_fill: true,
+            header_fill: false,
             header_align: "left".into(),
-            name_style: "plain".into(),
-            photo: "rounded".into(),
-            photo_place: "header".into(),
+            name_style: "duo".into(),
+            photo: "round".into(),
+            photo_place: "side".into(),
             contact_style: "icons".into(),
-            heading_style: "short".into(),
+            heading_style: "tab".into(),
             dates: "right".into(),
             timeline: false,
-            skills: "lines".into(),
+            skills: "sliders".into(),
             skill_years: true,
             heading_font: "Source Sans 3".into(),
             body_font: "Source Sans 3".into(),
@@ -249,45 +260,53 @@ impl CvLayout {
             paper: "a4".into(),
         };
         match design {
-            "timeline" => CvLayout {
-                design: "timeline".into(),
+            "monogram" => CvLayout {
+                design: "monogram".into(),
                 arrangement: "one".into(),
-                accent: "#a4512f".into(),
-                header_fill: false,
-                photo: "round".into(),
+                sidebar_style: "none".into(),
+                accent: "#17656b".into(),
+                highlight: "#c8553d".into(),
+                name_style: "monogram".into(),
+                photo: "square".into(),
+                photo_place: "header".into(),
+                heading_style: "numbered".into(),
+                skills: "inline".into(),
+                heading_font: "Source Serif 4".into(),
+                ..contrast
+            },
+            "poster" => CvLayout {
+                design: "poster".into(),
+                arrangement: "two".into(),
+                sidebar_width: 40.0,
+                sidebar_style: "none".into(),
+                accent: "#2b3fc4".into(),
+                highlight: "#ffd23f".into(),
+                header_fill: true,
+                name_style: "giant".into(),
+                photo: "square".into(),
+                photo_place: "header".into(),
+                heading_style: "over".into(),
+                skills: "tags".into(),
+                ..contrast
+            },
+            "ribbon" => CvLayout {
+                design: "ribbon".into(),
+                arrangement: "side-left".into(),
+                sidebar_width: 32.0,
+                sidebar_style: "full".into(),
+                sidebar_color: "#3b2747".into(),
+                accent: "#3b2747".into(),
+                highlight: "#ee8363".into(),
+                header: "ribbon".into(),
+                name_style: "plain".into(),
                 heading_style: "plain".into(),
                 dates: "left".into(),
                 timeline: true,
-                skills: "tags".into(),
-                ..banner
-            },
-            "classic" => CvLayout {
-                design: "classic".into(),
-                arrangement: "one".into(),
-                accent: "#2a2f45".into(),
-                header_fill: false,
-                header_align: "center".into(),
-                photo: "none".into(),
-                contact_style: "text".into(),
-                heading_style: "centred".into(),
-                skills: "inline".into(),
+                skills: "sliders".into(),
                 heading_font: "Source Serif 4".into(),
-                body_font: "Source Serif 4".into(),
-                ..banner
+                ..contrast
             },
-            "tint" => CvLayout {
-                design: "tint".into(),
-                sidebar_width: 33.0,
-                sidebar_style: "full".into(),
-                sidebar_color: "#edf0e4".into(),
-                accent: "#56683a".into(),
-                header_fill: false,
-                photo_place: "side".into(),
-                heading_style: "tick".into(),
-                heading_font: "Source Serif 4".into(),
-                ..banner
-            },
-            _ => banner,
+            _ => contrast,
         }
     }
 
@@ -312,12 +331,18 @@ impl CvLayout {
         } else {
             33.0
         };
-        l.sidebar_style = pick(&l.sidebar_style, &["full", "card", "none"], "none");
-        l.header = pick(&l.header, &["top", "side"], "top");
+        l.sidebar_style = pick(
+            &l.sidebar_style,
+            &["full", "card", "raised", "none"],
+            "none",
+        );
+        l.header = pick(&l.header, &["top", "side", "ribbon"], "top");
         l.header_align = pick(&l.header_align, &["left", "center"], "left");
         l.name_style = pick(
             &l.name_style,
-            &["plain", "caps", "spaced", "block"],
+            &[
+                "plain", "caps", "spaced", "block", "duo", "monogram", "giant",
+            ],
             "plain",
         );
         l.photo = pick(&l.photo, &["none", "round", "rounded", "square"], "none");
@@ -326,14 +351,14 @@ impl CvLayout {
         l.heading_style = pick(
             &l.heading_style,
             &[
-                "label", "rule", "bigrule", "margin", "plain", "short", "tick", "centred",
+                "label", "rule", "bigrule", "margin", "plain", "centred", "tab", "over", "numbered",
             ],
             "rule",
         );
         l.dates = pick(&l.dates, &["right", "left"], "right");
         l.skills = pick(
             &l.skills,
-            &["list", "lines", "tags", "bars", "inline"],
+            &["list", "lines", "tags", "bars", "sliders", "inline"],
             "lines",
         );
         l.font_size = if l.font_size.is_finite() {
@@ -345,6 +370,9 @@ impl CvLayout {
         l.paper = pick(&l.paper, &["a4", "us-letter"], "a4");
         if css_color(&l.accent).is_none() {
             l.accent = "#16181d".into();
+        }
+        if css_color(&l.highlight).is_none() {
+            l.highlight = l.accent.clone();
         }
         if css_color(&l.sidebar_color).is_none() {
             l.sidebar_color = "#dcdcdc".into();
@@ -365,7 +393,7 @@ impl CvLayout {
             l.header = "top".into();
             l.photo_place = "header".into();
         }
-        if l.header == "side" {
+        if l.header != "top" {
             l.header_fill = false;
         }
         l
@@ -580,6 +608,9 @@ struct Style {
     accent_hex: String,
     /// Text on the accent colour.
     on_accent: String,
+    highlight: String,
+    /// Text on the second colour.
+    on_highlight: String,
     gap: f64,
 }
 
@@ -601,6 +632,13 @@ pub fn to_typst(cv: &Cv, publications: &[Reference], photo_crop: Option<[f64; 4]
     let hidden: HashSet<&str> = version.hidden.iter().map(|s| s.as_str()).collect();
     let accent = css_color(&l.accent).unwrap_or_else(|| "black".into());
     let on_accent = if is_dark(&l.accent) { "white" } else { "black" }.to_string();
+    let highlight = css_color(&l.highlight).unwrap_or_else(|| accent.clone());
+    let on_highlight = if is_dark(&l.highlight) {
+        "white"
+    } else {
+        "rgb(\"#1f2328\")"
+    }
+    .to_string();
     let gap = match l.spacing.as_str() {
         "compact" => 0.75,
         "airy" => 1.3,
@@ -611,6 +649,8 @@ pub fn to_typst(cv: &Cv, publications: &[Reference], photo_crop: Option<[f64; 4]
         l,
         accent,
         on_accent,
+        highlight,
+        on_highlight,
         gap,
     };
     let l = &st.l;
@@ -677,7 +717,10 @@ pub fn to_typst(cv: &Cv, publications: &[Reference], photo_crop: Option<[f64; 4]
     let (main_ids, side_ids) = arrange(cv, l);
 
     // The header across the top.
-    if !side_has_header {
+    let ribbon = l.header == "ribbon";
+    if ribbon {
+        out.push_str(&ribbon_header(c, &st, pw, margin, side_w, col_gap));
+    } else if !side_has_header {
         let place = if l.header_fill {
             Place::Band
         } else {
@@ -691,7 +734,22 @@ pub fn to_typst(cv: &Cv, publications: &[Reference], photo_crop: Option<[f64; 4]
             !photo_in_side,
             photo_crop,
         );
-        if l.header_fill {
+        let edge_photo = if l.header_fill && l.photo == "square" && !photo_in_side {
+            photo(c, l, photo_crop, "side", false)
+        } else {
+            None
+        };
+        if let Some(p) = edge_photo {
+            // A square photo fills the end of the band, out to the edge.
+            let head = header(cv, &st, place, !contact_as_section, false, None);
+            let _ = writeln!(
+                out,
+                "#context {{\n  let text-part = block(width: {:.2}cm)[\n#set text(fill: {})\n{head}]\n  let high = calc.max(measure(text-part).height + 1.8cm, 5.2cm)\n  let side = calc.min(high, 6.4cm)\n  pad(x: -{margin}cm, top: -1.4cm, block(width: 100%, height: high, fill: {}, {{\n    place(top + right, {p})\n    place(left + horizon, dx: {margin}cm, text-part)\n  }}))\n}}",
+                pw - margin - 6.8,
+                st.on_accent,
+                st.accent
+            );
+        } else if l.header_fill {
             // Out to the edges of the paper, over the page's margins.
             let _ = writeln!(
                 out,
@@ -717,8 +775,27 @@ pub fn to_typst(cv: &Cv, publications: &[Reference], photo_crop: Option<[f64; 4]
                     photo_crop,
                 ));
                 let _ = writeln!(col, "#v({:.2}em)", 1.0 * st.gap);
-            } else if photo_in_side && let Some(p) = photo(c, l, photo_crop) {
-                let _ = writeln!(col, "#align(center, {p})\n#v({:.2}em)", 0.8 * st.gap);
+            } else {
+                if photo_in_side && let Some(p) = photo(c, l, photo_crop, "3.4cm", ribbon) {
+                    if ribbon {
+                        // Half on the ribbon, half on the sidebar.
+                        let _ = writeln!(
+                            col,
+                            "#block(height: 2.1cm, width: 100%, below: 0pt, place(top + center, dy: -1.7cm, {p}))"
+                        );
+                    } else if l.sidebar_style == "raised" {
+                        // Half above the box.
+                        let _ = writeln!(
+                            col,
+                            "#block(height: 1.5cm, width: 100%, below: 0pt, place(top + center, dy: -2.2cm, {p}))"
+                        );
+                    } else {
+                        let _ = writeln!(col, "#align(center, {p})\n#v({:.2}em)", 0.8 * st.gap);
+                    }
+                }
+                if ribbon && !contact_as_section {
+                    col.push_str(&contact_section(c, &st, place));
+                }
             }
         }
         for id in ids {
@@ -757,6 +834,16 @@ pub fn to_typst(cv: &Cv, publications: &[Reference], photo_crop: Option<[f64; 4]
             if l.sidebar_style == "card" {
                 side = format!(
                     "#block(width: 100%, fill: {side_fill}, radius: 10pt, inset: (x: 0.45cm, y: 0.5cm), breakable: true)[\n#set text(fill: {side_text})\n{side}\n]"
+                );
+            } else if l.sidebar_style == "raised" {
+                let room = if photo_in_side && !side_has_header && !ribbon && has_photo(c) {
+                    "#v(1.7cm)\n"
+                } else {
+                    ""
+                };
+                let edge = &st.highlight;
+                side = format!(
+                    "{room}#block(width: 100%, fill: {side_fill}, stroke: (right: 5pt + {edge}, bottom: 5pt + {edge}), inset: (left: 0.45cm, right: 0.55cm, y: 0.5cm), breakable: true)[\n#set text(fill: {side_text})\n{side}\n]"
                 );
             } else if l.sidebar_style == "full" {
                 side = format!("#set text(fill: {side_text})\n{side}");
@@ -833,13 +920,25 @@ pub fn arrange(cv: &Cv, l: &CvLayout) -> (Vec<String>, Vec<String>) {
     }
 }
 
-/// The photo, sized and shaped, if there is one.
-fn photo(c: &Content, l: &CvLayout, crop: Option<[f64; 4]>) -> Option<String> {
+/// Whether there is a photo that can be shown.
+fn has_photo(c: &Content) -> bool {
+    safe_src(&c.photo).is_some()
+}
+
+/// The photo, shaped and `size` wide and high (a Typst length), if there is
+/// one. `ring`: with a white edge.
+fn photo(
+    c: &Content,
+    l: &CvLayout,
+    crop: Option<[f64; 4]>,
+    size: &str,
+    ring: bool,
+) -> Option<String> {
     if l.photo == "none" {
         return None;
     }
     let src = string_literal(safe_src(&c.photo)?);
-    let size = "3.4cm";
+    let ring = if ring { "stroke: 3pt + white, " } else { "" };
     let radius = match l.photo.as_str() {
         "round" => "50%",
         "rounded" => "12%",
@@ -853,7 +952,7 @@ fn photo(c: &Content, l: &CvLayout, crop: Option<[f64; 4]>) -> Option<String> {
         None => format!("image({src}, width: {size}, height: {size}, fit: \"cover\")"),
     };
     Some(format!(
-        "box(width: {size}, height: {size}, radius: {radius}, clip: true, {inner})"
+        "box(width: {size}, height: {size}, radius: {radius}, {ring}clip: true, {inner})"
     ))
 }
 
@@ -898,6 +997,31 @@ fn name(c: &Content, st: &Style, place: Place) -> String {
             }
             format!("#block(stroke: (left: 1pt + {fill}), inset: (left: 0.5em, y: 0.3em))[{s}]")
         }
+        "duo" => {
+            // The first name on a label, the rest beside it.
+            let (first, rest) = raw.split_once(' ').unwrap_or((raw, ""));
+            let (bg, fg) = if place == Place::Band || on_dark {
+                (st.highlight.clone(), st.on_highlight.clone())
+            } else {
+                (st.accent.clone(), st.on_accent.clone())
+            };
+            format!(
+                "#text(font: {font}, size: {}em, weight: \"bold\", fill: {fill})[#box(fill: {bg}, inset: (x: 0.22em), outset: (y: 0.2em), text(fill: {fg})[{}])#h(0.22em){}]",
+                if small { 1.8 } else { 2.9 },
+                escape(first),
+                escape(rest.trim())
+            )
+        }
+        "giant" => {
+            // One word over the other, very large.
+            let (first, rest) = raw.split_once(' ').unwrap_or((raw, ""));
+            format!(
+                "#block(below: 0.9em)[#set par(leading: 0.22em)\n#text(font: {font}, size: {}em, weight: \"bold\", tracking: -0.02em, fill: {fill})[{} \\ {}]]",
+                if small { 2.4 } else { 4.8 },
+                escape(first),
+                escape(rest.trim())
+            )
+        }
         "block" => {
             // Each word on a dark label of its own.
             let (bg, fg) = if on_dark {
@@ -929,6 +1053,77 @@ fn name(c: &Content, st: &Style, place: Place) -> String {
             escape(raw)
         ),
     }
+}
+
+/// The first letters of the first and the last name.
+fn initials(name: &str) -> String {
+    let words: Vec<&str> = name.split_whitespace().collect();
+    let first = |w: &&str| w.chars().find(|c| c.is_alphanumeric());
+    let mut out: String = words.first().and_then(first).into_iter().collect();
+    if words.len() > 1 {
+        out.extend(words.last().and_then(first));
+    }
+    out.to_uppercase()
+}
+
+/// The header on a band across the page, crossing the sidebar: the name and
+/// headline over the main column.
+fn ribbon_header(
+    c: &Content,
+    st: &Style,
+    paper: f64,
+    margin: f64,
+    side_w: f64,
+    col_gap: f64,
+) -> String {
+    let l = &st.l;
+    let name = match c.name.trim() {
+        "" => String::new(),
+        n => format!(
+            "#text(font: {}, size: 2.9em, weight: \"bold\")[{}]",
+            string_literal(&l.heading_font),
+            escape(n)
+        ),
+    };
+    let headline = headline(c, st, 1.3);
+    let pad = if l.arrangement == "side-left" {
+        "left"
+    } else {
+        "right"
+    };
+    format!(
+        "#context {{\n  let text-part = block(width: {:.2}cm)[\n#set text(fill: {})\n{name}\n{headline}]\n  let high = calc.max(measure(text-part).height + 1.2cm, 3.2cm)\n  place(top + left, dx: -{margin}cm, rect(width: {paper:.2}cm, height: high, fill: {}))\n  block(width: 100%, height: high, below: 0.7cm, pad({pad}: {:.2}cm, align(left + horizon, text-part)))\n}}\n",
+        paper - 2.0 * margin - side_w - col_gap,
+        st.on_highlight,
+        st.highlight,
+        side_w + col_gap
+    )
+}
+
+/// The headline under the name, `size` times the text size.
+fn headline(c: &Content, st: &Style, size: f64) -> String {
+    if c.headline.trim().is_empty() {
+        return String::new();
+    }
+    let lines = c
+        .headline
+        .lines()
+        .map(|x| escape(x.trim()))
+        .filter(|x| !x.is_empty())
+        .collect::<Vec<_>>()
+        .join(" \\ ");
+    let text = format!(
+        "#text(size: {size}em, font: {})[{lines}]",
+        string_literal(&st.l.heading_font)
+    );
+    if st.l.name_style == "giant" {
+        // On a label in the second colour.
+        return format!(
+            "#block(fill: {}, inset: (x: 0.6em, y: 0.45em))[#set text(fill: {}, weight: \"semibold\")\n{text}]\n",
+            st.highlight, st.on_highlight
+        );
+    }
+    format!("#v(0.35em)\n{text}\n")
 }
 
 /// The contact lines with icons, across (`row`) or down the page.
@@ -1043,20 +1238,11 @@ fn header(
     if !name.is_empty() {
         let _ = writeln!(text, "{name}");
     }
-    if !c.headline.trim().is_empty() {
-        let _ = writeln!(
-            text,
-            "#v(0.35em)\n#text(size: {}em, font: {})[{}]",
-            if place == Place::Side { 1.1 } else { 1.3 },
-            string_literal(&l.heading_font),
-            c.headline
-                .lines()
-                .map(|x| escape(x.trim()))
-                .filter(|x| !x.is_empty())
-                .collect::<Vec<_>>()
-                .join(" \\ ")
-        );
-    }
+    text.push_str(&headline(
+        c,
+        st,
+        if place == Place::Side { 1.1 } else { 1.3 },
+    ));
     let contact = if !contacts {
         String::new()
     } else if l.contact_style == "labels" {
@@ -1066,7 +1252,11 @@ fn header(
     } else {
         contact_icons(c, st, place, place != Place::Side)
     };
-    let photo = if with_photo { photo(c, l, crop) } else { None };
+    let photo = if with_photo {
+        photo(c, l, crop, "3.4cm", false)
+    } else {
+        None
+    };
     if place == Place::Side {
         let mut s = String::new();
         if let Some(p) = photo {
@@ -1084,6 +1274,25 @@ fn header(
     if !contact.is_empty() {
         let _ = writeln!(left, "#v({:.2}em)\n{contact}", 0.8 * st.gap);
     }
+    if l.name_style == "monogram" {
+        // A square with the photo, or else the initials, over the margin
+        // where the section names are.
+        let (bg, fg) = if place == Place::Band {
+            (&st.highlight, &st.on_highlight)
+        } else {
+            (&st.accent, &st.on_accent)
+        };
+        let square = photo.unwrap_or_else(|| {
+            format!(
+                "box(width: 2.9cm, height: 2.9cm, fill: {bg}, align(center + horizon, text(font: {}, size: 4em, weight: \"bold\", fill: {fg})[{}]))",
+                string_literal(&l.heading_font),
+                escape(&initials(&c.name))
+            )
+        });
+        return format!(
+            "#grid(columns: (3.6cm, 1fr), column-gutter: 0.7cm, align: (left + horizon, left + horizon), {square}, [\n{left}\n])\n"
+        );
+    }
     if l.header_align == "center" {
         let above = photo
             .map(|p| format!("#{p}\n#v({:.2}em)\n", 0.6 * st.gap))
@@ -1096,6 +1305,13 @@ fn header(
         ),
         None => format!("#block[\n{left}\n]\n"),
     }
+}
+
+/// 01, 02 …: the next section's number.
+fn section_number(color: &str) -> String {
+    format!(
+        "#counter(\"cv-section\").step()#text(fill: {color}, context counter(\"cv-section\").display(\"01\"))"
+    )
 }
 
 /// A section heading in the version's style. `margin` style is written by
@@ -1132,15 +1348,29 @@ fn heading(title: &str, st: &Style, place: Place) -> String {
             1.4 * g,
             0.8 * g
         ),
-        "short" => format!(
-            "#block(above: {:.2}em, below: {:.2}em)[#text(font: {font}, size: 1.3em, weight: \"bold\", fill: {fg})[{t}]#v(-0.4em)#line(length: 0.9cm, stroke: 2.2pt + {fg})]\n",
-            1.8 * g,
+        "tab" => {
+            let (bg, text) = if dark {
+                (&st.highlight, &st.on_highlight)
+            } else {
+                (&st.accent, &st.on_accent)
+            };
+            format!(
+                "#block(above: {:.2}em, below: {:.2}em, grid(columns: (auto, 1fr), align: bottom, box(fill: {bg}, inset: (x: 0.5em, y: 0.32em), text(font: {font}, size: 1.15em, weight: \"bold\", fill: {text})[{t}]), line(length: 100%, stroke: 2pt + {})))\n",
+                1.7 * g,
+                0.8 * g,
+                st.highlight
+            )
+        }
+        "over" => format!(
+            "#block(above: {:.2}em, below: {:.2}em)[#line(length: 100%, stroke: 3pt + {fg})#v(-0.3em)#text(font: {font}, size: 1.6em, weight: \"bold\", fill: {fg})[{t}]]\n",
+            1.9 * g,
             0.75 * g
         ),
-        "tick" => format!(
-            "#block(above: {:.2}em, below: {:.2}em)[#box(width: 0.22em, height: 0.95em, baseline: 0.15em, fill: {fg})#h(0.45em)#text(font: {font}, size: 1.3em, weight: \"bold\")[{t}]]\n",
-            1.8 * g,
-            0.7 * g
+        "numbered" => format!(
+            "#block(above: {:.2}em, below: {:.2}em)[#text(font: {font}, size: 1.25em, weight: \"bold\")[{}#h(0.5em)#text(fill: {fg})[{t}]]]\n",
+            1.6 * g,
+            0.7 * g,
+            section_number(&st.highlight)
         ),
         "centred" => format!(
             "#block(above: {:.2}em, below: {:.2}em, grid(columns: (1fr, auto, 1fr), column-gutter: 0.8em, align: horizon, line(length: 100%, stroke: 0.5pt + {fg}), text(font: {font}, size: 1.15em, weight: \"bold\", fill: {fg})[{t}], line(length: 100%, stroke: 0.5pt + {fg})))\n",
@@ -1149,8 +1379,8 @@ fn heading(title: &str, st: &Style, place: Place) -> String {
         ),
         "plain" => format!(
             "#block(above: {:.2}em, below: {:.2}em, text(font: {font}, size: 1.35em, weight: \"semibold\", fill: {fg})[{t}])\n",
-            1.3 * g,
-            0.6 * g
+            1.5 * g,
+            0.75 * g
         ),
         // `rule`, and `margin` where there is no margin (a sidebar).
         _ => format!(
@@ -1178,12 +1408,23 @@ fn section(
 }
 
 fn with_heading(title: &str, body: &str, st: &Style, place: Place) -> String {
-    let margin = st.l.heading_style == "margin"
+    let margin = matches!(st.l.heading_style.as_str(), "margin" | "numbered")
         && place == Place::Main
         && !st.l.has_side_column()
         && st.l.arrangement != "two";
     if margin {
         let font = string_literal(&st.l.heading_font);
+        if st.l.heading_style == "numbered" {
+            // A hairline across the page; number and name under it.
+            return format!(
+                "#block(above: {:.2}em, below: 0pt)[#block(sticky: true, below: {:.2}em, line(length: 100%, stroke: 0.6pt + {accent}))#grid(columns: (3.6cm, 1fr), column-gutter: 0.7cm,\n  text(font: {font}, size: 1.25em, weight: \"bold\")[{} \\ #text(fill: {accent})[{}]],\n  [\n{body}\n])]\n",
+                1.5 * st.gap,
+                0.6 * st.gap,
+                section_number(&st.highlight),
+                escape(title.trim()),
+                accent = st.accent
+            );
+        }
         return format!(
             "#block(above: {:.2}em, below: 0pt, grid(columns: (3.6cm, 1fr), column-gutter: 0.7cm,\n  align(right, text(font: {font}, size: 1.08em, weight: \"semibold\", tracking: 0.08em, upper[{}])),\n  [#v(0.55em)#line(length: 100%, stroke: 0.8pt + rgb(\"#2b2f36\"))#v({:.2}em)\n{body}\n]))\n",
             1.2 * st.gap,
@@ -1361,7 +1602,7 @@ fn timeline(items: &[&Item], st: &Style) -> String {
         return String::new();
     }
     let muted = muted(st, Place::Main);
-    let accent = &st.accent;
+    let accent = &st.highlight;
     let rows: Vec<String> = items
         .iter()
         .enumerate()
@@ -1475,7 +1716,7 @@ fn skills(items: &[&Item], st: &Style, place: Place) -> String {
         }
     };
     match l.skills.as_str() {
-        "bars" => {
+        "bars" | "sliders" => {
             let max = items
                 .iter()
                 .filter_map(|i| years_of(i))
@@ -1484,6 +1725,29 @@ fn skills(items: &[&Item], st: &Style, place: Place) -> String {
                 // Nothing to measure: one per line.
                 let rows: Vec<String> = items.iter().map(|i| format!("[{}]", label(i))).collect();
                 return format!("#stack(spacing: {:.2}em, {})\n", 0.5 * g, rows.join(", "));
+            }
+            if l.skills == "sliders" {
+                let track = if dark_here(st, place) {
+                    "rgb(255, 255, 255, 90)"
+                } else {
+                    "luma(190)"
+                };
+                let dot = &st.highlight;
+                let rows: Vec<String> = items
+                    .iter()
+                    .map(|i| {
+                        let name = inline(i.title.trim());
+                        match years_of(i) {
+                            Some(y) => format!(
+                                "[#grid(columns: (1fr, auto), [{name}], text(fill: {muted}, size: 0.85em)[{}])#v(-0.35em)#block(width: 100%, height: 0.6em, {{ place(left + horizon, line(length: 100%, stroke: 0.8pt + {track})); place(left + horizon, line(length: {at:.1}%, stroke: 2pt + {dot})); place(left + horizon, dx: {at:.1}% - 0.3em, circle(radius: 0.3em, fill: {dot})) }})]",
+                                years_text(y),
+                                at = (y / max * 96.0).clamp(4.0, 96.0)
+                            ),
+                            None => format!("[{name}]"),
+                        }
+                    })
+                    .collect();
+                return format!("#stack(spacing: {:.2}em, {})\n", 0.65 * g, rows.join(", "));
             }
             let dark = dark_here(st, place);
             let (track, bar) = if dark {
@@ -1872,7 +2136,7 @@ pub fn sample(design: &str) -> Cv {
     };
     let mut layout = CvLayout::preset(design);
     let (main, side): (Vec<&str>, Vec<&str>) = match layout.design.as_str() {
-        "timeline" | "classic" => (
+        "monogram" => (
             vec![
                 "profile",
                 "experience",
@@ -1883,26 +2147,25 @@ pub fn sample(design: &str) -> Cv {
             ],
             vec![],
         ),
-        "tint" => (
+        "poster" => (
+            vec!["experience", "awards"],
+            vec!["profile", "education", "skills", "languages"],
+        ),
+        "ribbon" => (
             vec!["profile", "experience", "education", "awards"],
             vec![CONTACT, "skills", "languages"],
         ),
         _ => (
-            vec!["profile", "experience", "education"],
-            vec!["skills", "languages", "awards"],
+            vec!["experience", "education", "awards"],
+            vec!["profile", "skills", "languages"],
         ),
     };
     layout.main = main.into_iter().map(String::from).collect();
     layout.side = side.into_iter().map(String::from).collect();
-    let name = DESIGNS
-        .iter()
-        .find(|d| d.0 == layout.design)
-        .map(|d| d.1)
-        .unwrap_or("Main");
     Cv {
         content,
         versions: vec![Version {
-            name: name.into(),
+            name: "Main".into(),
             layout,
             hidden: vec![],
         }],
@@ -1942,7 +2205,7 @@ mod tests {
 
     #[test]
     fn layout_is_sanitized() {
-        let mut l = CvLayout::preset("tint");
+        let mut l = CvLayout::preset("ribbon");
         l.arrangement = "weird".into();
         l.accent = "red; #evil".into();
         l.font_size = 99.0;
@@ -1954,11 +2217,18 @@ mod tests {
     }
 
     #[test]
+    fn initials_of_names() {
+        assert_eq!(initials("Ann Marie Berg"), "AB");
+        assert_eq!(initials("Åse"), "Å");
+        assert_eq!(initials("  "), "");
+    }
+
+    #[test]
     fn older_cvs_keep_their_look() {
-        // A layout saved before header_fill, header_align and timeline were
+        // A layout saved before header_fill, header_align, highlight and timeline were
         // added, from a design that is no longer offered.
-        let mut old = serde_json::to_value(CvLayout::preset("banner")).unwrap();
-        for k in ["headerFill", "headerAlign", "timeline"] {
+        let mut old = serde_json::to_value(CvLayout::preset("contrast")).unwrap();
+        for k in ["headerFill", "headerAlign", "timeline", "highlight"] {
             old.as_object_mut().unwrap().remove(k);
         }
         for (k, v) in [
@@ -1975,6 +2245,7 @@ mod tests {
         let l = l.sanitized();
         assert!(!l.header_fill && !l.timeline);
         assert_eq!(l.header_align, "left");
+        assert_eq!(l.highlight, l.accent);
         assert_eq!(l.name_style, "block");
         assert_eq!(l.heading_style, "label");
         assert_eq!(l.sidebar_style, "card");
@@ -1983,7 +2254,7 @@ mod tests {
 
     #[test]
     fn sections_not_placed_go_to_main() {
-        let mut cv = sample("banner");
+        let mut cv = sample("contrast");
         cv.content.sections.push(Section {
             id: "new".into(),
             kind: "text".into(),
@@ -2011,7 +2282,7 @@ mod tests {
 
     #[test]
     fn hidden_items_are_left_out() {
-        let mut cv = sample("timeline");
+        let mut cv = sample("monogram");
         cv.versions[0].hidden.push("e2".into());
         cv.versions[0].hidden.push("awards".into());
         let src = to_typst(&cv, &[], None);
@@ -2022,7 +2293,7 @@ mod tests {
 
     #[test]
     fn typed_text_cannot_inject_code() {
-        let mut cv = sample("classic");
+        let mut cv = sample("poster");
         cv.content.name = "#panic(\"x\")".into();
         cv.content.sections[1].items[0].details = "- ]#panic(\"y\")[".into();
         let src = to_typst(&cv, &[], None);
