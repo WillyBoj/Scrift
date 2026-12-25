@@ -98,7 +98,7 @@ That's it. The rest of this guide explains each part in more detail.
   Click the percentage to go back to 100 %.
 - **Colours**: the button at the top right switches between light and dark and
   sets the colour of the app. It never changes the page or the PDF.
-- **Help**: press F1, or click **?** at the top right, to search this guide
+- **Help and guides**: press F1, or click **?** at the top right, to search this guide
   inside Scrift.
 - **About & updates** (File) shows the version, looks for a newer one, and
   lists the licences of everything Scrift is built from.
@@ -965,4 +965,4 @@ Press **F1** in Scrift to search this guide. On a Mac, use ⌘ for Ctrl.
 | Ctrl+\\ | Show or hide the preview |
 | Ctrl+wheel, Ctrl+plus, Ctrl+minus | Zoom the editor |
 | F7, Shift+F7 | Next or previous spelling and grammar issue |
-| F1 | Help |
+| F1 | Help and guides |

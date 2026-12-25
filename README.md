@@ -181,7 +181,7 @@ in the document, and the word count is always shown at the bottom of the window.
 
 <img src="docs/images/word-count.png" alt="The word count, with a tick box for each section" width="640">
 
-**Help inside the app.** Press F1 and search for how something works. The
+**Help and guides.** Press F1 and search for how something works. The
 [user guide](docs/GUIDE.md) is built in, with a list of the
 [file formats](docs/GUIDE.md#file-formats) you can open, import and save.
 

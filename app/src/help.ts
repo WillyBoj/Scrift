@@ -1,4 +1,4 @@
-// Help (F1): the user guide inside the app, with a search. The text is
+// Help and guides (F1): the user guide inside the app, with a search. The text is
 // docs/GUIDE.md itself, built in, so there is one text to keep up to date and
 // it works without the internet.
 
@@ -369,7 +369,7 @@ export function helpDialog(status: (text: string, error?: boolean) => void, at?:
   }
   const { topics, groups } = guide;
   const fail = (e: unknown) => status(String(e), true);
-  const d = dialog("Help", { className: "help-dialog", note: "Built into Scrift, so it works without the internet.", onClose: () => (showTopic = null) });
+  const d = dialog("Help and guides", { className: "help-dialog", note: "Built into Scrift, so it works without the internet.", onClose: () => (showTopic = null) });
   d.box.tabIndex = -1; // so that Esc works after a click in the text
 
   const input = textInput("", "Search, e.g. “import” or “page numbers”");

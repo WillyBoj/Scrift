@@ -226,7 +226,7 @@ document.
 
 ![The word count, with a tick box for each section](images/word-count.png)
 
-### Help inside the app
+### Help and guides inside the app
 
 Press F1 and search for what you want to do, such as "import" or "page numbers".
 The whole user guide is built in, with pictures and a list of the
