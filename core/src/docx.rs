@@ -1269,19 +1269,19 @@ impl<'a> Writer<'a> {
     /// A front page as ordinary text, so it can be changed in Word, then a
     /// page break (the journal article template keeps the text on the page).
     fn front_page(&mut self, block: &Value, rasterize: &mut Rasterize) {
-        use crate::frontpage::{COLOR, Fields, THESIS_RED, template_of};
+        use crate::frontpage::{Fields, THESIS_RED, colors, own_page, template_of};
         let f = Fields::of(&block["attrs"]);
         let template = template_of(&block["attrs"]);
         let default = if template.starts_with("thesis") {
             THESIS_RED
         } else {
-            COLOR
+            colors(template).0
         };
         let color = crate::convert::css_color(&f.color)
             .filter(|_| f.color.trim().len() == 7)
             .map(|_| f.color.trim_start_matches('#').to_uppercase())
             .unwrap_or_else(|| default.trim_start_matches('#').to_uppercase());
-        let centre = matches!(template, "plain" | "article");
+        let centre = matches!(template, "plain" | "article" | "frame" | "notebook");
         let jc = if centre {
             r#"<w:jc w:val="center"/>"#
         } else {
@@ -1325,7 +1325,7 @@ impl<'a> Writer<'a> {
                 &pic,
             );
         }
-        let gap = if template == "article" { 0.0 } else { 120.0 };
+        let gap = if !own_page(template) { 0.0 } else { 120.0 };
         if !f.institution.is_empty() && template.starts_with("thesis") {
             let c = runs(&f.institution, 0.8, &format!("<w:caps/>{colour}"));
             self.para(None, &space(6.0), &c);
@@ -1342,7 +1342,7 @@ impl<'a> Writer<'a> {
         if !f.title.is_empty() {
             let c = runs(
                 &f.title,
-                if template == "article" { 1.9 } else { 2.4 },
+                if !own_page(template) { 1.9 } else { 2.4 },
                 if template.starts_with("thesis") {
                     &colour
                 } else {
@@ -1363,7 +1363,7 @@ impl<'a> Writer<'a> {
             let c = runs(&f.authors, 1.15, if centre { "" } else { "<w:b/>" });
             self.para(
                 None,
-                &space(if template == "article" { 12.0 } else { 28.0 }),
+                &space(if !own_page(template) { 12.0 } else { 28.0 }),
                 &c,
             );
         }
@@ -1413,7 +1413,7 @@ impl<'a> Writer<'a> {
                 let c = runs(&format!("{label}: {}", list.join(", ")), 1.0, "");
                 let before = if !first {
                     2.0
-                } else if template == "article" {
+                } else if !own_page(template) {
                     6.0
                 } else {
                     60.0
@@ -1428,7 +1428,7 @@ impl<'a> Writer<'a> {
                 self.para(None, &space(6.0), &c);
             }
         }
-        if template == "article" {
+        if !own_page(template) {
             self.para(None, r#"<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="6" w:color="auto"/></w:pBdr>"#, "");
         } else {
             let _ = write!(self.body, r#"<w:p><w:r><w:br w:type="page"/></w:r></w:p>"#);

@@ -274,8 +274,9 @@ A document can have both: first a supplement, then appendices.
 
 ![Filling in a front page](images/front-page.png)
 
-1. Choose **Insert → Front page** and pick a template on the left: thesis,
-   classic, report, modern or journal article.
+1. Choose **Insert → Front page** and pick a template on the left: a
+   simple one, one with a design, or a heading above the text (journal article
+   and assignment).
 2. Fill in the fields. Empty fields are left out of the page.
 3. Click **Insert front page**.
 
@@ -283,6 +284,9 @@ To change it later, double-click it or choose **Edit front page**.
 
 - **Logo**: use *Choose picture* and choose where it goes. No university logos
   are included, because they are trademarks; get yours from your university.
+- **Colours**: most designs have two. *Template's colours* brings the original
+  ones back. Text on a colour turns dark or white, so it can be read.
+- **Picture**: goes in the middle of the page, or across the top in *Photo*.
 - **B5**: many printed PhD theses are B5. Choose it under **Layout → Paper**, and
   the front page follows.
 - **Use it again**: *Save as my template* keeps the parts that stay the same,

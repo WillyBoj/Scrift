@@ -26,13 +26,26 @@ export interface FrontFields {
   image?: string;
   /** small, medium or large. */
   imageSize?: string;
-  color?: string;
+    color?: string;
+  /** The second colour, in templates that have one. */
+  accent?: string;
+  /** "document": the document's font instead of the template's. */
+  font?: string;
 }
 
 interface Template {
   id: string;
   name: string;
-  about: string;
+    about: string;
+  /** Its heading in the gallery. */
+  group: "Simple" | "With a design" | "Above the text";
+  /** The colours it starts with; `accent` only if it has a second one. */
+  color?: string;
+  accent?: string;
+  /** It has a font of its own. */
+  ownFont?: boolean;
+  /** The logo has a fixed place, or there is none to choose. */
+  fixedLogo?: boolean;
   kind?: { en: string; da: string };
   institution?: { en: string; da: string };
 }
@@ -41,19 +54,37 @@ interface Template {
  * thesis template on B5 paper. */
 const currentId = (id: string) => (id === "thesis-b5" ? "thesis" : id);
 
-/** The same templates, in the same order, as core/src/frontpage.rs. */
+const THESIS = { en: "Master's thesis", da: "Speciale" };
+const REPORT = { en: "Report", da: "Rapport" };
+const ASSIGNMENT = { en: "Assignment", da: "Opgave" };
+const DESIGN = { group: "With a design", ownFont: true } as const;
+
+/** The same templates, in the same order, with the same colours, as
+ * core/src/frontpage.rs. */
 export const FRONT_TEMPLATES: Template[] = [
   {
     id: "thesis",
-    name: "Thesis",
+        name: "Thesis",
+    group: "Simple",
+
     about: "Institution and logo at the top, the title in the middle, supervisors and date at the bottom. Fits A4 and B5 paper (Layout → Paper).",
-    kind: { en: "Master's thesis", da: "Speciale" },
+    kind: THESIS,
     institution: { en: "University of …\nFaculty of …\nDepartment of …", da: "… Universitet\n… Fakultet\nInstitut for …" },
   },
-  { id: "plain", name: "Classic", about: "Everything centred, like a LaTeX title page." },
-  { id: "report", name: "Report", about: "A coloured band across the top with the title.", kind: { en: "Report", da: "Rapport" } },
-  { id: "modern", name: "Modern", about: "A coloured bar down the side and a large title." },
-  { id: "article", name: "Journal article", about: "A title block at the top of the first page, with the text below it. No page of its own." },
+  { id: "plain", name: "Classic", group: "Simple", about: "Everything centred, like a LaTeX title page." },
+  { id: "report", name: "Report", group: "Simple", about: "A coloured band across the top with the title.", kind: REPORT },
+  { id: "modern", name: "Modern", group: "Simple", about: "A coloured bar down the side and a large title." },
+  { id: "article", name: "Journal article", group: "Above the text", fixedLogo: true, about: "A title block at the top of the first page, with the text below it. No page of its own." },
+  { id: "assignment", name: "Assignment", group: "Above the text", color: "#26364d", accent: "#d9683c", fixedLogo: true, about: "A heading for a short paper: course or institution, title, and your name, with the text below it. No page of its own.", kind: ASSIGNMENT },
+  { id: "frame", name: "Frame", ...DESIGN, color: "#6b2737", accent: "#b8903f", about: "A double frame with corner pieces, and everything centred.", kind: THESIS },
+  { id: "overview", name: "Overview", ...DESIGN, color: "#0f5257", accent: "#c8452f", about: "A large title at the top and the details in a ruled list at the bottom.", kind: THESIS },
+  { id: "notebook", name: "Notebook", ...DESIGN, color: "#2f6f5e", accent: "#1d3a36", fixedLogo: true, about: "A dotted cover with a spine, and a label with the title and details.", kind: ASSIGNMENT },
+  { id: "panel", name: "Side panel", ...DESIGN, color: "#40305e", accent: "#f08a5d", fixedLogo: true, about: "The logo and details on a coloured panel beside a large title.", kind: THESIS },
+  { id: "waves", name: "Waves", ...DESIGN, color: "#12355b", accent: "#3aa6b9", about: "The title over layered waves, with the details on the lowest one.", kind: REPORT },
+  { id: "tiles", name: "Tiles", ...DESIGN, color: "#1f3c88", accent: "#ee6f57", fixedLogo: true, about: "A pattern of geometric tiles above the title. With a picture there are fewer tiles.", kind: THESIS },
+  { id: "photo", name: "Photo", ...DESIGN, color: "#22404a", accent: "#e9a23b", fixedLogo: true, about: "Your picture across the top, with the title on a panel over its edge. Until you choose a picture there is a drawn landscape.", kind: REPORT },
+  { id: "poster", name: "Poster", ...DESIGN, color: "#ffc629", accent: "#1b1e24", about: "The whole page in colour, with a very large title.", kind: REPORT },
+
 ];
 
 const FIELDS: [keyof FrontFields, string, string, boolean][] = [
@@ -104,7 +135,7 @@ export function templateName(id: string) {
   return FRONT_TEMPLATES.find((t) => t.id === currentId(id))?.name ?? "Classic";
 }
 
-/** The colour every template starts with (core/src/frontpage.rs). */
+/** The colour of templates that name none (core/src/frontpage.rs). */
 const COLOR = "#3f4a5a";
 /** What thesis front pages made before Scrift 1.0 have when none was chosen. */
 const OLD_THESIS_COLOR = "#7d2a35";
@@ -156,11 +187,20 @@ export function openFrontPageEditor(
     fields.institution ??= t.institution?.[lang.startsWith("da") ? "da" : "en"] ?? "";
     fields.date ??= today(lang);
   }
-  const startJson = JSON.stringify({ template, fields });
+    const templateOf = (id: string) => FRONT_TEMPLATES.find((t) => t.id === id);
+
   const oldThesis = !!start && currentId(start.template) === "thesis" && !start.fields.color;
   /** The colour a template has when none was chosen. */
-  const templateColor = (id: string) => (oldThesis && id === "thesis" ? OLD_THESIS_COLOR : COLOR);
-  const withColor = (id: string, f: FrontFields): FrontFields => ({ ...f, color: f.color || templateColor(id) });
+  const templateColor = (id: string) => (oldThesis && id === "thesis" ? OLD_THESIS_COLOR : (templateOf(id)?.color ?? COLOR));
+  const withColor = (id: string, f: FrontFields): FrontFields => {
+    const accent = templateOf(id)?.accent;
+    return { ...f, color: f.color || templateColor(id), ...(accent ? { accent: f.accent || accent } : {}) };
+  };
+  // A template's own colours are not a choice: another template brings its own.
+  if (fields.color === templateColor(template)) delete fields.color;
+  if (fields.accent === templateOf(template)?.accent) delete fields.accent;
+  const startJson = JSON.stringify({ template, fields });
+
 
   const backdrop = document.createElement("div");
   backdrop.className = "modal-backdrop tdz-backdrop";
@@ -215,14 +255,17 @@ export function openFrontPageEditor(
     gallery.append(b);
     return { b, img };
   }
-  gallery.append(Object.assign(document.createElement("div"), { className: "tdz-section", textContent: "Templates" }));
-  const builtIn = FRONT_TEMPLATES.map((t) => {
+    const section = (name: string) => gallery.append(Object.assign(document.createElement("div"), { className: "tdz-section", textContent: name }));
+  const groups = ["Simple", "With a design", "Above the text"] as const;
+  const builtIn = groups.flatMap((g) => FRONT_TEMPLATES.filter((t) => t.group === g)).map((t, i, all) => {
+    if (t.group !== all[i - 1]?.group) section(t.group);
+
     const { b, img } = tile(t.name, t.about, () => pick(t.id));
     tiles.set(t.id, b);
     return [t, img] as const;
   });
   const mine = savedTemplates();
-  if (mine.length) gallery.append(Object.assign(document.createElement("div"), { className: "tdz-section", textContent: "My templates" }));
+  if (mine.length) section("My templates");
   for (const [i, s] of mine.entries()) {
     const del = Object.assign(document.createElement("span"), { className: "fp-del", textContent: "×", title: "Delete this template" });
     del.onclick = (e) => {
@@ -261,7 +304,7 @@ export function openFrontPageEditor(
   // The thumbnails show this document's own details in each template.
   async function drawThumbs() {
     for (const [t, img] of builtIn) {
-      const f = { ...sampleFields(), logo: fields.logo, color: fields.color };
+      const f = { ...sampleFields(), logo: fields.logo, color: fields.color, accent: fields.accent, font: fields.font };
       if (!fields.kind && t.kind) f.kind = t.kind[lang.startsWith("da") ? "da" : "en"];
       try {
         const u = await picture(t.id, withColor(t.id, f));
@@ -358,7 +401,7 @@ export function openFrontPageEditor(
       };
       logoRow.append(rm);
     }
-    if (fields.logo && template !== "article") {
+    if (fields.logo && !t.fixedLogo) {
       const place = document.createElement("select");
       place.title = "Where the logo goes";
       for (const [v, l] of [["", "Template's place"], ["left", "Top left"], ["right", "Top right"], ["center", "Top centre"]]) place.append(new Option(l, v, false, (fields.logoPlace ?? "") === v));
@@ -400,23 +443,45 @@ export function openFrontPageEditor(
       };
       picRow.append(rm, size);
     }
-    grid.append(Object.assign(document.createElement("label"), { textContent: "Picture", title: "A picture in the middle of the front page" }), picRow);
+    grid.append(Object.assign(document.createElement("label"), { textContent: "Picture", title: template === "photo" ? "The picture across the top of the page" : "A picture in the middle of the front page" }), picRow);
     // Colour
     const colourRow = document.createElement("div");
     colourRow.className = "fp-row";
-    const pickC = Object.assign(document.createElement("input"), { type: "color", value: fields.color || templateColor(template) });
-    pickC.oninput = () => {
-      fields.color = pickC.value;
-      changed(false);
+    const colourInput = (key: "color" | "accent", own: string, title: string) => {
+      const input = Object.assign(document.createElement("input"), { type: "color", value: fields[key] || own, title });
+      input.setAttribute("aria-label", title);
+      input.oninput = () => {
+        fields[key] = input.value;
+        reset.disabled = false;
+        changed(false);
+      };
+      return input;
     };
-    const reset = Object.assign(document.createElement("button"), { className: "small", textContent: "Template's colour", disabled: !fields.color });
+    const reset = Object.assign(document.createElement("button"), {
+      className: "small",
+      textContent: t.accent ? "Template's colours" : "Template's colour",
+      disabled: !fields.color && !(t.accent && fields.accent),
+    });
     reset.onclick = () => {
       delete fields.color;
+      delete fields.accent;
       drawForm();
       changed();
     };
-    colourRow.append(pickC, reset);
-    if (template !== "plain") grid.append(Object.assign(document.createElement("label"), { textContent: "Colour" }), colourRow);
+    colourRow.append(colourInput("color", templateColor(template), "Main colour"));
+    if (t.accent) colourRow.append(colourInput("accent", t.accent, "Second colour"));
+    colourRow.append(reset);
+    if (template !== "plain") grid.append(Object.assign(document.createElement("label"), { textContent: t.accent ? "Colours" : "Colour" }), colourRow);
+    if (t.ownFont) {
+      const font = document.createElement("select");
+      for (const [v, l] of [["", "Template's font"], ["document", "Same as the document"]]) font.append(new Option(l, v, false, (fields.font ?? "") === v));
+      font.onchange = () => {
+        if (font.value) fields.font = font.value;
+        else delete fields.font;
+        changed();
+      };
+      grid.append(Object.assign(document.createElement("label"), { textContent: "Font" }), font);
+    }
     form.append(grid);
     form.append(Object.assign(document.createElement("p"), { className: "dz-note", textContent: "Logos are trademarks, so none are included: add your university's logo from its design guide. Empty fields are left out of the page." }));
   }
@@ -498,7 +563,10 @@ export function openFrontPageEditor(
       note: fields.note,
       logo: fields.logo,
       logoPlace: fields.logoPlace,
-      color: withColor(template, fields).color,
+            color: withColor(template, fields).color,
+      accent: withColor(template, fields).accent,
+      font: fields.font,
+
     };
     const all = savedTemplates().filter((s) => s.name !== name.trim());
     all.push({ name: name.trim(), template, fields: keep });
