@@ -505,6 +505,7 @@ button.small { padding: 2px 8px; font-size: 12px; min-width: 0; }
   width: min(640px, 92vw); max-height: 80vh; display: flex; flex-direction: column; gap: 12px;
   padding: 18px 20px; background: var(--panel); border-radius: 12px; box-shadow: 0 16px 48px rgba(0, 0, 0, 0.3); overflow: auto;
 }
+.modal:focus { outline: none; }
 .modal-head { display: flex; justify-content: space-between; align-items: center; font-size: 15px; }
 .modal-search, .small-input { padding: 6px 10px; }
 .small-input { padding: 3px 8px; width: 120px; }
@@ -1540,7 +1541,9 @@ body.cv-mode #words, body.cv-mode #lang-status { display: none !important; }
 .tiptap .r-op { color: #7a6a5c; }
 .tiptap .r-content > :not(.r-code) { margin: 10px 12px; }
 .tiptap .r-content > .r-code + * { margin-top: 12px; }
-.tiptap .r-output {
+/* "pre" outranks the editor's own rule for blocks that can't be typed in,
+   which would run the lines together. */
+.tiptap pre.r-output {
   padding: 0 2px; overflow-x: auto; white-space: pre; font: 12.5px/1.45 Consolas, "Cascadia Mono", Menlo, monospace; color: var(--p-text);
 }
 .tiptap .r-output.ProseMirror-selectednode { outline: 2px solid var(--p-accent); }

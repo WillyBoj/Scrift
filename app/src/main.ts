@@ -69,7 +69,7 @@ import { linkDialog, setupLinkBar } from "./links";
 import { panelComposer } from "./panels";
 import { saveFigureDialog, saveTableDialog } from "./saveas";
 import { findTableFigure } from "./tables";
-import { showInfo } from "./info";
+import { flushInfo, showInfo } from "./info";
 import { checkBeforeExport, rDocumentOpened, rExtensions, rSettingsDialog, runR, setupR } from "./r";
 
 type Problem = { error: boolean; message: string; line: number | null; hints: string[] };
@@ -163,9 +163,33 @@ let currentFile = "";
 const FLUSH_MS = 2500;
 let referenceEntries: BibEntry[] = [];
 
+let readyTimer = 0;
+let messageAt = 0;
 function setStatus(text: string, isError = false) {
+  window.clearTimeout(readyTimer);
+  messageAt = Date.now();
   statusEl.textContent = text;
   statusEl.className = isError ? "error" : "";
+}
+
+/** "Ready" after typesetting, but not before a message has been there long
+ * enough to read: opening a document typesets it at once. */
+function setReady() {
+  if (!hasDoc) return;
+  window.clearTimeout(readyTimer);
+  const wait = messageAt ? messageAt + 6000 - Date.now() : 0;
+  if (wait > 0) {
+    readyTimer = window.setTimeout(setReady, wait);
+    return;
+  }
+  setStatus("Ready");
+  messageAt = 0;
+}
+
+/** Problems from typesetting go away as soon as they are solved. */
+function setProblem(text: string, isError = true) {
+  setStatus(text, isError);
+  messageAt = 0;
 }
 
 // Thumbnails in figure cards, rendered by Typst (so PDFs work too).
@@ -505,16 +529,17 @@ async function typeset() {
       }
       preview.classList.remove("stale");
       const warn = result.problems[0];
-      setStatus(warn ? `Warning: ${warn.message}` : "Ready");
+      if (warn) setProblem(`Warning: ${warn.message}`, false);
+      else setReady();
     } else {
       // Keep the last good pages, dimmed, and show the first error.
       preview.classList.add("stale");
       const p = result.problems[0];
       const hint = p?.hints[0] ? ` (${p.hints[0]})` : "";
-      setStatus(`The preview has a problem: ${p?.message ?? "unknown error"}${hint}`, true);
+      setProblem(`The preview has a problem: ${p?.message ?? "unknown error"}${hint}`);
     }
   } catch (e) {
-    setStatus(String(e), true);
+    setProblem(String(e));
   }
 }
 
@@ -525,9 +550,9 @@ async function saveOnly() {
     const result = await inTurn(async () => (hasDoc ? invoke<{ words: number; dirty: boolean }>("save_document", { doc: editor.getJSON() }) : null));
     if (!result) return;
     if (result.dirty) scheduleFlush();
-    setStatus("Ready");
+    setReady();
   } catch (e) {
-    setStatus(String(e), true);
+    setProblem(String(e));
   }
 }
 
@@ -2066,6 +2091,7 @@ function scheduleFlush() {
 /** Sends the latest text to the working copy (no typesetting). */
 async function syncText() {
   if (!hasDoc) return;
+  await flushInfo().catch(() => {});
   window.clearTimeout(compileTimer);
   await inTurn(() => invoke("save_document", { doc: editor.getJSON() })).catch(() => {});
 }
@@ -2284,7 +2310,9 @@ function showImportNotes(path: string, notes: string[], kind: keyof typeof IMPOR
   backdrop.addEventListener("mousedown", (e) => e.target === backdrop && close());
   backdrop.append(box);
   document.body.append(backdrop);
-  (box.querySelector("button.primary") as HTMLButtonElement).focus();
+  // After the text has been focused (which happens in the next frame), or
+  // Enter and Esc would go to the text behind this.
+  requestAnimationFrame(() => (box.querySelector("button.primary") as HTMLButtonElement).focus());
 }
 
 /** What a new document can start from; without one it is (nearly) empty. */

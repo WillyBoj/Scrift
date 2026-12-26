@@ -48,6 +48,18 @@ function size(bytes: number) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
+let timer = 0;
+/** What is typed on the Info page and not yet in the document. */
+let unsaved: (() => Promise<void>) | null = null;
+
+/** Puts it in now, before the document is saved or closed. */
+export async function flushInfo() {
+  window.clearTimeout(timer);
+  const store = unsaved;
+  unsaved = null;
+  await store?.();
+}
+
 /** Fills the backstage's Info page. */
 export async function showInfo(page: HTMLElement, deps: InfoDeps) {
   const layout = getLayout();
@@ -74,13 +86,13 @@ export async function showInfo(page: HTMLElement, deps: InfoDeps) {
       textContent: "Written into the PDF and the Word copy, so PDF readers and university repositories show the real title and authors. The front page and the header and footer use the title and authors from here when their own are empty ({title} and {authors}).",
     }),
   );
-  let timer = 0;
   const changed = () => {
     window.clearTimeout(timer);
-    timer = window.setTimeout(() => {
+    unsaved = async () => {
       const now = getLayout();
-      if (now) void saveLayout({ ...now, info: structuredClone(info) });
-    }, 500);
+      if (now) await saveLayout({ ...now, info: structuredClone(info) });
+    };
+    timer = window.setTimeout(() => void flushInfo(), 500);
   };
   const row = (label: string, control: HTMLElement, note = "") => {
     const l = document.createElement("label");

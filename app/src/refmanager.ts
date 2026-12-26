@@ -449,7 +449,7 @@ export function referenceManager(editor: Editor, hooks: { changed: () => Promise
       kind,
       field("Key", r.key, (v) => (r.key = v), { placeholder: "made automatically" }),
       field("Title", r.title, (v) => (r.title = v), { wide: true, area: true }),
-      field("Authors (one per line: Last, First)", r.authors.join("\n"), (v) => (r.authors = v.split("\n").map((x) => x.trim()).filter(Boolean)), { wide: true, area: true }),
+      field("Authors (one per line: Last, First)", r.authors.join("\n"), (v) => (r.authors = v.split(/[;\n]/).map((x) => x.trim()).filter(Boolean)), { wide: true, area: true }),
       field("Year", r.year, (v) => (r.year = v)),
       containerField,
       field("Volume", r.volume, (v) => (r.volume = v)),
@@ -463,7 +463,7 @@ export function referenceManager(editor: Editor, hooks: { changed: () => Promise
       field("PubMed ID", r.pmid, (v) => (r.pmid = v)),
       field("Web address", r.url, (v) => (r.url = v), { wide: true }),
     );
-    if (r.kind === "chapter" || r.editors.length) form.append(field("Editors (one per line)", r.editors.join("\n"), (v) => (r.editors = v.split("\n").map((x) => x.trim()).filter(Boolean)), { wide: true, area: true }));
+    if (r.kind === "chapter" || r.editors.length) form.append(field("Editors (one per line)", r.editors.join("\n"), (v) => (r.editors = v.split(/[;\n]/).map((x) => x.trim()).filter(Boolean)), { wide: true, area: true }));
 
     const head = document.createElement("div");
     head.className = "rm-detail-head";

@@ -934,7 +934,7 @@ Press **F1** in Scrift to search this guide. On a Mac, use ⌘ for Ctrl.
 | Ctrl+0 | Body text |
 | Ctrl+1 to Ctrl+4 | Heading 1 to 4 |
 | Ctrl+B, Ctrl+I, Ctrl+U | Bold, italic, underline |
-| Ctrl+Shift+> and Ctrl+Shift+< | Larger or smaller text |
+| Ctrl+Shift+> and Ctrl+Shift+< | Larger or smaller text. On a Danish keyboard, Ctrl+< makes it smaller |
 | Ctrl+, and Ctrl+. | Subscript, superscript |
 | Ctrl+Shift+8, Ctrl+Shift+7 | Bulleted list, numbered list |
 | Tab, Shift+Tab | List level down or up; first line of a paragraph in or out |

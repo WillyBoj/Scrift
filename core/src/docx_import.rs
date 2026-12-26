@@ -407,23 +407,30 @@ impl Styles {
 /// List style for a numId and level: ("bullet", marker) or ("ordered", numbering).
 struct Numbering {
     levels: HashMap<String, HashMap<u8, (String, String)>>, // numId -> ilvl -> (numFmt, lvlText)
+    /// The first number of a list, where it is not 1.
+    starts: HashMap<(String, u8), u64>,
 }
 
 impl Numbering {
     fn load(pkg: &Package) -> Numbering {
         let mut levels = HashMap::new();
+        let mut starts = HashMap::new();
         let Some(x) = pkg.xml("word/numbering.xml") else {
-            return Numbering { levels };
+            return Numbering { levels, starts };
         };
+        let ilvl = |e: &El| -> u8 { e.attr("w:ilvl").and_then(|v| v.parse().ok()).unwrap_or(0) };
+        let first = |v: Option<&str>| v.and_then(|v| v.parse::<u64>().ok());
         let mut abstracts = HashMap::new();
+        let mut abstract_starts: HashMap<String, Vec<(u8, u64)>> = HashMap::new();
         let mut list = vec![];
         x.find_all("w:abstractNum", &mut list);
         for a in list {
             let mut lv = HashMap::new();
+            let mut from = vec![];
             for l in a.els().filter(|e| e.name == "w:lvl") {
-                let ilvl: u8 = l.attr("w:ilvl").and_then(|v| v.parse().ok()).unwrap_or(0);
+                from.extend(first(l.val("w:start")).map(|n| (ilvl(l), n)));
                 lv.insert(
-                    ilvl,
+                    ilvl(l),
                     (
                         l.val("w:numFmt").unwrap_or("decimal").to_string(),
                         l.val("w:lvlText").unwrap_or("").to_string(),
@@ -432,6 +439,7 @@ impl Numbering {
             }
             if let Some(id) = a.attr("w:abstractNumId") {
                 abstracts.insert(id.to_string(), lv);
+                abstract_starts.insert(id.to_string(), from);
             }
         }
         let mut nums = vec![];
@@ -441,9 +449,21 @@ impl Numbering {
                 && let Some(lv) = abstracts.get(abs)
             {
                 levels.insert(id.to_string(), lv.clone());
+                let own = n
+                    .els()
+                    .filter(|e| e.name == "w:lvlOverride")
+                    .filter_map(|o| Some((ilvl(o), first(o.val("w:startOverride"))?)));
+                for (level, start) in abstract_starts[abs].iter().copied().chain(own) {
+                    starts.insert((id.to_string(), level), start);
+                }
             }
         }
-        Numbering { levels }
+        Numbering { levels, starts }
+    }
+
+    fn start(&self, num_id: &str, ilvl: u8) -> u64 {
+        let own = self.starts.get(&(num_id.to_string(), ilvl)).copied();
+        own.unwrap_or(1)
     }
 
     /// `(is_bullet, style attribute value or "")`.
@@ -2237,7 +2257,8 @@ fn assemble(pieces: Vec<Piece>, numbering: &Numbering, strip_numbers: bool) -> V
                         if let Some((id, level, nest)) = &list
                             && let Some((bullet, style)) = numbering.style(id, *level)
                         {
-                            add_list_item(&mut blocks, id, *nest, bullet, &style, inline);
+                            let start = numbering.start(id, *level);
+                            add_list_item(&mut blocks, id, *nest, bullet, &style, start, inline);
                             i += 1;
                             continue;
                         }
@@ -2344,6 +2365,7 @@ fn add_list_item(
     level: u8,
     bullet: bool,
     style: &str,
+    start: u64,
     inline: Vec<Value>,
 ) {
     let kind = if bullet { "bulletList" } else { "orderedList" };
@@ -2370,10 +2392,15 @@ fn add_list_item(
                 .iter()
                 .rev()
                 .find(|b| b["_list"].as_str() == Some(num_id) && b["type"] == kind);
-            if let Some(b) = before.filter(|_| !bullet) {
-                let first = b["attrs"]["start"].as_u64().unwrap_or(1);
-                let items = b["content"].as_array().map_or(0, Vec::len) as u64;
-                l["attrs"]["start"] = json!(first + items);
+            let first = match before {
+                Some(b) => {
+                    b["attrs"]["start"].as_u64().unwrap_or(1)
+                        + b["content"].as_array().map_or(0, Vec::len) as u64
+                }
+                None => start,
+            };
+            if !bullet && first != 1 {
+                l["attrs"]["start"] = json!(first);
             }
             l["content"].as_array_mut().unwrap().push(item);
             blocks.push(l);

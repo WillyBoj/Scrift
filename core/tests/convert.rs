@@ -880,3 +880,16 @@ fn a_centred_date_is_not_a_list() {
     assert!(!source.contains("[1. May"), "{source}");
     assert!(source.contains("May 2026"));
 }
+
+#[test]
+fn a_list_keeps_its_first_number() {
+    let item = |s: &str| json!({"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": s}]}]});
+    let doc = json!({"type": "doc", "content": [
+        {"type": "orderedList", "attrs": {"start": 3}, "content": [item("third"), item("fourth")]}]});
+    let source = convert::to_typst(&doc);
+    assert!(
+        source.contains("3. third") && source.contains("+ fourth"),
+        "{source}"
+    );
+    compile(&doc).unwrap();
+}

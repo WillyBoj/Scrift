@@ -52,6 +52,9 @@ export function dialog(title: string, opts: { className?: string; note?: string;
     }
   });
   document.body.append(backdrop);
+  // Esc works from the start, also where there is nothing to write in.
+  box.tabIndex = -1;
+  box.focus();
   return { box, body, note, buttons, close };
 }
 

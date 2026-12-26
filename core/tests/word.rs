@@ -583,3 +583,59 @@ fn citations_from_reference_managers_come_in_as_citations() {
         back.notes
     );
 }
+
+#[test]
+fn numbered_lists_keep_their_first_number() {
+    let item = |s: &str| json!({"type": "listItem", "content": [{"type": "paragraph", "content": [t(s)]}]});
+    let doc = json!({"type": "doc", "content": [
+        {"type": "orderedList", "attrs": {"start": 3}, "content": [item("third"), item("fourth")]},
+        {"type": "paragraph", "content": [t("between")]},
+        {"type": "orderedList", "attrs": {"start": 1}, "content": [item("one")]}
+    ]});
+    let layout = Layout::default();
+    let options = WordOptions {
+        lang: "en",
+        layout: &layout,
+        bibliography: None,
+        title: "",
+        comments: &[],
+    };
+    let mut raster =
+        |_: &str, _: f64| -> Result<(Vec<u8>, u32, u32), String> { Err("no pictures".into()) };
+    let bytes = docx::export(&doc, std::path::Path::new("."), &options, &mut raster).unwrap();
+    let starts = |bytes: &[u8]| -> Vec<u64> {
+        let mut store = |_: &str, _: &[u8]| -> Result<String, String> { Err("none".into()) };
+        let mut ok = |_: &str, _: bool| true;
+        let back = docx_import::import(bytes, &mut store, &mut ok).unwrap().doc;
+        let mut lists = vec![];
+        find(&back, "orderedList", &mut lists);
+        lists
+            .iter()
+            .map(|l| l["attrs"]["start"].as_u64().unwrap_or(1))
+            .collect()
+    };
+    assert_eq!(starts(&bytes), [3, 1]);
+
+    // In Word, a list can go on after other text: the same list, still counting.
+    let mut from = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+    let mut buf = std::io::Cursor::new(Vec::new());
+    let mut z = zip::ZipWriter::new(&mut buf);
+    for i in 0..from.len() {
+        let mut f = from.by_index(i).unwrap();
+        let name = f.name().unwrap().into_owned();
+        let mut data = vec![];
+        std::io::Read::read_to_end(&mut f, &mut data).unwrap();
+        if name == "word/document.xml" {
+            let xml = String::from_utf8(data).unwrap();
+            assert!(xml.contains(r#"<w:numId w:val="2"/>"#), "{xml}");
+            data = xml
+                .replace(r#"<w:numId w:val="2"/>"#, r#"<w:numId w:val="1"/>"#)
+                .into_bytes();
+        }
+        z.start_file(name, zip::write::SimpleFileOptions::default())
+            .unwrap();
+        std::io::Write::write_all(&mut z, &data).unwrap();
+    }
+    z.finish().unwrap();
+    assert_eq!(starts(&buf.into_inner()), [3, 5]);
+}
