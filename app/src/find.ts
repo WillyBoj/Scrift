@@ -31,7 +31,10 @@ function search(doc: PMNode, query: string, caseSensitive: boolean, wholeWord: b
       const start = pos + 1 + offset;
       if (child.isText) {
         for (let i = 0; i < child.text!.length; i++) positions.push(start + i);
-        text += child.text;
+        // Text marked as deleted (track changes) is not there to be found:
+        // replacing it would add the replacement again and again.
+        const deleted = child.marks.some((m) => m.type.name === "deletion");
+        text += deleted ? "\u0000".repeat(child.text!.length) : child.text;
       } else {
         positions.push(start);
         text += "\u0000"; // line breaks and other inline items never match

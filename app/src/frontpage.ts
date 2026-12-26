@@ -6,6 +6,7 @@
 import { Node } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
 import { invoke } from "@tauri-apps/api/core";
+import { askText, sure } from "./ui";
 
 export interface FrontFields {
   kind?: string;
@@ -266,13 +267,13 @@ export function openFrontPageEditor(
   });
   const mine = savedTemplates();
   if (mine.length) section("My templates");
-  for (const [i, s] of mine.entries()) {
+  for (const s of mine) {
     const del = Object.assign(document.createElement("span"), { className: "fp-del", textContent: "×", title: "Delete this template" });
-    del.onclick = (e) => {
+    del.onclick = async (e) => {
       e.stopPropagation();
-      if (!confirm(`Delete your template “${s.name}”?`)) return;
-      const all = savedTemplates();
-      all.splice(i, 1);
+      if (!(await sure(`Delete your template “${s.name}”?`, "Delete"))) return;
+      // By name: the places change when another one is deleted.
+      const all = savedTemplates().filter((x) => x.name !== s.name);
       localStorage.setItem(MY_TEMPLATES, JSON.stringify(all));
       t.b.remove();
     };
@@ -521,8 +522,8 @@ export function openFrontPageEditor(
     for (const u of urls) URL.revokeObjectURL(u);
     if (previewUrl) URL.revokeObjectURL(previewUrl);
   };
-  const tryClose = () => {
-    if (JSON.stringify({ template, fields }) !== startJson && !confirm("Close without saving the front page?")) return;
+  const tryClose = async () => {
+    if (JSON.stringify({ template, fields }) !== startJson && !(await sure("Close without saving the front page?", "Close without saving"))) return;
     close();
   };
   const finish = () => {
@@ -545,14 +546,14 @@ export function openFrontPageEditor(
   x.onclick = tryClose;
   cancel.onclick = tryClose;
   ok.onclick = finish;
-  remove.onclick = () => {
-    if (!confirm("Remove the front page from the document? (Undo brings it back.)")) return;
+  remove.onclick = async () => {
+    if (!(await sure("Remove the front page from the document? (Undo brings it back.)", "Remove"))) return;
     close();
     onRemove?.();
   };
-  saveMine.onclick = () => {
-    const name = prompt("Name of your template:", fields.institution?.split("\n")[0] || templateName(template));
-    if (!name?.trim()) return;
+  saveMine.onclick = async () => {
+    const name = await askText("Save as my template", fields.institution?.split("\n")[0] || templateName(template));
+    if (!name) return;
     // The details that stay the same from document to document.
     const keep: FrontFields = {
       kind: fields.kind,
@@ -568,8 +569,8 @@ export function openFrontPageEditor(
       font: fields.font,
 
     };
-    const all = savedTemplates().filter((s) => s.name !== name.trim());
-    all.push({ name: name.trim(), template, fields: keep });
+    const all = savedTemplates().filter((s) => s.name !== name);
+    all.push({ name, template, fields: keep });
     localStorage.setItem(MY_TEMPLATES, JSON.stringify(all));
     saveMine.textContent = "Saved ✓";
     window.setTimeout(() => (saveMine.textContent = "Save as my template"), 1800);

@@ -10,7 +10,8 @@ import { NodeSelection } from "@tiptap/pm/state";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { loadThumbnail } from "./extensions";
-import { base64Bytes, button, check, dialog, field, numberInput, section, select, textInput, withUnit } from "./ui";
+import { base64Bytes, button, check, dialog, field, numberInput, section, select, textAttribute, textInput, withUnit } from "./ui";
+import { placeBelow } from "./below";
 
 type Saved = { data: string; kind: string; name: string; role: string; place: string };
 type Status = (text: string, error?: boolean) => void;
@@ -32,10 +33,10 @@ export const Signature = Node.create({
   addAttributes() {
     return {
       src: { default: "" },
-      name: { default: "" },
-      role: { default: "" },
-      place: { default: "" },
-      date: { default: "" },
+      name: textAttribute("name"),
+      role: textAttribute("role"),
+      place: textAttribute("place"),
+      date: textAttribute("date"),
       align: { default: "left" },
       width: { default: 5 },
       line: { default: true },
@@ -101,6 +102,7 @@ export const Signature = Node.create({
         (attrs) =>
         ({ chain }) =>
           chain()
+            .command(placeBelow)
             .insertContent([{ type: this.name, attrs }, { type: "paragraph" }])
             .run(),
     };

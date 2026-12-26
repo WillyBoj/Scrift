@@ -7,6 +7,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { openCropDialog, type Crop } from "./crop";
 import { helpDialog } from "./help";
+import { parseFields } from "./frontpage";
 import type { Editor } from "@tiptap/core";
 
 export type AssetInfo = {
@@ -42,6 +43,16 @@ export async function thumbnailUrl(name: string, stamp: number): Promise<string 
   }
 }
 
+/** Stand for a place that is not a figure (see usage). */
+const SIGNATURE = 0;
+const FRONT_PAGE = -1;
+
+/** The logo and the picture of a front page. */
+function frontPictures(fields: string): string[] {
+  const f = parseFields(fields);
+  return [f.logo, f.image].filter((s): s is string => !!s);
+}
+
 /** Where each image is used: figure numbers in document order. */
 function usage(editor: Editor): Map<string, number[]> {
   const used = new Map<string, number[]>();
@@ -58,30 +69,60 @@ function usage(editor: Editor): Map<string, number[]> {
       // Pictures used as panels of a figure.
       for (const p of panelsOf(node.attrs)?.panels ?? []) if (p.src) note(p.src, n);
     }
-    // A signature's picture is in the library too.
-    if (node.type.name === "signature" && node.attrs.src) note(node.attrs.src, 0);
+    // A signature's picture is in the library too, and the front page's.
+    if (node.type.name === "signature" && node.attrs.src) note(node.attrs.src, SIGNATURE);
+    if (node.type.name === "frontPage") for (const src of frontPictures(node.attrs.fields)) note(src, FRONT_PAGE);
   });
   return used;
 }
 
-/** Points every figure using `oldSrc` at `newSrc` (after rename/replace). */
+/** Points everything using `oldSrc` at `newSrc` (after rename/replace). */
 function retarget(editor: Editor, oldSrc: string, newSrc: string) {
   if (oldSrc === newSrc) return;
   const tr = editor.state.tr;
   editor.state.doc.descendants((node, pos) => {
-    if (node.type.name === "figure" && node.attrs.src === oldSrc) {
-      tr.setNodeMarkup(pos, undefined, { ...node.attrs, src: newSrc });
+    const set = (attrs: object) => tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs });
+    if (node.type.name === "figure") {
+      const p = panelsOf(node.attrs);
+      if (p?.panels.some((x) => x.src === oldSrc)) {
+        for (const x of p.panels) if (x.src === oldSrc) x.src = newSrc;
+        set({ panels: JSON.stringify(p) });
+      } else if (node.attrs.src === oldSrc) set({ src: newSrc });
     }
-    const p = node.type.name === "figure" ? panelsOf(node.attrs) : null;
-    if (p && p.panels.some((x) => x.src === oldSrc)) {
-      for (const x of p.panels) if (x.src === oldSrc) x.src = newSrc;
-      tr.setNodeMarkup(pos, undefined, { ...node.attrs, panels: JSON.stringify(p) });
-    }
-    if (node.type.name === "signature" && node.attrs.src === oldSrc) {
-      tr.setNodeMarkup(pos, undefined, { ...node.attrs, src: newSrc });
+    if (node.type.name === "signature" && node.attrs.src === oldSrc) set({ src: newSrc });
+    if (node.type.name === "frontPage" && frontPictures(node.attrs.fields).includes(oldSrc)) {
+      const f = parseFields(node.attrs.fields);
+      if (f.logo === oldSrc) f.logo = newSrc;
+      if (f.image === oldSrc) f.image = newSrc;
+      set({ fields: JSON.stringify(f) });
     }
   });
-  if (tr.docChanged) editor.view.dispatch(tr);
+  // The file has its new name for good, so Undo leaves this alone.
+  if (tr.docChanged) editor.view.dispatch(tr.setMeta("addToHistory", false));
+}
+
+/** Pictures renamed since the document was opened: old path → new path. */
+const renamed = new Map<string, string>();
+
+function noteRename(oldSrc: string, newSrc: string) {
+  if (oldSrc === newSrc) return;
+  for (const [from, to] of renamed) if (to === oldSrc) renamed.set(from, newSrc);
+  renamed.set(oldSrc, newSrc);
+  renamed.delete(newSrc);
+}
+
+/** Undo can bring back a figure from before its picture got another name. */
+async function followRenames(editor: Editor) {
+  if (!renamed.size) return;
+  const used = usage(editor);
+  if (![...renamed.keys()].some((src) => used.has(src))) return;
+  const assets = await invoke<AssetInfo[]>("list_assets").catch(() => null);
+  if (!assets) return;
+  for (const [from, to] of [...renamed]) {
+    // A new picture may have been given the old name.
+    if (assets.some((a) => a.src === from)) renamed.delete(from);
+    else retarget(editor, from, to);
+  }
 }
 
 /** Reads a dropped/pasted file and adds it to the library. */
@@ -144,6 +185,8 @@ export class ImageLibrary {
       await this.refresh();
     });
 
+    editor.on("update", () => void followRenames(editor));
+
     // Notice new versions written by R/Stata when the user comes back.
     window.addEventListener("focus", () => this.visible && void this.refresh());
   }
@@ -161,6 +204,12 @@ export class ImageLibrary {
       void this.refresh();
       this.timer = window.setInterval(() => void this.refresh(), 10_000);
     }
+  }
+
+  /** Another document is open. */
+  opened() {
+    renamed.clear();
+    if (this.visible) void this.refresh();
   }
 
   async refresh() {
@@ -228,15 +277,13 @@ export class ImageLibrary {
     name.title = a.source ? `Original: ${a.source}` : "Original file unknown (dropped or pasted)";
     const meta = document.createElement("div");
     meta.className = "asset-meta";
-    // 0 stands for a signature.
-    const signature = figures.includes(0);
     const figs = figures.filter((f) => f > 0);
-    meta.textContent =
-      figs.length === 0
-        ? signature
-          ? "Signature"
-          : "Not used"
-        : (figs.length === 1 ? `Figure ${figs[0]}` : `Figures ${figs.join(", ")}`) + (signature ? " · signature" : "");
+    const places = [
+      ...(figs.length ? [figs.length === 1 ? `Figure ${figs[0]}` : `Figures ${figs.join(", ")}`] : []),
+      ...(figures.includes(FRONT_PAGE) ? ["Front page"] : []),
+      ...(figures.includes(SIGNATURE) ? ["Signature"] : []),
+    ];
+    meta.textContent = places.join(" · ") || "Not used";
     if (a.crop) meta.textContent += " · cropped";
     info.append(name, meta);
 
@@ -276,7 +323,7 @@ export class ImageLibrary {
       original ? `Show the original file in its folder: ${a.source}` : "The original file isn't on this computer: save a copy of the picture from the document",
       () => this.show(a),
     );
-    btn("Delete", figures.length ? "Used in the document; remove the figure first" : "Delete from the library", () => this.remove(a), figures.length > 0);
+    btn("Delete", figures.length ? "Used in the document; remove it there first" : "Delete from the library", () => this.remove(a), figures.length > 0);
     info.append(actions);
 
     el.append(thumb, info);
@@ -339,6 +386,7 @@ export class ImageLibrary {
     if (typeof path !== "string") return;
     try {
       const newSrc = await invoke<string>("replace_asset", { name: a.name, path });
+      noteRename(a.src, newSrc);
       retarget(this.editor, a.src, newSrc);
       this.setStatus(`Replaced ${a.name}`);
       this.onFilesChanged();
@@ -363,6 +411,7 @@ export class ImageLibrary {
       if (save && input.value.trim() && input.value.trim() !== stem) {
         try {
           const newSrc = await invoke<string>("rename_asset", { name: a.name, newName: input.value.trim() });
+          noteRename(a.src, newSrc);
           retarget(this.editor, a.src, newSrc);
           this.setStatus(`Renamed to ${newSrc.split("/").pop()}`);
         } catch (e) {

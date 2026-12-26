@@ -39,6 +39,9 @@ export function modal(title: string, onClose: () => void) {
     }
   });
   document.body.append(backdrop);
+  // Esc reaches the window also when nothing in it can be typed in or picked.
+  box.tabIndex = -1;
+  box.focus();
   return { box, done };
 }
 
@@ -53,8 +56,8 @@ export function citationDialog(editor: Editor, entries: BibEntry[], existing?: {
     const p = document.createElement("p");
     p.className = "modal-note";
     p.innerHTML =
-      "No reference library is linked yet. In the <b>References</b> tab, click <b>Link library</b> and choose the .bib file " +
-      "that Zotero keeps updated (Zotero: <i>File → Export Library…</i>, format <i>Better BibTeX</i>, tick <i>Keep updated</i>).";
+      "This document has no references yet. In the <b>References</b> tab, choose <b>Manage references</b> to add them by DOI, from a file or by hand, " +
+      "or <b>Link library</b> to use the .bib file that Zotero keeps updated (Zotero: <i>File → Export Library…</i>, format <i>Better BibTeX</i>, tick <i>Keep updated</i>).";
     box.append(p);
     return;
   }

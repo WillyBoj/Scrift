@@ -301,7 +301,7 @@ struct Writer<'a> {
     media: Vec<(String, Vec<u8>)>,
     /// List styles; each list gets its own w:num so numbering restarts.
     abstract_lists: Vec<ListKind>,
-    nums: Vec<usize>, // num id - 1 -> abstract index
+    nums: Vec<(usize, u64)>, // num id - 1 -> abstract index, first number
     /// What cross-references can point to, by label.
     targets: HashMap<String, Target>,
     /// Those that text in the other language refers to: their number gets a
@@ -944,7 +944,8 @@ impl<'a> Writer<'a> {
                 self.abstract_lists.len() - 1
             }
         };
-        self.nums.push(abs);
+        self.nums
+            .push((abs, list["attrs"]["start"].as_u64().unwrap_or(1)));
         let num_id = self.nums.len();
         self.list_items(list, level, num_id, rasterize);
     }
@@ -2957,7 +2958,7 @@ fn styles(l: &Layout, da: bool) -> String {
     s
 }
 
-fn numbering(lists: &[ListKind], nums: &[usize]) -> String {
+fn numbering(lists: &[ListKind], nums: &[(usize, u64)]) -> String {
     let mut s = String::from(
         r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">"#,
@@ -3003,12 +3004,12 @@ fn numbering(lists: &[ListKind], nums: &[usize]) -> String {
         }
         s.push_str("</w:abstractNum>");
     }
-    for (n, abs) in nums.iter().enumerate() {
+    for (n, (abs, start)) in nums.iter().enumerate() {
         let id = n + 1;
-        // Each list starts again at 1.
+        // Each list starts again, at 1 or its own first number.
         let _ = write!(
             s,
-            r#"<w:num w:numId="{id}"><w:abstractNumId w:val="{abs}"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>"#
+            r#"<w:num w:numId="{id}"><w:abstractNumId w:val="{abs}"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="{start}"/></w:lvlOverride></w:num>"#
         );
     }
     s.push_str("</w:numbering>");

@@ -2,6 +2,8 @@
 // boxes, signatures, figure panels, Save as, document info): a modal with
 // a head, a body and a row of buttons, and labelled fields.
 
+import { ask } from "@tauri-apps/plugin-dialog";
+
 export type Dialog = {
   box: HTMLElement;
   body: HTMLElement;
@@ -51,6 +53,55 @@ export function dialog(title: string, opts: { className?: string; note?: string;
   });
   document.body.append(backdrop);
   return { box, body, note, buttons, close };
+}
+
+let asking = false;
+/**
+ * Asks before something is lost; true for yes. Use this and not `confirm()`:
+ * Tauri makes that one answer later, so `if (!confirm(…))` never stops.
+ */
+export async function sure(question: string, yes: string, title = "Scrift"): Promise<boolean> {
+  // Esc pressed twice asks once.
+  if (asking) return false;
+  asking = true;
+  try {
+    return await ask(question, { title, kind: "warning", okLabel: yes, cancelLabel: "Cancel" });
+  } finally {
+    asking = false;
+  }
+}
+
+/** Asks for a name or another short text; null if cancelled or left empty. (`prompt()` does nothing on a Mac.) */
+export function askText(title: string, value = "", label = "Name", ok = "Save"): Promise<string | null> {
+  return new Promise((resolve) => {
+    const before = document.activeElement as HTMLElement | null;
+    let answer: string | null = null;
+    const input = textInput(value);
+    const d = dialog(title, {
+      onClose: () => {
+        window.removeEventListener("keydown", onKey, true);
+        before?.focus();
+        resolve(answer);
+      },
+    });
+    const finish = () => {
+      answer = input.value.trim() || null;
+      d.close();
+    };
+    // Before the keys of the window this one lies on top of.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" && !(e.key === "Enter" && e.target === input)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === "Enter") finish();
+      else d.close();
+    };
+    window.addEventListener("keydown", onKey, true);
+    d.body.append(field(label, input));
+    d.buttons.append(button("Cancel", d.close), button(ok, finish, true));
+    input.focus();
+    input.select();
+  });
 }
 
 /** A button for a dialog's button row. */
@@ -138,4 +189,13 @@ export function bytesBase64(bytes: Uint8Array) {
   let binary = "";
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(binary);
+}
+
+/**
+ * A setting of a block that is text. Without this, a caption or a date that
+ * looks like a number ("2026") comes back as one when the block is copied
+ * or moved, and is then lost.
+ */
+export function textAttribute(name: string, fallback = "") {
+  return { default: fallback, parseHTML: (el: HTMLElement) => el.getAttribute(name) ?? fallback };
 }

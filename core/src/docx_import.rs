@@ -2365,6 +2365,16 @@ fn add_list_item(
     if !continues {
         if level == 0 {
             let mut l = new_list();
+            // The same Word list after other text goes on counting.
+            let before = blocks
+                .iter()
+                .rev()
+                .find(|b| b["_list"].as_str() == Some(num_id) && b["type"] == kind);
+            if let Some(b) = before.filter(|_| !bullet) {
+                let first = b["attrs"]["start"].as_u64().unwrap_or(1);
+                let items = b["content"].as_array().map_or(0, Vec::len) as u64;
+                l["attrs"]["start"] = json!(first + items);
+            }
             l["content"].as_array_mut().unwrap().push(item);
             blocks.push(l);
             return;

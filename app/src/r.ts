@@ -22,7 +22,8 @@ import { getLayout, saveLayout } from "./layout";
 import { keyText } from "./platform";
 import { quickButton } from "./quick";
 import { NO_TRACK } from "./trackchanges";
-import { button, check, dialog, section, inMenu, setChoices } from "./ui";
+import { button, check, dialog, section, inMenu, setChoices, textAttribute } from "./ui";
+import { placeBelow } from "./below";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -751,15 +752,15 @@ export const RBlock = Node.create({
   draggable: true,
   addAttributes() {
     return {
-      uid: { default: "" },
+      uid: textAttribute("uid"),
       /** The code in the report: "" as the document, "show" or "hide". */
       code: { default: "" },
       /** The size of its plots, one of SIZES. */
       size: { default: "" },
       /** What the results were made from (see `link`); "" before the first run. */
-      ran: { default: "" },
+      ran: textAttribute("ran"),
       /** The data files the code reads, with a fingerprint of each (JSON). */
-      files: { default: "" },
+      files: textAttribute("files"),
     };
   },
   parseHTML: () => [{ tag: "div[data-r-block]" }],
@@ -771,6 +772,7 @@ export const RBlock = Node.create({
         ({ chain }) => {
           const uid = newId();
           return chain()
+            .command(placeBelow)
             .insertContent([
               { type: "rBlock", attrs: { uid }, content: [{ type: "rCode", ...(code ? { content: [{ type: "text", text: code }] } : {}) }] },
               { type: "paragraph" },

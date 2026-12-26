@@ -8,6 +8,8 @@
 // are worked out here (route) whenever something moves, and saved, so the
 // PDF draws exactly what the editor shows.
 
+import { sure } from "./ui";
+
 export type Kind = "box" | "ellipse" | "diamond" | "text";
 export type Side = "top" | "bottom" | "left" | "right";
 type Pt = [number, number];
@@ -562,8 +564,8 @@ export function openDrawingEditor(initial: string | null, onSave: (json: string)
     const pic = drawingPicture(t);
     pic.style.width = "100%";
     tile.append(pic, Object.assign(document.createElement("span"), { textContent: name }));
-    tile.onclick = () => {
-      if ((d.shapes.length || d.links.length) && !confirm(`Replace the drawing with “${name}”? (Undo brings it back.)`)) return;
+    tile.onclick = async () => {
+      if ((d.shapes.length || d.links.length) && !(await sure(`Replace the drawing with “${name}”? (Undo brings it back.)`, "Replace"))) return;
       record();
       d = make();
       sel.clear();
@@ -1455,9 +1457,9 @@ export function openDrawingEditor(initial: string | null, onSave: (json: string)
     window.removeEventListener("resize", onResize);
     backdrop.remove();
   };
-  function tryClose() {
+  async function tryClose() {
     finishEditing();
-    if (JSON.stringify(d) !== startJson && !confirm("Close without saving the drawing?")) return;
+    if (JSON.stringify(d) !== startJson && !(await sure("Close without saving the drawing?", "Close without saving"))) return box.focus();
     close();
   }
   function finish() {

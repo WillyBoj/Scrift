@@ -9,9 +9,11 @@ import { drawingPicture, openDrawingEditor, parseDrawing } from "./drawing";
 import { FIGURE_WIDTHS, OTHER, fillWidths, sizeDialog } from "./sizes";
 import { openQuickTool, quickButton } from "./quick";
 import { inMenu } from "./ui";
+import { freeLabel, labelsIn } from "./references";
 // Brings the heading and paragraph commands into the type definitions.
 import type {} from "@tiptap/extension-heading";
 import type {} from "@tiptap/extension-paragraph";
+import { placeBelow } from "./below";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -30,7 +32,8 @@ export const Title = Node.create({
   group: "block",
   content: "inline*",
   defining: true,
-  parseHTML: () => [{ tag: "h1.doc-title" }],
+  // Before the heading rule, which takes every <h1>.
+  parseHTML: () => [{ tag: "h1.doc-title", priority: 60 }],
   renderHTML: ({ HTMLAttributes }) => ["h1", mergeAttributes(HTMLAttributes, { class: "doc-title" }), 0],
   addCommands() {
     return { setTitle: () => ({ commands }) => commands.setNode(this.name) };
@@ -50,7 +53,7 @@ export const PageBreak = Node.create({
       insertPageBreak:
         () =>
         ({ chain }) =>
-          chain().insertContent([{ type: this.name }, { type: "paragraph" }]).run(),
+          chain().command(placeBelow).insertContent([{ type: this.name }, { type: "paragraph" }]).run(),
     };
   },
   addKeyboardShortcuts() {
@@ -77,7 +80,7 @@ export const TypstBlock = Node.create({
       insertTypstBlock:
         () =>
         ({ chain }) =>
-          chain().insertContent({ type: this.name }).run(),
+          chain().command(placeBelow).insertContent({ type: this.name }).run(),
     };
   },
   addKeyboardShortcuts() {
@@ -404,9 +407,12 @@ export const Figure = Node.create({
   addCommands() {
     return {
       insertFigure:
-        (attrs) =>
-        ({ chain }) =>
-          chain()
+        (given) =>
+        ({ chain, state }) => {
+          // The same picture can be in the document more than once.
+          const attrs = { ...given, label: freeLabel(given.label, labelsIn(state.doc)) };
+          return chain()
+            .command(placeBelow)
             .insertContent([{ type: this.name, attrs }, { type: "paragraph" }])
             // Put the cursor in the new figure's caption, ready to type.
             .command(({ tr }) => {
@@ -423,7 +429,8 @@ export const Figure = Node.create({
               if (captionPos >= 0) tr.setSelection(TextSelection.create(tr.doc, captionPos));
               return true;
             })
-            .run(),
+            .run();
+        },
     };
   },
 });
@@ -506,7 +513,9 @@ export const Footnote = Node.create({
     return { text: { default: "", rendered: false } };
   },
   parseHTML() {
-    return [{ tag: "sup[data-footnote]", getAttrs: (el) => ({ text: (el as HTMLElement).getAttribute("data-footnote") ?? "" }) }];
+    // Before the superscript rule, which takes every <sup>: a copied footnote
+    // would be lost.
+    return [{ tag: "sup[data-footnote]", priority: 60, getAttrs: (el) => ({ text: (el as HTMLElement).getAttribute("data-footnote") ?? "" }) }];
   },
   renderHTML({ node, HTMLAttributes }) {
     return ["sup", mergeAttributes(HTMLAttributes, { "data-footnote": node.attrs.text, class: "footnote", title: node.attrs.text || "Empty footnote" })];

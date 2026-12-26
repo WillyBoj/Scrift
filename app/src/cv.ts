@@ -8,6 +8,7 @@ import { Node as TiptapNode, type Editor } from "@tiptap/core";
 import { invoke } from "@tauri-apps/api/core";
 import { openCropDialog, type Crop } from "./crop";
 import { thumbnailUrl, type AssetInfo } from "./library";
+import { sure } from "./ui";
 
 export interface CvItem {
   id: string;
@@ -523,9 +524,11 @@ export class CvPane {
         this.showToggle(s.id, "section"),
         button("↑", "Move the section up", () => (move(c.sections, i, -1), this.commit(true))),
         button("↓", "Move the section down", () => (move(c.sections, i, 1), this.commit(true))),
-        button("×", "Delete the section from the CV (all versions)", () => {
-          if (!confirm(`Delete the section "${s.title}" from the CV, in every version? (Undo brings it back.)`)) return;
-          c.sections.splice(i, 1);
+        button("×", "Delete the section from the CV (all versions)", async () => {
+          if (!(await sure(`Delete the section “${s.title}” from the CV, in every version? (Undo brings it back.)`, "Delete"))) return;
+          const at = c.sections.indexOf(s);
+          if (at < 0) return;
+          c.sections.splice(at, 1);
           this.commit(true);
         }),
       ),

@@ -328,9 +328,11 @@ export function setupFormatting(editor: Editor, opts: { fonts: () => string[]; d
   });
   sizeInput.addEventListener("blur", () => window.setTimeout(() => update(), 150));
 
-  // Ctrl+Shift+> and Ctrl+Shift+< step through the sizes, as in Word.
+  // Ctrl+Shift+> and Ctrl+Shift+< step through the sizes, as in Word. Where
+  // < and > share a key (Danish, German), Shift always gives >, so there
+  // Ctrl+< makes the text smaller, as in Word too.
   document.addEventListener("keydown", (e) => {
-    if (!(mod(e) && e.shiftKey) || !(e.key === ">" || e.key === "<" || e.code === "Period" || e.code === "Comma")) return;
+    if (e.altKey || !(mod(e) && (e.shiftKey || (e.code === "IntlBackslash" && e.key === "<"))) || !(e.key === ">" || e.key === "<" || e.code === "Period" || e.code === "Comma")) return;
     if (!editor.isFocused) return;
     e.preventDefault();
     const now = current().size;

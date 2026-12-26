@@ -6,10 +6,12 @@
 // naturally while writing, and update as things move.
 
 import { Extension, Node, mergeAttributes, type Editor } from "@tiptap/core";
-import type { Node as PMNode } from "@tiptap/pm/model";
+import { Fragment, Slice, type Node as PMNode } from "@tiptap/pm/model";
+import { Plugin } from "@tiptap/pm/state";
 import { blockLanguage, ownLanguage } from "./language";
 import { openQuickTool, quickButton } from "./quick";
-import { inMenu, select } from "./ui";
+import { inMenu, select, textAttribute } from "./ui";
+import { placeBelow } from "./below";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -301,8 +303,13 @@ export const Citation = Node.create({
   selectable: true,
   addAttributes() {
     return {
-      keys: { default: [] },
-      supplement: { default: "" },
+      // Read back as a list and as text when a citation is copied or moved.
+      keys: {
+        default: [],
+        parseHTML: (el) => (el.getAttribute("data-citation") ?? "").split(",").filter(Boolean),
+        renderHTML: () => ({}),
+      },
+      supplement: textAttribute("supplement"),
       form: { default: "normal" },
     };
   },
@@ -413,12 +420,69 @@ export const CrossRef = Node.create({
   },
 });
 
+/** Every label in use, by the kinds of node that cross-references point to. */
+export function labelsIn(node: PMNode | Fragment) {
+  const labels = new Set<string>();
+  node.descendants((n) => {
+    if (typeof n.attrs.label === "string" && n.attrs.label) labels.add(n.attrs.label);
+  });
+  return labels;
+}
+
+/** `label`, or the label with a number after it if it is taken. */
+export function freeLabel(label: string, taken: Set<string>) {
+  let free = label;
+  for (let i = 2; taken.has(free); i++) free = `${label}-${i}`;
+  return free;
+}
+
+/**
+ * A pasted copy of something that is still in the document gets a label of
+ * its own, so that it can be referred to: with the same one, a reference to
+ * the copy would say the number of the first. References pasted along with
+ * it follow. Text that was cut keeps its labels.
+ */
+function relabelCopies(slice: Slice, doc: PMNode): Slice {
+  const taken = labelsIn(doc);
+  const renamed = new Map<string, string>();
+  for (const label of labelsIn(slice.content)) {
+    if (!taken.has(label)) continue;
+    const free = freeLabel(label, taken);
+    taken.add(free);
+    renamed.set(label, free);
+  }
+  if (!renamed.size) return slice;
+  const copy = (node: PMNode): PMNode => {
+    if (node.isText) return node;
+    const key = node.type.name === "crossRef" ? "target" : "label";
+    const label = renamed.get(node.attrs[key]);
+    const attrs = label ? { ...node.attrs, [key]: label } : node.attrs;
+    return node.type.create(attrs, inside(node.content), node.marks);
+  };
+  const inside = (content: Fragment) => {
+    const out: PMNode[] = [];
+    content.forEach((n) => out.push(copy(n)));
+    return Fragment.from(out);
+  };
+  return new Slice(inside(slice.content), slice.openStart, slice.openEnd);
+}
+
 /**
  * Labels on headings, so they can be cross-referenced. Not copied when a
  * heading is split, so two headings never share one.
  */
 export const HeadingLabels = Extension.create({
   name: "headingLabels",
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        props: {
+          // What is dragged to another place is not a copy.
+          transformPasted: (slice, view) => (view.dragging ? slice : relabelCopies(slice, view.state.doc)),
+        },
+      }),
+    ];
+  },
   addGlobalAttributes() {
     return [
       {
@@ -574,7 +638,7 @@ export const OutlineCommands = Extension.create({
       insertOutline:
         (type) =>
         ({ chain }) =>
-          chain().insertContent([{ type }, { type: "paragraph" }]).run(),
+          chain().command(placeBelow).insertContent([{ type }, { type: "paragraph" }]).run(),
     };
   },
 });

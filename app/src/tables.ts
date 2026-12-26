@@ -8,6 +8,7 @@ import { Plugin, PluginKey, TextSelection, type EditorState } from "@tiptap/pm/s
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { openQuickTool, quickButton } from "./quick";
 import { TableMap, selectedRect } from "@tiptap/pm/tables";
+import { placeBelow } from "./below";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -278,6 +279,7 @@ export const TableFigure = Node.create({
           };
           const label = `tab:t${Date.now().toString(36)}`;
           return chain()
+            .command(placeBelow)
             .insertContent([
               { type: this.name, attrs: { label }, content: [table, { type: "tableCaption" }] },
               { type: "paragraph" },

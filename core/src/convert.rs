@@ -969,7 +969,14 @@ fn write_block_in(out: &mut String, block: &Value, indent: usize) {
             if let Some(rule) = &rule {
                 let _ = writeln!(out, "{pad}#[\n{pad}{rule}");
             }
-            for item in children(block) {
+            // A list that starts at another number ("3. "): Typst counts on
+            // from the number of the first item.
+            let start = block["attrs"]["start"]
+                .as_u64()
+                .filter(|&n| !bullets && n != 1)
+                .map(|n| format!("{n}."));
+            for (i, item) in children(block).iter().enumerate() {
+                let marker = start.as_deref().filter(|_| i == 0).unwrap_or(marker);
                 write_list_item(out, item, marker, indent);
             }
             if rule.is_some() {

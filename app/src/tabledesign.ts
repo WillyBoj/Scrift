@@ -9,6 +9,7 @@ import { columnsAt } from "./columns";
 import { currentColumnPixels, findTableFigure, isDark } from "./tables";
 import { getFonts } from "./layout";
 import { OTHER, TABLE_WIDTHS, fillWidths, sizeDialog } from "./sizes";
+import { askText } from "./ui";
 
 type Look = Record<string, string>;
 
@@ -484,8 +485,8 @@ export function tableDesignDialog(editor: Editor) {
   const foot = document.createElement("div");
   foot.className = "modal-foot";
   const saveBtn = Object.assign(document.createElement("button"), { textContent: "Save this look", title: "Keep this look to use on other tables" });
-  saveBtn.onclick = () => {
-    const name = window.prompt("Name of the look", "My table look")?.trim();
+  saveBtn.onclick = async () => {
+    const name = await askText("Save this look", "My table look");
     if (!name) return;
     const list = savedLooks().filter(([n]) => n !== name);
     const keep: Look = {};

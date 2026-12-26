@@ -41,7 +41,8 @@ function changeMark(name: "insertion" | "deletion", tag: "ins" | "del", verb: st
       author: { default: "" },
       date: { default: "" },
     }),
-    parseHTML: () => [{ tag: `${tag}[data-change]`, getAttrs: (el) => ({ author: (el as HTMLElement).dataset.author ?? "", date: (el as HTMLElement).dataset.date ?? "" }) }],
+    // Before the strikethrough rule, which takes every <del>.
+    parseHTML: () => [{ tag: `${tag}[data-change]`, priority: 60, getAttrs: (el) => ({ author: (el as HTMLElement).dataset.author ?? "", date: (el as HTMLElement).dataset.date ?? "" }) }],
     renderHTML: ({ HTMLAttributes }) => {
       const author = String(HTMLAttributes.author ?? "");
       const date = String(HTMLAttributes.date ?? "");
@@ -212,7 +213,9 @@ export const TrackChanges = Extension.create({
             return null;
           }
           const author = storage.author || "Me";
-          const date = new Date().toISOString();
+          // To the minute, as Word does: otherwise each letter typed would be a
+          // change of its own, in the document and in the Word copy.
+          const date = `${new Date().toISOString().slice(0, 16)}:00.000Z`;
           const ins = newState.schema.marks.insertion.create({ author, date });
           const del = newState.schema.marks.deletion;
           const tracked = trs.filter(

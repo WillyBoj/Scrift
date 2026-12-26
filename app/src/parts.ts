@@ -9,7 +9,7 @@ import { Node, mergeAttributes, type Editor } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
 import { columnsSelect, columnsText, ownColumns, sameAsDocument } from "./columns";
 import { quickButton } from "./quick";
-import { button, check, dialog, field, select, textInput } from "./ui";
+import { button, check, dialog, field, select, textAttribute, textInput } from "./ui";
 
 export type PartKind = "supplement" | "appendix";
 
@@ -35,7 +35,7 @@ export const PartStart = Node.create({
     return {
       kind: { default: "supplement" },
       // A heading without a number at the start; empty: none.
-      title: { default: "" },
+      title: textAttribute("data-title"),
       newPage: { default: true },
       // The number of text columns from here on; null: as the document.
       columns: { default: null },

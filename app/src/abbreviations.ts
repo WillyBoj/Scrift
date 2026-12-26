@@ -13,7 +13,8 @@ import type { PlacedIssue } from "./grammar";
 import { ownLanguage } from "./language";
 import { getLayout, saveLayout } from "./layout";
 import { quickButton } from "./quick";
-import { button, check, dialog, textInput } from "./ui";
+import { button, check, dialog, textAttribute, textInput } from "./ui";
+import { placeBelow } from "./below";
 
 /** Saved with the document's layout. */
 export type AbbreviationSettings = {
@@ -203,7 +204,7 @@ export const AbbreviationList = Node.create({
   atom: true,
   selectable: true,
   draggable: true,
-  addAttributes: () => ({ title: { default: "" } }),
+  addAttributes: () => ({ title: textAttribute("data-title") }),
   parseHTML: () => [{ tag: "div[data-abbreviation-list]", getAttrs: (el) => ({ title: (el as HTMLElement).dataset.title ?? "" }) }],
   renderHTML: ({ node, HTMLAttributes }) => [
     "div",
@@ -329,7 +330,7 @@ export function abbreviationsDialog(editor: Editor, focus = "") {
       if (long && (!r.found || r.found.own || long !== r.found.long)) entries.push({ short, long });
     }
     d.close();
-    if (insert) editor.chain().focus().insertContent([{ type: "abbreviationList" }, { type: "paragraph" }]).run();
+    if (insert) editor.chain().focus().command(placeBelow).insertContent([{ type: "abbreviationList" }, { type: "paragraph" }]).run();
     const next = { check: on.input.checked, entries, ignored };
     if (JSON.stringify(next) !== JSON.stringify(s)) await saveSettings(next);
   };

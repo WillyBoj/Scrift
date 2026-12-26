@@ -8,7 +8,8 @@ import { Node, mergeAttributes, type Editor } from "@tiptap/core";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { colorPicker, FILL_COLORS } from "./format";
 import { quickButton } from "./quick";
-import { button, dialog, field, numberInput, select, textInput, withUnit } from "./ui";
+import { button, dialog, field, numberInput, select, textAttribute, textInput, withUnit } from "./ui";
+import { placeBelow } from "./below";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -61,8 +62,8 @@ export const TextBox = Node.create({
       x: { default: 0 },
       y: { default: 0 },
       width: { default: 6 },
-      caption: { default: "" },
-      label: { default: "" },
+      caption: textAttribute("caption"),
+      label: textAttribute("label"),
     };
   },
   parseHTML: () => [{ tag: "div[data-text-box]" }],
@@ -125,6 +126,7 @@ export const TextBox = Node.create({
         () =>
         ({ chain }) =>
           chain()
+            .command(placeBelow)
             .insertContent([{ type: this.name, content: [{ type: "paragraph" }] }, { type: "paragraph" }])
             .command(({ tr }) => {
               // The cursor goes into the box, ready to type.
@@ -170,7 +172,7 @@ export function textBoxDialog(editor: Editor, pos: number) {
         current: String(draft[key] || ""),
         pick: (c) => {
           draft[key] = c ?? "";
-          if (key === "border" && !c) draft.borderWidth = 0;
+          if (key === "border" && !c) lineWidth.value = "0";
           if (key === "border" && c && !Number(lineWidth.value)) lineWidth.value = "0.75";
           paintSwatch();
         },

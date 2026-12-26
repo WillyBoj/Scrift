@@ -7,6 +7,7 @@
 
 import { Node, mergeAttributes, type Editor } from "@tiptap/core";
 import { invoke } from "@tauri-apps/api/core";
+import { placeBelow } from "./below";
 
 const cache = new Map<string, Promise<string>>();
 
@@ -93,8 +94,16 @@ export const MathBlock = Node.create({
   addAttributes() {
     return {
       math: { default: "", rendered: false },
-      numbered: { default: true, rendered: false },
-      label: { default: null, rendered: false },
+      numbered: {
+        default: true,
+        parseHTML: (el) => el.getAttribute("data-numbered") !== "false",
+        renderHTML: (attrs) => (attrs.numbered === false ? { "data-numbered": "false" } : {}),
+      },
+      label: {
+        default: null,
+        parseHTML: (el) => el.getAttribute("data-label"),
+        renderHTML: (attrs) => (attrs.label ? { "data-label": attrs.label } : {}),
+      },
       valid: { default: true, rendered: false },
     };
   },
@@ -492,6 +501,8 @@ export function equationDialog(editor: Editor, pos?: number) {
       editor.chain().focus().insertContentAt({ from: pos, to: pos + existing.nodeSize }, node).run();
     } else if (display && emptyParagraph) {
       editor.chain().focus().insertContentAt({ from: $from.before(), to: $from.after() }, node).run();
+    } else if (display) {
+      editor.chain().focus().command(placeBelow).insertContent(node).run();
     } else {
       editor.chain().focus().insertContent(node).run();
     }

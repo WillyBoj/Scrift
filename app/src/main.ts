@@ -31,7 +31,7 @@ import { OTHER, TABLE_WIDTHS, fillWidths, sizeDialog } from "./sizes";
 import { rowLine, tableExtensions, tableFigureAttrs } from "./tables";
 import { setupPreviewClicks } from "./jump";
 import { helpDialog } from "./help";
-import { button, dialog, textInput } from "./ui";
+import { askText, button, dialog, sure, textInput } from "./ui";
 import { showVersions, warnAboutBackup } from "./versions";
 import { GrammarCheck, applyFix, configureGrammar, grammarEnabled, grammarIssueAt, onGrammarChange, onGrammarNotice, setGrammarEnabled } from "./grammar";
 import { nextIssue, setupIssues, toggleIssues } from "./issues";
@@ -1987,18 +1987,18 @@ function showCvRibbon() {
 }
 
 $<HTMLSelectElement>("#cv-version").addEventListener("change", (e) => cvPane.setActive(Number((e.target as HTMLSelectElement).value)));
-$("#cv-version-add").addEventListener("click", () => {
-  const name = window.prompt("Name of the new version (a copy of this one)", "Short version")?.trim();
+$("#cv-version-add").addEventListener("click", async () => {
+  const name = await askText("New version (a copy of this one)", "Short version", "Name", "Create");
   if (name) cvPane.addVersion(name);
 });
-$("#cv-version-rename").addEventListener("click", () => {
+$("#cv-version-rename").addEventListener("click", async () => {
   const current = cvPane.versionNames()[cvPane.activeIndex] ?? "";
-  const name = window.prompt("Name of this version", current)?.trim();
+  const name = await askText("Rename this version", current, "Name", "Rename");
   if (name) cvPane.renameVersion(name);
 });
-$("#cv-version-delete").addEventListener("click", () => {
+$("#cv-version-delete").addEventListener("click", async () => {
   const current = cvPane.versionNames()[cvPane.activeIndex] ?? "";
-  if (confirm(`Delete the version "${current}"? The text of the CV stays. (Undo brings it back.)`)) cvPane.deleteVersion();
+  if (await sure(`Delete the version “${current}”? The text of the CV stays. (Undo brings it back.)`, "Delete")) cvPane.deleteVersion();
 });
 $("#cv-fit-1").addEventListener("click", () => void cvPane.fit(1));
 $("#cv-fit-2").addEventListener("click", () => void cvPane.fit(2));
@@ -2135,7 +2135,7 @@ function loadDoc(info: DocInfo) {
   void refreshReferences();
   if (previewVisible) void compileNow();
   else void saveOnly();
-  if (library.visible) void library.refresh();
+  library.opened();
   void warnAboutBackup(setStatus);
   if (info.recovered) {
     setStatus("Scrift closed without saving last time; your unsaved changes were recovered.");
@@ -2590,6 +2590,9 @@ $("#btn-export").addEventListener("click", exportMenu);
 
 window.addEventListener("keydown", (e) => {
   const key = e.key.toLowerCase();
+  // Shortcuts that put something in the text work only while it can be
+  // written in: not on the File page, in a CV or behind an open dialog.
+  const writing = hasDoc && !cvMode && backstage.hidden && !document.querySelector(".modal-backdrop");
   if (cvMode && mod(e) && !e.altKey && (key === "z" || (key === "y" && !e.shiftKey)) && backstage.hidden && !document.querySelector(".modal-backdrop")) {
     // The CV form has its own Undo: a box's own one would not know about
     // added, moved and removed parts.
@@ -2601,19 +2604,19 @@ window.addEventListener("keydown", (e) => {
   } else if (e.altKey && !mod(e) && (e.key === "=" || e.code === "Equal")) {
     // Word's shortcut for a new equation.
     e.preventDefault();
-    if (hasDoc) equationDialog(editor);
+    if (writing) equationDialog(editor);
   } else if (modAlt(e, "m")) {
     // Word's shortcut for a new comment.
     e.preventDefault();
-    if (hasDoc) comments.newComment();
+    if (writing) comments.newComment();
   } else if (modAlt(e, "f")) {
     // Word's footnote shortcut.
     e.preventDefault();
-    footnoteDialog();
+    if (writing) footnoteDialog();
   } else if (e.key === "F7" && !mod(e) && !e.altKey) {
     // Word's shortcut for going through spelling and grammar.
     e.preventDefault();
-    if (hasDoc && !cvMode && backstage.hidden && !document.querySelector(".modal-backdrop")) nextIssue(e.shiftKey);
+    if (writing) nextIssue(e.shiftKey);
   } else if (e.key === "F1") {
     e.preventDefault();
     helpDialog(setStatus);
@@ -2622,27 +2625,28 @@ window.addEventListener("keydown", (e) => {
     exportMenu();
   } else if (mod(e) && e.shiftKey && key === "f") {
     e.preventDefault();
-    void pickFigure();
+    if (writing) void pickFigure();
   } else if (mod(e) && e.shiftKey && key === "c") {
     e.preventDefault();
-    void openCitationDialog();
+    if (writing) void openCitationDialog();
   } else if (mod(e) && e.shiftKey && key === "r") {
     e.preventDefault();
-    crossRefDialog(editor);
+    if (writing) crossRefDialog(editor);
   } else if (mod(e) && (e.key === "\\" || e.code === "Backslash")) {
     e.preventDefault();
     setView(previewVisible ? "editor" : "split");
   } else if (e.key === "F3" && !mod(e) && !e.altKey) {
     // F3 / Shift+F3: next / previous match, as in Word.
     e.preventDefault();
+    if (!writing) return;
     if (findBar.hidden || !findInput.value) openFind(false);
     else findNext(editor, e.shiftKey);
   } else if (mod(e) && !e.shiftKey && key === "f") {
     e.preventDefault();
-    openFind(false);
+    if (writing) openFind(false);
   } else if (mod(e) && !e.shiftKey && key === "h") {
     e.preventDefault();
-    openFind(true);
+    if (writing) openFind(true);
   } else if (mod(e) && !e.shiftKey && key === "o") {
     e.preventDefault();
     void openDialog();
