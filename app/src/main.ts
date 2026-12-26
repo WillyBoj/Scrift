@@ -1,4 +1,4 @@
-import { keyText, macShortcutLabels, mod } from "./platform";
+import { keyText, macShortcutLabels, mod, modAlt } from "./platform";
 import { openDrawingEditor } from "./drawing";
 import { Deletion, Insertion, TrackChanges, changesAt } from "./trackchanges";
 import { FrontPage, openFrontPageEditor, parseFields, setFrontContext } from "./frontpage";
@@ -2602,11 +2602,11 @@ window.addEventListener("keydown", (e) => {
     // Word's shortcut for a new equation.
     e.preventDefault();
     if (hasDoc) equationDialog(editor);
-  } else if (mod(e) && e.altKey && !e.shiftKey && e.code === "KeyM") {
+  } else if (modAlt(e, "m")) {
     // Word's shortcut for a new comment.
     e.preventDefault();
     if (hasDoc) comments.newComment();
-  } else if (mod(e) && e.altKey && !e.shiftKey && e.code === "KeyF") {
+  } else if (modAlt(e, "f")) {
     // Word's footnote shortcut.
     e.preventDefault();
     footnoteDialog();

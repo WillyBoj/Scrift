@@ -698,9 +698,8 @@ button.small { padding: 2px 8px; font-size: 12px; min-width: 0; }
 .modal-note code { font-size: 12px; background: var(--hover); padding: 0 3px; border-radius: 3px; }
 
 /* Comments */
-.tiptap .comment-mark { background: rgba(232, 178, 63, 0.28); border-bottom: 2px solid rgba(214, 152, 35, 0.75); border-radius: 1px; }
-.tiptap .comment-mark.active { background: rgba(232, 178, 63, 0.55); }
-.tiptap .comment-mark.resolved { background: none; border-bottom: 0; }
+.tiptap .comment-open { background: rgba(232, 178, 63, 0.28); border-bottom: 2px solid rgba(214, 152, 35, 0.75); border-radius: 1px; }
+.tiptap .comment-open.active { background: rgba(232, 178, 63, 0.55); }
 .cm-resolved { display: flex; gap: 4px; align-items: center; font-size: 11.5px; color: var(--muted); margin-left: auto; margin-right: 4px; }
 .cm-resolved input { accent-color: var(--accent); margin: 0; }
 .cm-list { display: flex; flex-direction: column; gap: 8px; }

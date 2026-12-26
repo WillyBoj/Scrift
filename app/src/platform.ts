@@ -8,6 +8,34 @@ export function mod(e: KeyboardEvent | MouseEvent | WheelEvent): boolean {
   return isMac ? e.metaKey : e.ctrlKey;
 }
 
+// Which Alt key is down: the right one is AltGr on many keyboards.
+let rightAlt = false;
+if (typeof window !== "undefined") {
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "AltRight") rightAlt = true;
+    else if (e.code === "AltLeft" || (!e.altKey && !e.getModifierState("AltGraph"))) rightAlt = false;
+  }, true);
+  window.addEventListener("keyup", (e) => {
+    if (e.code === "AltRight") rightAlt = false;
+  }, true);
+  window.addEventListener("blur", () => (rightAlt = false));
+}
+
+/**
+ * Whether this is Ctrl+Alt+`letter` (Cmd+Option on a Mac). Windows treats
+ * Ctrl+Alt as AltGr, so where AltGr and the letter type a character (µ on a
+ * Danish M) the key press arrives as that character, with neither Ctrl nor
+ * Alt set. It is still the shortcut, unless the AltGr key itself is held:
+ * then the character was meant.
+ */
+export function modAlt(e: KeyboardEvent, letter: string): boolean {
+  if (e.shiftKey || e.code !== `Key${letter.toUpperCase()}`) return false;
+  if (isMac) return e.metaKey && e.altKey;
+  if (!(e.ctrlKey && e.altKey) && !e.getModifierState("AltGraph")) return false;
+  const typesCharacter = [...e.key].length === 1 && e.key.toLowerCase() !== letter;
+  return !(rightAlt && typesCharacter);
+}
+
 /** "Ctrl+Shift+F" as this computer writes it (⌘⇧F on a Mac). */
 export function keyText(text: string): string {
   if (!isMac) return text;

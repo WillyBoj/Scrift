@@ -5,6 +5,8 @@
 
 import { mod } from "./platform";
 import { Mark, mergeAttributes, type Editor } from "@tiptap/core";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { invoke } from "@tauri-apps/api/core";
 
 export type Reply = { author: string; created: string; text: string };
@@ -18,7 +20,12 @@ declare module "@tiptap/core" {
   }
 }
 
-/** The highlight on commented text. Several comments may overlap. */
+const highlightKey = new PluginKey<DecorationSet>("commentHighlights");
+
+/**
+ * Ties text to its comment. Several comments may overlap. The mark itself
+ * has no colour: only open comments are highlighted, see `highlight`.
+ */
 export const CommentMark = Mark.create({
   name: "comment",
   inclusive: false,
@@ -42,6 +49,16 @@ export const CommentMark = Mark.create({
           commands.setMark(this.name, { id }),
     };
   },
+  addProseMirrorPlugins: () => [
+    new Plugin<DecorationSet>({
+      key: highlightKey,
+      state: {
+        init: () => DecorationSet.empty,
+        apply: (tr, set) => (tr.getMeta(highlightKey) as DecorationSet | undefined) ?? (tr.docChanged ? set.map(tr.mapping, tr.doc) : set),
+      },
+      props: { decorations: (state) => highlightKey.getState(state) },
+    }),
+  ],
 });
 
 let comments: Comment[] = [];
@@ -117,6 +134,7 @@ export async function loadComments() {
 export function clearComments() {
   comments = [];
   list?.replaceChildren();
+  if (editorRef) highlight();
 }
 
 let userHidden = false;
@@ -174,9 +192,37 @@ export function cursorMoved() {
   }
 }
 
+/**
+ * Highlights the text of open comments. Resolved comments, and marks whose
+ * comment is gone, get none. These are decorations, not classes set on the
+ * page: the editor redraws its text and would drop those.
+ */
+function highlight() {
+  const { state, view } = editorRef;
+  const open = new Set(comments.filter((c) => !c.resolved).map((c) => c.id));
+  const wanted: { from: number; to: number; class: string }[] = [];
+  state.doc.descendants((node, pos) => {
+    if (!node.isInline) return;
+    const ids = node.marks.filter((m) => m.type.name === "comment" && open.has(m.attrs.id)).map((m) => m.attrs.id);
+    if (ids.length) wanted.push({ from: pos, to: pos + node.nodeSize, class: ids.includes(activeId) ? "comment-open active" : "comment-open" });
+  });
+  const text = (all: { from: number; to: number; class: string }[]) => all.map((d) => `${d.from}-${d.to} ${d.class}`).join();
+  const shown = highlightKey
+    .getState(state)!
+    .find()
+    .map((d) => ({ from: d.from, to: d.to, class: d.spec.class as string }))
+    .sort((a, b) => a.from - b.from);
+  if (text(shown) === text(wanted)) return;
+  const set = DecorationSet.create(
+    state.doc,
+    wanted.map((d) => Decoration.inline(d.from, d.to, { class: d.class }, { class: d.class })),
+  );
+  view.dispatch(state.tr.setMeta(highlightKey, set).setMeta("addToHistory", false));
+}
+
 function markActive() {
   list.querySelectorAll<HTMLElement>(".cm-card").forEach((c) => c.classList.toggle("active", c.dataset.id === activeId));
-  editorRef.view.dom.querySelectorAll<HTMLElement>(".comment-mark").forEach((el) => el.classList.toggle("active", el.dataset.comment === activeId));
+  highlight();
   list.querySelector<HTMLElement>(`.cm-card[data-id="${activeId}"]`)?.scrollIntoView({ block: "nearest" });
 }
 
@@ -246,10 +292,7 @@ function render() {
     .filter((c) => where.has(c.id) && (showResolved || !c.resolved || c.id === editingId))
     .sort((a, b) => where.get(a.id)!.from - where.get(b.id)!.from);
   // Resolved comments are hidden; their text loses its highlight.
-  editorRef.view.dom.querySelectorAll<HTMLElement>(".comment-mark").forEach((el) => {
-    const c = comments.find((x) => x.id === el.dataset.comment);
-    el.classList.toggle("resolved", !c || c.resolved);
-  });
+  highlight();
   const open = [...where.keys()].filter((id) => comments.some((c) => c.id === id && !c.resolved)).length;
   const btn = document.querySelector('[data-cmd="toggleComments"]');
   if (btn) btn.setAttribute("data-count", String(open));
