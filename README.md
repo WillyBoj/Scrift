@@ -10,9 +10,11 @@ in an editor that works like Word, and the document is typeset with
 typeset pages are shown next to the editor while you write.
 
 > **Scrift 1.0 is on the [Microsoft Store](https://apps.microsoft.com/detail/9NWMQB6DQL4S)**, signed by Microsoft,
-> so it installs on Windows without a security warning. The downloads here on
-> GitHub are still version 0.14.0 and are not signed: see [how to install](#install)
-> and [what "not signed" means](#why-the-warnings).
+> so it installs on Windows without a security warning.
+>
+> **Scrift is still free here on GitHub.** The downloads here are version 0.14.0
+> for now and are not signed: see [how to install](#install) and
+> [what "not signed" means](#why-the-warnings).
 
 **[Download](https://github.com/WillyBoj/Scrift/releases/latest)** for Windows 10 and 11, macOS 11 or newer, and Linux · [How to install](#install) · [All features](docs/FEATURES.md) · [User guide](docs/GUIDE.md) · [GPL-3.0](LICENSE)
 
@@ -259,7 +261,7 @@ responsibility, so keep backups of work that matters.
 **From the Microsoft Store:** get [Scrift on the Microsoft Store](https://apps.microsoft.com/detail/9NWMQB6DQL4S).
 It is signed by Microsoft, and the Store keeps it up to date.
 
-**From GitHub:**
+**From GitHub, for free:**
 
 1. Download **Scrift_…_x64-setup.exe** from the
    [latest release](https://github.com/WillyBoj/Scrift/releases/latest).
