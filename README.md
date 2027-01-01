@@ -9,7 +9,7 @@ in an editor that works like Word, and the document is typeset with
 [Typst](https://typst.app), so the PDF looks like it came from LaTeX. The
 typeset pages are shown next to the editor while you write.
 
-**[Download](https://github.com/WillyBoj/Scrift/releases/latest)** for Windows 10 and 11, macOS 11 or newer, and Linux · [How to install](#install) · [All features](docs/FEATURES.md) · [User guide](docs/GUIDE.md) · [GPL-3.0](LICENSE)
+**[Download](https://github.com/WillyBoj/Scrift/releases/latest)** for Windows 10 and 11, macOS 11 or newer, and Linux · [Microsoft Store](https://apps.microsoft.com/detail/9NWMQB6DQL4S) (signed by Microsoft) · [How to install](#install) · [All features](docs/FEATURES.md) · [User guide](docs/GUIDE.md) · [GPL-3.0](LICENSE)
 
 ![The editor on the left and the typeset pages on the right](docs/images/editor.png)
 
@@ -213,7 +213,9 @@ the user guide.
 
 ## Install
 ### Status
-Currently the exe installer is not signed and therefore you'll most likely get a "windows protected your pc from letting a unknown app start" first time you run the installer. 
+A version signed by Microsoft is available on the [Microsoft Store](https://apps.microsoft.com/detail/9NWMQB6DQL4S). It installs without the warning described below.
+
+The exe installer here on GitHub is currently not signed and therefore you'll most likely get a "windows protected your pc from letting a unknown app start" first time you run the installer. 
 You should of course never trust anything that hasn't been verified or that you are not confident is safe to run.
 
 If you trust the application you can for now, when the windows notifications pops up, press "more info" and then you get the possibility to press "run anyway" which will initialise the installation. 
@@ -223,7 +225,7 @@ Upon launching the install for the first time macOS will probably say it can't c
 
 ### Why the warnings?
 
-Scrift is a hobby project. It isn't signed with a Microsoft or Apple
+Scrift is a hobby project. The downloads here on GitHub aren't signed with a Microsoft or Apple
 developer certificate, because that costs money every year and takes time
 and paperwork that I don't want to spend on a free spare-time project. That
 is why Windows and macOS warn you the first time you open it. The source
@@ -233,6 +235,11 @@ Scrift is provided as it is, without any warranty. You use it on your own
 responsibility, so keep backups of work that matters.
 
 ### Windows
+
+**From the Microsoft Store:** get [Scrift on the Microsoft Store](https://apps.microsoft.com/detail/9NWMQB6DQL4S).
+It is signed by Microsoft, and the Store keeps it up to date.
+
+**From GitHub:**
 
 1. Download **Scrift_…_x64-setup.exe** from the
    [latest release](https://github.com/WillyBoj/Scrift/releases/latest).
